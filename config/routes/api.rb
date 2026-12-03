@@ -16,6 +16,9 @@ namespace :api do
   # stateless, so GET (an event stream) and DELETE (end a session) answer 405.
   post  "mcp", to: "mcp#create", as: :mcp
   match "mcp", to: "mcp#method_not_allowed", via: %i[get delete]
+  # The MCP Server Card (SEP-2127): public metadata for discovery before a
+  # client connects. No token.
+  get   "mcp/server-card", to: "mcp_server_cards#show", as: :mcp_server_card, format: false
 
   # Anonymous usage counts from the extension, for Grafana. No token.
   post "extension_events", to: "extension_events#create"

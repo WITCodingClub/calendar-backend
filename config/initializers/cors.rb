@@ -16,6 +16,13 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
              credentials: false,
              expose: [ "WWW-Authenticate", "Mcp-Session-Id" ]
 
+    # The Server Card holds public metadata only (docs/mcp.md, "Server Card").
+    resource RequestPaths::MCP_SERVER_CARD,
+             headers: [ "Content-Type", "If-None-Match" ],
+             methods: [ :get, :options, :head ],
+             credentials: false,
+             expose: [ "ETag" ]
+
     RequestPaths::OAUTH_CLIENT.each do |path|
       resource path, headers: :any, methods: [ :post, :options ], credentials: false
     end

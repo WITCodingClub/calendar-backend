@@ -11,6 +11,9 @@ get "/auth.md",     to: "discovery#auth",    as: :auth_md, format: false, defaul
 # RFC 9727 API catalog: the list of public APIs that an agent reads first.
 get "/.well-known/api-catalog", to: "discovery#api_catalog", as: :api_catalog, format: false
 
+# AI Catalog: the MCP Server Card of this host (docs/mcp.md, "Server Card").
+get "/.well-known/ai-catalog.json", to: "discovery#ai_catalog", as: :ai_catalog, format: false
+
 # RFC 9116 security.txt: where to report a vulnerability.
 get "/.well-known/security.txt", to: "discovery#security", as: :security_txt, format: false, defaults: { format: :text }
 
