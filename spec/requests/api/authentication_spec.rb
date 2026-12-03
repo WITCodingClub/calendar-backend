@@ -12,6 +12,7 @@ RSpec.describe "API authentication" do
     api/csp_reports#create
     api/extension_events#create
     api/graphql#execute
+    api/mcp_server_cards#show
     api/onboardings#create
     api/passkeys#authenticate
     api/passkeys#authentication_options

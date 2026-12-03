@@ -7,6 +7,8 @@
 # spec/lib/request_paths_spec.rb checks that each one still routes.
 module RequestPaths
   MCP = "/api/mcp"
+  MCP_SERVER_CARD = "/api/mcp/server-card"
+  AI_CATALOG = "/.well-known/ai-catalog.json"
   OAUTH_AUTHORIZE = "/api/oauth/authorize"
   OAUTH_CLIENT = %w[/api/oauth/token /api/oauth/revoke /api/oauth/register].freeze
   OAUTH_METADATA_PREFIX = "/.well-known/oauth-"

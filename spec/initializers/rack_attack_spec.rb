@@ -44,7 +44,8 @@ RSpec.describe Rack::Attack do
       Rack::Attack::Request.new(Rack::MockRequest.env_for(path, "HTTP_USER_AGENT" => user_agent))
     end
 
-    [ "/robots.txt", "/sitemap.xml", "/llms.txt", "/docs", "/docs/api", "/docs/api.md" ].each do |path|
+    [ "/robots.txt", "/sitemap.xml", "/llms.txt", "/docs", "/docs/api", "/docs/api.md",
+      "/.well-known/api-catalog", "/.well-known/ai-catalog.json", "/api/mcp/server-card" ].each do |path|
       it "lets a bot read #{path}" do
         expect(described_class.suspicious_agent?(request_to(path, "Mozilla/5.0 (compatible; ClaudeBot/1.0)"))).to be(false)
       end

@@ -28,7 +28,7 @@ Then run `/mcp` in Claude Code and complete the sign-in in the browser.
 
 Any MCP client that supports OAuth with dynamic client registration or client ID metadata documents can connect. Give it the endpoint URL. The client finds the rest from the `401` response.
 
-The server is in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.witcc/calendar) as `dev.witcc/calendar`. A client that reads the registry can find it by that name.
+The server is in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0/servers?search=dev.witcc/calendar) as `dev.witcc/calendar`. A client that reads the registry can find it by that name. A client can also find it from the host name through the [Server Card](#server-card).
 
 ## Tools
 
@@ -124,7 +124,7 @@ The server instructions (`McpTools::Server::INSTRUCTIONS`) and each prompt (`Mcp
 - For that option, name the override and the course, and tell the student to ask the dean's office of the school that offers the course.
 - For a time conflict, give the minutes of overlap. `check_schedule` gives the times of each conflict.
 
-No tool reads or requests overrides. Banner does not show them to WIT Calendar. When the override text changes, change it in each place.
+No tool reads or requests overrides. Banner does not show them to WIT Calendar. When the override text changes, change it in each place, the skills in `app/mcp_skills/` included.
 
 ### Registration steps
 
@@ -139,7 +139,7 @@ The Registrar's notice for Spring 2027 gives these rules. `plan_term_schedule` g
 - **Minimum grades:** some prerequisites need a minimum grade. `Catalog::CourseDetailsSync` stores it as `min_grade` in the prerequisite tree, and `get_course` gives it. `my_course_history` has no grades, so the model asks the student for the grade. `get_course`, `plan_term_schedule`, and `plan_degree_progression` say this.
 - **Substitutions and transfer credit:** a course substitution or transfer credit for a degree requirement needs approval from the program director, the dean's office of the school, or both. `degree_requirements` and `plan_degree_progression` say this.
 
-No tool reads the time ticket, the RAC, or the standing of a student. The dates of each registration window change each term, so the docs and the server do not give them. When the Registrar changes these rules, change `McpTools::Policy`. The server instructions, the prompts, `check_schedule` and the advisory build their text from it. The descriptions of `get_course` and `degree_requirements` still have their own copy.
+No tool reads the time ticket, the RAC, or the standing of a student. The dates of each registration window change each term, so the docs and the server do not give them. When the Registrar changes these rules, change `McpTools::Policy`. The server instructions, the prompts, `check_schedule` and the advisory build their text from it. The descriptions of `get_course` and `degree_requirements` still have their own copy, and so do the skills (see [Skills](#skills)). `spec/services/mcp_tools/skills_spec.rb` fails when a skill does not have the `McpTools::Policy` text.
 
 ### Old section data
 
@@ -320,12 +320,40 @@ Other arguments get no values. A `context` or `context.arguments` that is not an
 
 ### Cache hints
 
-The server sets the SEP-2549 cache hints: `ttlMs` is 300,000 (5 minutes) and `cacheScope` is `public` (`McpTools::Server::CACHE_TTL_MS` and `CACHE_SCOPE`). The SDK adds the hints to `tools/list`, `prompts/list`, `resources/list`, `resources/read`, and `server/discover`. It does not add them to `tools/call`, `prompts/get`, or `completion/complete`.
+The server sets the SEP-2549 cache hints: `ttlMs` is 300,000 (5 minutes) and `cacheScope` is `public` (`McpTools::Server::CACHE_TTL_MS` and `CACHE_SCOPE`). The SDK adds the hints to `tools/list`, `prompts/list`, `resources/list`, `resources/read`, `skills/list`, `skills/get`, and `server/discover`. It does not add them to `tools/call`, `prompts/get`, or `completion/complete`.
 
-- The scope is `public` because those results are the same for every token. The server lists every tool and prompt to every token, their descriptions are fixed in code, and the only resources are the static app templates. A cache that a client shares between students cannot leak the data of one student.
+- The scope is `public` because those results are the same for every token. The server lists every tool, prompt, and skill to every token, their descriptions are fixed in code, and the only resources are the static app templates and the skill files. A cache that a client shares between students cannot leak the data of one student.
 - The TTL is short because the results change on a deploy: a new tool, a new prompt, or a new week grid template. The server is stateless, so it cannot send `list_changed` to tell a client to read them again. With 5 minutes, a client is at most 5 minutes behind a deploy, and it still saves the reads in one chat.
 - A client on a protocol version before 2026-07-28 also gets the two fields in the list results. A client ignores result fields it does not know.
 - Before you add a resource or a list result that changes for each student, set the scope to `private`, or give that result its own hints.
+
+## Skills
+
+The server publishes [skills](https://modelcontextprotocol.io/extensions/skills/overview) with the Skills extension (`io.modelcontextprotocol/skills`, SEP-2640). A skill is a playbook for a task with many steps. A client loads it only when the student asks for that task, so its text does not fill the context of every chat. The extension is at the Beta stage.
+
+| Skill | Prompt with the same steps |
+| --- | --- |
+| `plan-term-schedule` | `plan_term_schedule` |
+| `check-my-schedule` | `check_my_schedule` |
+| `plan-degree-progression` | `plan_degree_progression` |
+| `find-class-for-free-time` | `find_class_for_free_time` |
+
+- In Claude Code, the name of a skill is `<server>:<skill>`, for example `wit-calendar:plan-term-schedule`. Claude Code can load the skill by itself, or the student can type it as a command. See [Use skills from MCP servers](https://code.claude.com/docs/en/mcp#use-skills-from-mcp-servers).
+- A prompt and a skill give the same steps. A prompt is for a client without skills, and it fills in its arguments. A skill has no arguments: it tells the model to ask for each fact that it does not have.
+- Each skill is a directory in `app/mcp_skills/` with a `SKILL.md` ([Agent Skills](https://agentskills.io) format). `McpTools::Skills` reads the directory with `MCP::Skill.from_directory`. The SDK serves each file as a `skill://<skill>/<file>` resource and answers `skills/list` and `skills/get`.
+- `skills/list` gives the SHA-256 digest and the size of each file. When a student allows a version of a skill, Claude keeps the approval until a file changes.
+- The server gives the same skills to every token, as it does with the tools and the prompts. A skill that names a flagged tool, such as `find_schedules`, says what to do when the tool answers that the feature is not enabled.
+- Claude loads a skill only under these limits: 100 KB for each file, 400 KB for each skill, and no binary files.
+- A client that does not know the extension sees each `SKILL.md` as an ordinary resource in `resources/list`.
+
+## Server Card
+
+The server publishes an [MCP Server Card](https://modelcontextprotocol.io/seps/2127-mcp-server-cards) (SEP-2127) at `https://calendar.witcc.dev/api/mcp/server-card`. A client reads it before it connects, to learn the name, the endpoint, and the protocol versions of the server. The extension is at the Beta stage.
+
+- `Discovery::McpServerCardSerializer` builds the card. Its name, title, and repository are the same as in `server.json`. Its version, title, and description are the same as `serverInfo`. `spec/requests/api/mcp_server_cards_spec.rb` checks both.
+- The card names no tools, prompts, or skills. They can change with the token, so a client lists them after it connects.
+- The media type is `application/mcp-server-card+json`. Any origin can read the card. A client or a proxy can cache it for one hour, and a request with `If-None-Match` gets `304`.
+- The AI Catalog at `https://calendar.witcc.dev/.well-known/ai-catalog.json` points at the card, so an agent that knows only the host name can find the server.
 
 ## Permissions
 
@@ -429,6 +457,8 @@ Rules:
 | `McpTools::` (`app/services/mcp_tools/`) | The server, its tools, and its app resources |
 | `app/views/mcp_apps/` | The HTML templates of the MCP Apps |
 | `McpTools::Prompts::` (`app/services/mcp_tools/prompts/`) | The prompts |
+| `app/mcp_skills/`, `McpTools::Skills` | The skills |
+| `Api::McpServerCardsController`, `Discovery::McpServerCardSerializer` | The Server Card |
 | `McpTools::Completions` | Completions for the prompt arguments |
 | `McpTools::PageLinks` | The `resource_link` items that point to WIT Calendar pages |
 | `Dashboard::ConnectedAppsController` | Disconnect an app |
@@ -468,6 +498,16 @@ A write tool changes only the signed-in student's own data, through the same mod
 4. Add the class to `McpTools::Prompts.all`, and add a row to the prompts table above.
 5. If an argument can complete, use the name `term`, `subject`, or `courses`, or add a case to `McpTools::Completions`.
 6. Add examples to `spec/services/mcp_tools/prompts_spec.rb`.
+
+### Add a skill
+
+1. Add a directory in `app/mcp_skills/` with a `SKILL.md`. The directory name is the skill name: lowercase letters, digits, and single hyphens. The `name` in the frontmatter must be the same.
+2. Write the `description` for the model: say what the skill does and the words a student uses when they need it. Keep it at or under 1,024 characters.
+3. Name each tool in a code span (`` `list_terms` ``), and nothing else. `spec/services/mcp_tools/skills_spec.rb` fails when a code span is not a tool name.
+4. Copy the rules from `McpTools::Prompts::BasePrompt`: the ask rule, the permission rule, the override rule, and the advisor message.
+5. Add a row to the skills table above. If a prompt has the same steps, change both in the same PR.
+
+The SDK reads the files when the process starts. In development, the server reads them again for each request, so a change shows without a restart.
 
 ### Icon
 

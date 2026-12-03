@@ -161,7 +161,8 @@ RSpec.describe "Api::Mcp", type: :request do
         include("uri" => uri, "name" => "week_grid", "mimeType" => MCP::Apps::RESOURCE_MIME_TYPE),
         include("uri" => McpTools::BusyTimesApp.uri, "name" => "busy_times"),
         include("uri" => McpTools::CatalogApp.uri, "name" => "catalog"),
-        include("uri" => McpTools::FinalsApp.uri, "name" => "finals")
+        include("uri" => McpTools::FinalsApp.uri, "name" => "finals"),
+        *McpTools::Skills.all.map { |skill| include("uri" => skill.uri, "mimeType" => "text/markdown") }
       )
     end
 
@@ -379,6 +380,57 @@ RSpec.describe "Api::Mcp", type: :request do
         expect(response.parsed_body.dig("error", "code")).to eq(-32_602)
         expect(reports).to be_empty
       end
+    end
+  end
+
+  describe "the Skills extension" do
+    let(:skill) { McpTools::Skills.all.find { |entry| entry.name == "plan-term-schedule" } }
+
+    it "declares the extension and resources at initialize" do
+      rpc "initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "spec", version: "1" } }
+
+      capabilities = response.parsed_body.dig("result", "capabilities")
+      expect(capabilities.dig("extensions", MCP::Skill::EXTENSION_ID)).to eq({})
+      expect(capabilities).to include("resources")
+    end
+
+    it "lists every skill with its frontmatter and the digest of each file" do
+      rpc "skills/list"
+
+      result = response.parsed_body["result"]
+      expect(result["skills"].pluck("uri")).to match_array(McpTools::Skills.all.map(&:uri))
+      entry = result["skills"].find { |listed| listed["uri"] == skill.uri }
+      expect(entry["frontmatter"]).to include("name" => "plan-term-schedule")
+      expect(entry["resources"]).to contain_exactly(
+        include("uri" => skill.uri, "digest" => match(/\Asha256:\h{64}\z/), "size" => skill.total_size)
+      )
+      expect(result).to include("ttlMs" => 300_000, "cacheScope" => "public")
+    end
+
+    it "gets one skill by its URI" do
+      rpc "skills/get", { uri: skill.uri }
+
+      expect(response.parsed_body.dig("result", "skill", "uri")).to eq(skill.uri)
+    end
+
+    it "answers skills/get for an unknown skill with Invalid params" do
+      rpc "skills/get", { uri: "skill://nothing/SKILL.md" }
+
+      expect(response.parsed_body.dig("error", "code")).to eq(-32602)
+    end
+
+    it "serves the SKILL.md in resources/read with the bytes the digest covers" do
+      rpc "resources/read", { uri: skill.uri }
+
+      text = response.parsed_body.dig("result", "contents", 0, "text")
+      expect(text).to start_with("---\nname: plan-term-schedule\n")
+      expect("sha256:#{Digest::SHA256.hexdigest(text)}").to eq(skill.resources.first.digest)
+    end
+
+    it "answers resources/read for an unknown file of a skill with Invalid params" do
+      rpc "resources/read", { uri: "skill://plan-term-schedule/nothing.md" }
+
+      expect(response.parsed_body.dig("error", "code")).to eq(-32602)
     end
   end
 

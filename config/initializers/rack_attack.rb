@@ -40,7 +40,12 @@ class Rack::Attack
 
   # Files and docs written for search engines and AI agents. robots.txt tells
   # every agent it may read them, so the agent blocklist must not refuse them.
-  AGENT_READABLE_PATHS = [ "/robots.txt", "/sitemap.xml", "/llms.txt" ].freeze
+  # The discovery documents (/.well-known/api-catalog, the AI Catalog, and
+  # the MCP Server Card) are for agents too.
+  AGENT_READABLE_PATHS = [
+    "/robots.txt", "/sitemap.xml", "/llms.txt",
+    "/.well-known/api-catalog", RequestPaths::AI_CATALOG, RequestPaths::MCP_SERVER_CARD
+  ].freeze
 
   # Anonymous usage events from the extension, and Content Security Policy
   # reports. Many students share one campus IP address, and one page view can
