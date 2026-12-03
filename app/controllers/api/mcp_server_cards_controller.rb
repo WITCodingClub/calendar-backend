@@ -10,6 +10,9 @@ module Api
     def show
       card = Discovery::McpServerCardSerializer.new(url_options).as_json
       expires_in CACHE_AGE, public: true
+      # Rack::Cors sets it only for a request with an Origin. A cache that
+      # ignores Vary could keep a copy without it and give that to a browser.
+      response.headers["Access-Control-Allow-Origin"] = "*"
       return unless stale?(etag: card, public: true)
 
       render json: card, content_type: Discovery::McpServerCardSerializer::MEDIA_TYPE

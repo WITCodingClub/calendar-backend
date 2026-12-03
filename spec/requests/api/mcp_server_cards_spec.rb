@@ -60,6 +60,12 @@ RSpec.describe "MCP Server Card", type: :request do
       expect(response).to have_http_status(:not_modified)
     end
 
+    it "sends the CORS header also to a request with no Origin, so a cached copy works for every origin" do
+      get "/api/mcp/server-card"
+
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq("*")
+    end
+
     it "lets a page on any origin read it and its ETag" do
       get "/api/mcp/server-card", headers: { "Origin" => "https://example.org" }
 
@@ -69,6 +75,14 @@ RSpec.describe "MCP Server Card", type: :request do
   end
 
   describe "GET /.well-known/ai-catalog.json" do
+    it "lets a page on any origin read it, with or without an Origin header" do
+      get "/.well-known/ai-catalog.json", headers: { "User-Agent" => "curl/8.7.1", "Origin" => "https://example.org" }
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq("*")
+
+      get "/.well-known/ai-catalog.json", headers: { "User-Agent" => "curl/8.7.1" }
+      expect(response.headers["Access-Control-Allow-Origin"]).to eq("*")
+    end
+
     it "points at the Server Card" do
       get "/.well-known/ai-catalog.json", headers: { "User-Agent" => "curl/8.7.1" }
 

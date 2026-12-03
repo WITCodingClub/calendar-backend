@@ -16,12 +16,19 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
              credentials: false,
              expose: [ "WWW-Authenticate", "Mcp-Session-Id" ]
 
-    # The Server Card holds public metadata only (docs/mcp.md, "Server Card").
+    # The Server Card and the AI Catalog hold public metadata only
+    # (docs/mcp.md, "Server Card"). Their controllers also send the header
+    # when a request has no Origin, so a cached copy works for every origin.
     resource RequestPaths::MCP_SERVER_CARD,
              headers: [ "Content-Type", "If-None-Match" ],
              methods: [ :get, :options, :head ],
              credentials: false,
              expose: [ "ETag" ]
+
+    resource RequestPaths::AI_CATALOG,
+             headers: [ "Content-Type" ],
+             methods: [ :get, :options, :head ],
+             credentials: false
 
     RequestPaths::OAUTH_CLIENT.each do |path|
       resource path, headers: :any, methods: [ :post, :options ], credentials: false

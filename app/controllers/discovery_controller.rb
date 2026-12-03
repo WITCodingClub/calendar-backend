@@ -47,7 +47,10 @@ class DiscoveryController < ActionController::Base
   end
 
   # The AI Catalog: it points at the MCP Server Card.
+  # Any origin may read it, also from a cached copy of a request with no
+  # Origin (see Api::McpServerCardsController).
   def ai_catalog
+    response.headers["Access-Control-Allow-Origin"] = "*"
     render json:         Discovery::AiCatalogSerializer.new(url_options).as_json,
            content_type: Discovery::AiCatalogSerializer::MEDIA_TYPE
   end

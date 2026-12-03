@@ -22,5 +22,11 @@ module McpTools
     end
 
     def self.load_skills = MCP::Skill.from_directory(DIRECTORY.to_s)
+
+    # Without code reloading, the skills load at boot
+    # (config/initializers/mcp_skills.rb). A skill that the SDK refuses then
+    # stops the boot, so a deploy fails before it takes traffic. A lazy load
+    # would let the new container start and answer 500 to every MCP request.
+    def self.preload! = all
   end
 end

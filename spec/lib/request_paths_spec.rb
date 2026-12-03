@@ -15,6 +15,7 @@ RSpec.describe RequestPaths do
   it "names paths that the router still draws" do
     expect(routes?(described_class::MCP, :post)).to be(true)
     expect(routes?(described_class::MCP_SERVER_CARD, :get)).to be(true)
+    expect(routes?(described_class::AI_CATALOG, :get)).to be(true)
     expect(routes?(described_class::OAUTH_AUTHORIZE, :get)).to be(true)
     described_class::OAUTH_CLIENT.each { |path| expect(routes?(path, :post)).to be(true), path }
     expect(routes?("#{described_class::OAUTH_METADATA_PREFIX}authorization-server", :get)).to be(true)
