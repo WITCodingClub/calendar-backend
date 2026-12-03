@@ -6,6 +6,10 @@ module McpTools
   class Server
     NAME = "wit-calendar"
 
+    # The name of the server in the MCP Registry (server.json) and in the
+    # Server Card (Discovery::McpServerCardSerializer).
+    REGISTRY_NAME = "dev.witcc/calendar"
+
     # Clients read the instructions to decide when to call a tool, also when
     # the tools are deferred and the model sees only their names. So the
     # first sentences say when to use the server, in the words students use.
@@ -74,6 +78,7 @@ module McpTools
         tools:          McpTools.all,
         resources:      McpTools.app_resources,
         prompts:        McpTools::Prompts.all,
+        skills:         McpTools::Skills.all,
         capabilities:   capabilities,
         ttl_ms:         CACHE_TTL_MS,
         cache_scope:    CACHE_SCOPE,
