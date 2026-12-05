@@ -146,7 +146,7 @@ module AcademicProfiles
         # approval, so a co-op term gets no classes.
         return if @co_op_terms.include?(uid)
 
-        place_optional(uid, work_term: false) if optional_planned_in?(uid)
+        place_optional(uid, work_term: false) if plan_loads.key?(uid) && optional_planned_in?(uid)
         limit = [ load(uid), Rules::MAX_TERM_CREDITS ].min
         queue.each do |index|
           next if @placed.key?(index) || waits?(index, uid)

@@ -191,7 +191,7 @@ RSpec.describe AcademicProfiles::PlanEstimate do
                                          "WDGT 3100" => [ "Summer 2027", "taken" ], "WDGT 3101" => [ "Fall 2027", nil ])
   end
 
-  it "makes the summer of a registered optional co-op a work term" do
+  it "makes the term of a registered optional co-op a work term" do
     rows = [ course("WDGT 2200", 2, "spring"), course("WDGT 2201", 2, "spring"),
              course("COOP 3000", 2, "spring", status: "in_progress", term: "Spring 2027", credits: 0) ]
 
