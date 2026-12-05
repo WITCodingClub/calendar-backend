@@ -541,7 +541,7 @@ module McpTools
              min_credits: nullable(INTEGER), subject_codes: STRINGS)
     ).freeze
     # Why a row of the estimate is not in its plan term (#1011).
-    ESTIMATE_MOVES = %w[transfer taken behind prerequisite offered co_op load].freeze
+    ESTIMATE_MOVES = %w[transfer taken optional behind prerequisite offered co_op load].freeze
     DEGREE_REQUIREMENT = object(
       {
         year:          INTEGER,

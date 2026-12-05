@@ -64,7 +64,7 @@ module AcademicProfiles
           @placed[index] = uid
           next unless uid >= first_term
 
-          if co_op?(index)
+          if work_term?(index)
             @co_op_terms << uid
           else
             @credits[uid] += Rules.credits(@rows[index])
@@ -74,13 +74,16 @@ module AcademicProfiles
         end
       end
 
-      # Each term from the first term on gets one co-op or a load of
-      # classes, until every open row has a term or the last term.
+      # Each term from the first term on gets one co-op, the optional co-op
+      # of its plan semester, or a load of classes, until every open row has
+      # a term or the last term.
       def place_open
         uid = first_term
-        while uid <= last_term && open_rows.any? { |index| !@placed.key?(index) }
+        while uid <= last_term && waiting_rows?(uid)
           if co_op_term?(uid)
             place_co_op(uid)
+          elsif optional_term?(uid)
+            place_optional(uid)
           elsif class_term?(uid)
             place_classes(uid)
           end
@@ -99,6 +102,24 @@ module AcademicProfiles
         index = next_co_op
         earliest = index && co_op_earliest(index)
         earliest.present? && uid >= earliest && !blocked?(index, uid)
+      end
+
+      # An open row with no term, or an optional co-op of this term or later.
+      def waiting_rows?(uid)
+        open_rows.any? { |index| !@placed.key?(index) && (!optional?(index) || @rows[index][:planned_term_uid] >= uid) }
+      end
+
+      # The optional co-op stays in the term of its plan semester, and that
+      # term gets no classes. It never moves: a student who skips it, or
+      # whose required co-op or registered classes take its term, has no
+      # term for it (#1070).
+      def optional_term?(uid)
+        @counts[uid].zero? && optional_rows.any? { |index| !@placed.key?(index) && @rows[index][:planned_term_uid] == uid }
+      end
+
+      def place_optional(uid)
+        optional_rows.each { |index| place(index, uid) if @rows[index][:planned_term_uid] == uid }
+        @co_op_terms << uid
       end
 
       def place_co_op(uid)
@@ -155,7 +176,7 @@ module AcademicProfiles
       # term only prerequisite or offered. So a spring-only course that a
       # full term pushes out of spring, and then waits a year, is offered.
       def note_reasons(uid)
-        open_rows.each do |index|
+        (open_rows - optional_rows).each do |index|
           planned = @rows[index][:planned_term_uid]
           next if @placed.key?(index) || planned > uid || planned < first_term
 
@@ -185,7 +206,8 @@ module AcademicProfiles
 
       # null when the row is in its planned term. A row that a transfer
       # credit fills (#1020) has no term and is "transfer". A done or
-      # in-progress row is "taken". An open row that was behind is
+      # in-progress row is "taken". An open optional co-op with no term is
+      # "optional". An open row that was behind is
       # "behind". An open row in
       # an earlier term than planned moved for "load" (an earlier term has
       # room), or "co_op" for a co-op. An open row in a later term, or with
@@ -197,6 +219,7 @@ module AcademicProfiles
         return nil if planned.nil? || uid == planned
         return "transfer" if row[:transfer]
         return "taken" if CourseHistory.counted?(row[:status])
+        return "optional" if optional?(index)
         return "behind" if planned < first_term
         return co_op?(index) ? "co_op" : "load" if uid && uid < planned
 
@@ -224,10 +247,15 @@ module AcademicProfiles
         @co_op_rows ||= plan_rows.select { |index| co_op?(index) }
       end
 
+      # The open optional co-op rows.
+      def optional_rows
+        @optional_rows ||= open_rows.select { |index| optional?(index) }
+      end
+
       # The open class rows: behind rows first, then the other rows in plan
       # order.
       def queue
-        @queue ||= open_rows.reject { |index| co_op?(index) }
+        @queue ||= open_rows.reject { |index| work_term?(index) }
                             .sort_by { |index| [ @rows[index][:planned_term_uid] < first_term ? 0 : 1, @rows[index][:planned_term_uid], index ] }
       end
 
@@ -297,15 +325,20 @@ module AcademicProfiles
 
       def co_op?(index) = CoOpRows.co_op?(@rows[index])
 
+      def optional?(index) = CoOpRows.optional?(@rows[index])
+
+      def work_term?(index) = CoOpRows.work_term?(@rows[index])
+
       # The plan's load for the term: the credits of the class rows of its
       # plan semester. A term with no class semester in the plan (a plan
-      # co-op semester, or a term after the plan) takes the plan's average.
+      # co-op or optional co-op semester, or a term after the plan) takes
+      # the plan's average.
       def load(uid)
         plan_loads.fetch(uid) { average_load }
       end
 
       def plan_loads
-        @plan_loads ||= plan_rows.reject { |index| co_op?(index) }
+        @plan_loads ||= plan_rows.reject { |index| work_term?(index) }
                                  .group_by { |index| @rows[index][:planned_term_uid] }
                                  .transform_values { |indexes| indexes.sum { |index| Rules.credits(@rows[index]) } }
       end
@@ -315,7 +348,8 @@ module AcademicProfiles
       end
 
       # A fall or spring term takes classes. A summer term takes classes only
-      # where the plan has a class row in that summer.
+      # where the plan has a class row in that summer. The optional co-op is
+      # not a class row, so its summer takes no classes (#1070).
       def class_term?(uid) = !TermCode.summer?(uid) || plan_loads.key?(uid)
 
       # A co-op can go in a fall or spring term, or in a summer term where

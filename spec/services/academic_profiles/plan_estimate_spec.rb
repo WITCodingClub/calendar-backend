@@ -126,6 +126,53 @@ RSpec.describe AcademicProfiles::PlanEstimate do
     expect(result[:expected_end]).to include(term: "Spring 2028", plan_end: "Spring 2028")
   end
 
+  it "gives a summer with only an optional co-op no classes" do
+    rows = [
+      course("WDGT 1200", 1, "spring"),
+      course("WDGT 2200", 2, "spring"),
+      course("WDGT 2201", 2, "spring"),
+      course("COOP 3000", 2, "summer", credits: 0),
+      course("WDGT 3100", 3, "fall"),
+      course("WDGT 3101", 3, "fall")
+    ]
+
+    result = estimate(rows)
+
+    # Spring 2027 is full with the behind row, so WDGT 2201 waits for Fall
+    # 2027. Summer 2027 keeps only the optional co-op.
+    expect(placed(result)).to eq("WDGT 1200" => [ "Spring 2027", "behind" ], "WDGT 2200" => [ "Spring 2027", nil ],
+                                 "WDGT 2201" => [ "Fall 2027", "load" ], "COOP 3000" => [ "Summer 2027", nil ],
+                                 "WDGT 3100" => [ "Fall 2027", nil ], "WDGT 3101" => [ "Spring 2028", "load" ])
+    expect(timeline(result)).to eq(
+      [ [ "Spring 2027", "estimate", false ], [ "Summer 2027", "plan", true ], [ "Fall 2027", "estimate", false ],
+        [ "Spring 2028", "estimate", false ] ]
+    )
+  end
+
+  it "gives an optional co-op of a past term no term, and never puts it in a class term" do
+    rows = [ course("COOP 300", 1, "summer", credits: 0), course("WDGT 2100", 2, "fall"), course("WDGT 2200", 2, "spring") ]
+
+    result = estimate(rows, current_term_uid: 202710)
+
+    expect(placed(result)).to eq("COOP 300" => [ nil, "optional" ], "WDGT 2100" => [ "Spring 2027", "behind" ],
+                                 "WDGT 2200" => [ "Fall 2027", "load" ])
+  end
+
+  it "gives an optional co-op no term when a required co-op takes its summer" do
+    rows = [
+      course("WDGT 2200", 2, "spring", status: "in_progress", term: "Spring 2027"),
+      course("COOP 3500", 2, "spring", credits: 0),
+      course("COOP 3000", 2, "summer", credits: 0),
+      course("WDGT 3100", 3, "fall")
+    ]
+
+    # The first term of the walk is Summer 2027, so the late required co-op
+    # takes it.
+    expect(placed(estimate(rows, current_term_uid: 202720)))
+      .to eq("WDGT 2200" => [ "Spring 2027", nil ], "COOP 3500" => [ "Summer 2027", "behind" ],
+             "COOP 3000" => [ nil, "optional" ], "WDGT 3100" => [ "Fall 2027", nil ])
+  end
+
   it "puts a course taken out of order in its term, and a skipped course first" do
     rows = [
       course("WDGT 1100", 1, "fall"),
