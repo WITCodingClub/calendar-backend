@@ -109,17 +109,24 @@ module AcademicProfiles
         open_rows.any? { |index| !@placed.key?(index) && (!optional?(index) || @rows[index][:planned_term_uid] >= uid) }
       end
 
-      # The optional co-op stays in the term of its plan semester, and that
-      # term gets no classes. It never moves: a student who skips it, or
-      # whose required co-op or registered classes take its term, has no
-      # term for it (#1070).
+      # The optional co-op stays in the term of its plan semester. When the
+      # plan semester has no class rows (most plans), that term gets no
+      # classes. It never moves: a student who skips it, or whose required
+      # co-op or registered classes take its term, has no term for it
+      # (#1070).
       def optional_term?(uid)
-        @counts[uid].zero? && optional_rows.any? { |index| !@placed.key?(index) && @rows[index][:planned_term_uid] == uid }
+        @counts[uid].zero? && !plan_loads.key?(uid) && optional_planned_in?(uid)
       end
 
-      def place_optional(uid)
-        optional_rows.each { |index| place(index, uid) if @rows[index][:planned_term_uid] == uid }
-        @co_op_terms << uid
+      def optional_planned_in?(uid)
+        optional_rows.any? { |index| !@placed.key?(index) && @rows[index][:planned_term_uid] == uid }
+      end
+
+      # work_term: false for a plan semester with class rows, where the
+      # optional co-op sits next to the classes, as the plan has it.
+      def place_optional(uid, work_term: true)
+        optional_rows.each { |index| place(index, uid) if !@placed.key?(index) && @rows[index][:planned_term_uid] == uid }
+        @co_op_terms << uid if work_term
       end
 
       def place_co_op(uid)
@@ -139,6 +146,7 @@ module AcademicProfiles
         # approval, so a co-op term gets no classes.
         return if @co_op_terms.include?(uid)
 
+        place_optional(uid, work_term: false) if optional_planned_in?(uid)
         limit = [ load(uid), Rules::MAX_TERM_CREDITS ].min
         queue.each do |index|
           next if @placed.key?(index) || waits?(index, uid)

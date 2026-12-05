@@ -78,9 +78,10 @@ module AcademicProfiles
     end
 
     # The same rule as the behind rows of NextTermCourses: an open row whose
-    # term started (the current term or earlier).
+    # term started (the current term or earlier). A skipped optional co-op
+    # is never behind (#1070).
     def behind?(row, uid)
-      !uid.nil? && !@current.nil? && row[:status] == "open" && uid <= @current
+      !uid.nil? && !@current.nil? && row[:status] == "open" && uid <= @current && !CoOpRows.optional?(row)
     end
   end
 end

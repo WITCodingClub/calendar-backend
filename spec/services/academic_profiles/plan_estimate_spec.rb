@@ -173,6 +173,32 @@ RSpec.describe AcademicProfiles::PlanEstimate do
              "COOP 3000" => [ nil, "optional" ], "WDGT 3100" => [ "Fall 2027", nil ])
   end
 
+  it "keeps an optional co-op next to the classes of its plan semester" do
+    rows = [ course("WDGT 2200", 2, "spring"), course("WDGT 2300", 2, "summer"), course("COOP 3000", 2, "summer", credits: 0),
+             course("WDGT 3100", 3, "fall") ]
+
+    result = estimate(rows)
+
+    result[:requirements].each { |row| expect(row).to include(expected_term: row[:planned_term], moved: nil) }
+    expect(timeline(result)).to include([ "Summer 2027", "plan", false ])
+  end
+
+  it "gives an optional co-op no term when the student registered for classes in its summer" do
+    rows = [ course("WDGT 2200", 2, "spring"), course("COOP 3000", 2, "summer", credits: 0),
+             course("WDGT 3100", 3, "fall", status: "in_progress", term: "Summer 2027"), course("WDGT 3101", 3, "fall") ]
+
+    expect(placed(estimate(rows))).to eq("WDGT 2200" => [ "Spring 2027", nil ], "COOP 3000" => [ nil, "optional" ],
+                                         "WDGT 3100" => [ "Summer 2027", "taken" ], "WDGT 3101" => [ "Fall 2027", nil ])
+  end
+
+  it "makes the summer of a registered optional co-op a work term" do
+    rows = [ course("WDGT 2200", 2, "spring"), course("WDGT 2201", 2, "spring"),
+             course("COOP 3000", 2, "spring", status: "in_progress", term: "Spring 2027", credits: 0) ]
+
+    # Spring 2027 is the student's work term, so its classes wait for fall.
+    expect(placed(estimate(rows))).to include("WDGT 2200" => [ "Fall 2027", "co_op" ], "COOP 3000" => [ "Spring 2027", nil ])
+  end
+
   it "puts a course taken out of order in its term, and a skipped course first" do
     rows = [
       course("WDGT 1100", 1, "fall"),

@@ -72,6 +72,12 @@ RSpec.describe AcademicProfiles::PlanTerms do
     )
   end
 
+  it "never marks a skipped optional co-op behind (#1070)" do
+    rows = [ row(1, "summer").merge(code: "COOP 3000"), row(1, "spring") ]
+
+    expect(call(rows)[:requirements].pluck(:code, :behind)).to eq([ [ "COOP 3000", false ], [ "WDGT 1600", true ] ])
+  end
+
   it "gives a row with no plan semester no planned term, and never marks it behind" do
     list = { kind: "elective_list", elective_list: "Gear Electives", status: "open" }
 

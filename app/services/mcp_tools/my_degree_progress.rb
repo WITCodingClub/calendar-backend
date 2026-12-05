@@ -15,7 +15,8 @@ module McpTools
                 "total credits, school, department, the credits I earned, take now, and registered for in courses that fill " \
                 "a row of that program, the credits and codes of my other courses (not_counted), and the " \
                 "co-op semesters. Each program also has its start_term, a timeline of the plan semesters with their " \
-                "real terms (when: past, current, registering, or future; estimated after year 2; co_op), and " \
+                "real terms (when: past, current, registering, or future; estimated after year 2; co_op, also " \
+                "true for a term of only the optional co-op, which the summary co-ops do not count), and " \
                 "expected_end. For my active program, the terms are an estimate from what I really took: each " \
                 "row has expected_term and moved (null when it matches the plan, or taken, optional, behind, " \
                 "prerequisite, offered, co_op, or load), the timeline lists each term with a row and its basis (taken, plan, " \
