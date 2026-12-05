@@ -61,6 +61,14 @@ RSpec.describe AcademicProfiles::NextTermCourses do
     expect(program[:behind].pluck(:code, :year, :season)).to eq([ [ "WDGT 1100", 1, "spring" ] ])
   end
 
+  it "does not list a skipped optional co-op as behind (#1070)" do
+    item(year: 1, season: "summer", subject_code: "COOP", course_number: 3000)
+    item(year: 1, season: "spring", subject_code: "WDGT", course_number: 1100)
+    item(subject_code: "WDGT", course_number: 2100)
+
+    expect(program[:behind].pluck(:code)).to eq([ "WDGT 1100" ])
+  end
+
   it "names each option of a choice, and no course for an elective slot" do
     item(:choice, options: [ { "subject_code" => "WDGT", "course_number" => 2100 },
                              { "subject_code" => "WDGT", "course_number" => 2150 } ])
