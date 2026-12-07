@@ -64,7 +64,7 @@ module AcademicProfiles
           season:    TermCode.season(uid),
           when:      PlanTerms.time_of(uid, @current),
           estimated: estimated?(basis, year),
-          co_op:     term_rows.all? { |row| CoOpRows.co_op?(row) },
+          co_op:     term_rows.all? { |row| CoOpRows.work_term?(row) },
           basis:     basis
         }
       end

@@ -141,7 +141,8 @@ module AcademicProfiles
 
         if uid == term_uid && !CourseHistory.counted?(row[:status])
           planned << row
-        elsif uid < term_uid && uid <= behind_limit && row[:status] == "open"
+        elsif uid < term_uid && uid <= behind_limit && row[:status] == "open" && !CoOpRows.optional?(row)
+          # A skipped optional co-op is not a course to catch up on (#1070).
           behind << row
         end
       end

@@ -50,6 +50,13 @@ RSpec.describe AcademicProfiles::PlanTerms do
     expect(call(rows)[:timeline].pluck(:co_op)).to eq([ true, true, false ])
   end
 
+  it "marks a semester with only the optional co-op as co-op, and never a choice that names it" do
+    rows = [ row(2, "summer").merge(code: "COOP 3000"), row(3, "summer").merge(code: "COOP 300"),
+             row(4, "summer").merge(code: nil, kind: "choice", options: [ "COOP 3000", "WDGT 4300" ]) ]
+
+    expect(call(rows)[:timeline].pluck(:co_op)).to eq([ true, true, false ])
+  end
+
   it "gives each row its planned term, and marks open rows of the current term or earlier behind" do
     rows = [ row(1, "fall"), row(1, "fall", status: "done"), row(1, "spring", status: "in_progress"), row(2, "spring"),
              row(3, "fall") ]
@@ -63,6 +70,12 @@ RSpec.describe AcademicProfiles::PlanTerms do
         [ "Fall 2027", 202810, false ]
       ]
     )
+  end
+
+  it "never marks a skipped optional co-op behind (#1070)" do
+    rows = [ row(1, "summer").merge(code: "COOP 3000"), row(1, "spring") ]
+
+    expect(call(rows)[:requirements].pluck(:code, :behind)).to eq([ [ "COOP 3000", false ], [ "WDGT 1600", true ] ])
   end
 
   it "gives a row with no plan semester no planned term, and never marks it behind" do
