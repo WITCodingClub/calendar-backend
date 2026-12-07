@@ -82,6 +82,19 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
     expect(three_count).to eq(one_count)
   end
 
+  # Calendar apps fetch the feed from their own servers, and some of them send
+  # the User-Agent of an old browser. The allow_browser check in
+  # ApplicationController answered those requests with 406.
+  it "serves calendar apps that send the User-Agent of an old browser" do
+    user = student_in(%w[11111])
+    old_chrome = "Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0 Mobile Safari/537.36"
+
+    get "/calendar/#{user.calendar_token}.ics", headers: { "User-Agent" => old_chrome }
+
+    expect(response).to have_http_status(:ok)
+    expect(response.media_type).to eq("text/calendar")
+  end
+
   describe "HTTP caching" do
     include ActiveSupport::Testing::TimeHelpers
 

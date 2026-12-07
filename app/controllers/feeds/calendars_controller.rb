@@ -4,7 +4,11 @@ module Feeds
   # The iCalendar feed at /calendar/:token. Calendar apps poll this URL, so it
   # never changes. CourseCalendars::IcsFeed builds the body, and Rails.cache
   # keeps it until a row that it reads changes (#680).
-  class CalendarsController < ApplicationController
+  #
+  # Inherits ActionController::Base, not ApplicationController: calendar apps
+  # fetch the feed from their own servers, and some send the User-Agent of an
+  # old browser, so the allow_browser check must not run here.
+  class CalendarsController < ActionController::Base
     skip_before_action :verify_authenticity_token
 
     def show
