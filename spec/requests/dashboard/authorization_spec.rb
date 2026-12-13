@@ -42,6 +42,7 @@ RSpec.describe "Dashboard authorization", type: :request do
       "dashboard/friends/requests"      => { id: -> { create(:friendship, addressee: user).id } },
       "dashboard/friends"               => { id: -> { friend.public_id } },
       "dashboard/meeting_links"         => { id: -> { create(:meeting_link, user: user).public_id } },
+      "dashboard/display_tokens"        => { id: -> { create(:display_token, user: user).public_id } },
       "dashboard/courses"               => { code: -> { create(:catalog_course).code.delete(" ") } },
       "dashboard/instructors"           => { id: -> { create(:faculty).public_id } },
       "dashboard/programs"              => { id: -> { create(:student_program, user: user).public_id } },
