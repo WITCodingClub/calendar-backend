@@ -25,6 +25,7 @@ RSpec.describe Rack::Attack do
       "api/user" => [ 100, 60 ],
       "calendar/token" => [ 60, 3600 ],
       "catalog/ip" => [ 300, 60 ],
+      "display/ip" => [ 6000, 300 ],
       "display/token" => [ 60, 3600 ],
       "catalog/schedule-options" => [ 30, 60 ],
       "catalog/schedule-options-count" => [ 90, 60 ],
@@ -330,6 +331,22 @@ RSpec.describe Rack::Attack do
     it "does not count a request with no token or on another path" do
       expect(discriminator("/display/today")).to be_nil
       expect(discriminator("/dashboard", authorization: "Bearer witd_sample")).to be_nil
+    end
+
+    # An empty TRMNL token field sends the word alone. The controller gives
+    # demo data for it, so all such displays must not share one token bucket.
+    it "does not count the word Bearer alone as a token" do
+      expect(discriminator("/display/today", authorization: "Bearer")).to be_nil
+      expect(discriminator("/display/today", authorization: "Bearer ")).to be_nil
+    end
+
+    it "gives the feed its own budget for each address, not req/ip" do
+      env = Rack::MockRequest.env_for("/display/today", "REMOTE_ADDR" => "1.2.3.4")
+      env["HTTP_AUTHORIZATION"] = "Bearer witd_sample"
+      request = Rack::Attack::Request.new(env)
+
+      expect(described_class.throttles.fetch("req/ip").block.call(request)).to be_nil
+      expect(described_class.throttles.fetch("display/ip").block.call(request)).to eq("1.2.3.4")
     end
 
     it "lets a display server with a bot User-Agent read the feed" do

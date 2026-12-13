@@ -13,7 +13,7 @@ module Feeds
     def show
       response.headers["Cache-Control"] = "private, no-store"
 
-      token = request_token
+      token = DisplayToken.from_header(request.headers["Authorization"])
       return render(json: Displays::Demo.payload) if token.nil?
 
       display_token = DisplayToken.authenticate(token)
@@ -24,15 +24,6 @@ module Feeds
 
       display_token.touch_last_used!
       render json: Displays::Today.new(user).payload
-    end
-
-    private
-
-    # TRMNL sends "Bearer {{ token }}". With an empty field, the header can be
-    # "Bearer " or, with the space trimmed, the word alone. Both mean no token.
-    def request_token
-      token = BearerToken.from(request.headers["Authorization"])
-      token unless token.nil? || token.strip.casecmp?("Bearer")
     end
   end
 end

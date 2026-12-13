@@ -60,6 +60,16 @@ class DisplayToken < ApplicationRecord
     OpenSSL::Digest::SHA256.hexdigest(token.to_s)
   end
 
+  # The token in an Authorization header, or nil. TRMNL sends
+  # "Bearer {{ token }}". With an empty field, the header can be "Bearer " or,
+  # with the space trimmed, the word alone. Both mean no token. The feed
+  # controller and the Rack::Attack throttle both use this method, so they
+  # agree on which requests have a token.
+  def self.from_header(authorization)
+    token = BearerToken.from(authorization)
+    token unless token.nil? || token.strip.casecmp?("Bearer")
+  end
+
   # The active token for a raw value, or nil.
   def self.authenticate(token)
     return nil if token.blank?

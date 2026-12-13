@@ -201,5 +201,19 @@ RSpec.describe "GET /display/today" do
       expect(response.parsed_body["term"]).to include("name" => "Fall 2026", "week_label" => "Week 14 of 15",
                                                       "ends_label" => "Dec 15")
     end
+
+    it "says that classes ended during finals week, not a week past the end" do
+      at(2026, 12, 17, 9, 30) { get_display }
+
+      expect(response.parsed_body["term"]).to include("name" => "Fall 2026", "week_label" => "Classes ended")
+    end
+
+    it "gives the start date of the next term during the break, not a negative week" do
+      create(:term, year: 2027, season: :spring, start_date: Date.new(2027, 1, 19), end_date: Date.new(2027, 5, 7))
+
+      at(2026, 12, 28, 9, 30) { get_display }
+
+      expect(response.parsed_body["term"]).to include("name" => "Spring 2027", "week_label" => "Starts Jan 19")
+    end
   end
 end

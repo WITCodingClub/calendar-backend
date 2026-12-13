@@ -97,16 +97,25 @@ module Displays
       }
     end
 
-    # Weeks start on Monday. Week 1 holds the first day of the term.
+    # Weeks start on Monday. Week 1 holds the first day of the term. Before the
+    # term starts or after its classes end (finals week, a break), the label
+    # gives that state, not a week number.
     def term_json
       return nil unless @term
 
-      first_monday = @term.start_date.beginning_of_week
       {
         name:       @term.name,
-        week_label: "Week #{week_of(@date, first_monday)} of #{week_of(@term.end_date, first_monday)}",
+        week_label: week_label,
         ends_label: @term.end_date.strftime("%b %-d")
       }
+    end
+
+    def week_label
+      return "Starts #{@term.start_date.strftime('%b %-d')}" if @date < @term.start_date
+      return "Classes ended" if @date > @term.end_date
+
+      first_monday = @term.start_date.beginning_of_week
+      "Week #{week_of(@date, first_monday)} of #{week_of(@term.end_date, first_monday)}"
     end
 
     def week_of(date, first_monday) = ((date.beginning_of_week - first_monday).to_i / 7) + 1

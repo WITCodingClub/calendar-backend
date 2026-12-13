@@ -72,7 +72,7 @@ flowchart TD
 - `status` of each class today is `done`, `now`, `next`, or `later`.
 - `no_class_reason` is the summary of the university calendar event that cancels classes, such as "Thanksgiving Break", or `null`.
 - `finals` lists up to 4 of the owner's final exams from today on.
-- `term` is the term whose dates cover today, or `Term.current` between terms. Weeks start on Monday, and week 1 holds the first day of the term.
+- `term` is the term whose dates cover today, or `Term.current` between terms. Weeks start on Monday, and week 1 holds the first day of the term. Before the term starts, `week_label` is "Starts <date>". After its last class day (finals week and the break), it is "Classes ended".
 - All-day and asynchronous sections have no time of day, so the feed leaves them out.
 - A change to the shape of the answer increases `version`.
 
@@ -82,7 +82,7 @@ flowchart TD
 
 ## Rate limit
 
-`display/token` allows 60 requests an hour for each token. The key is a digest of the token, so the cache never stores a working token. TRMNL polls every display from a few servers, so there is no limit for each IP address. A request with no token counts only against `req/ip`. The bot User-Agent check skips this path, as it does for the ICS feed.
+`display/token` allows 60 requests an hour for each token. The key is a digest of the token, so the cache never stores a working token. TRMNL polls every display from a few shared servers, so this path skips `req/ip`. `display/ip` gives it a separate budget of 6000 requests in 5 minutes for each IP address. A request with no token counts only against `display/ip`. The controller and the throttle use the same `DisplayToken.from_header` method, so they agree on which requests have a token. The bot User-Agent check skips this path, as it does for the ICS feed.
 
 ## The TRMNL plugin
 

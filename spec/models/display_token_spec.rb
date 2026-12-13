@@ -48,6 +48,17 @@ RSpec.describe DisplayToken do
     end
   end
 
+  describe ".from_header" do
+    it "reads the token after the Bearer scheme" do
+      expect(described_class.from_header("Bearer witd_sample")).to eq("witd_sample")
+    end
+
+    it "gives nil for a missing header, an empty token, or the word Bearer alone" do
+      expect([ nil, "", "Bearer ", "Bearer", "bearer" ].map { |header| described_class.from_header(header) })
+        .to all(be_nil)
+    end
+  end
+
   describe ".authenticate" do
     let!(:display_token) { create(:display_token) }
 

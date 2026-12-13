@@ -51,7 +51,11 @@ class Rack::Attack
   # reports. Many students share one campus IP address, and one page view can
   # send several reports without a token, so each gets its own budget and does
   # not use up the anonymous API limit that sign-in needs.
-  OWN_BUDGET_PATHS = [ RequestPaths::EXTENSION_EVENTS, RequestPaths::CSP_REPORTS ].freeze
+  # The display feed has its own budget too, because TRMNL polls every display
+  # from a few shared servers.
+  OWN_BUDGET_PATHS = [
+    RequestPaths::EXTENSION_EVENTS, RequestPaths::CSP_REPORTS, RequestPaths::DISPLAY_TODAY
+  ].freeze
 
   # The endpoints that MCP clients call from their own servers (docs/mcp.md).
   # The clients' User-Agents are not browsers, so the agent blocklist skips
@@ -290,16 +294,24 @@ class Rack::Attack
   # DISPLAY FEED THROTTLES
   # ===========================================================================
 
-  # One limit for each display token (docs/display-feed.md). TRMNL polls every
-  # display from a small set of servers, so there is no limit for each IP
-  # address here. A display polls at most every 5 minutes, which is 12 an hour.
-  # The cache key holds a digest, so the cache never stores a working token.
-  # A request with no token gets the demo data and counts only against req/ip.
+  # One limit for each display token (docs/display-feed.md). A display polls
+  # at most every 5 minutes, which is 12 an hour. The cache key holds a
+  # digest, so the cache never stores a working token. A request with no
+  # token gets the demo data and counts only against display/ip.
   throttle("display/token", limit: 60, period: 1.hour) do |req|
     if route_path(req) == RequestPaths::DISPLAY_TODAY
-      token = BearerToken.from(req.get_header("HTTP_AUTHORIZATION"))
-      "display:#{OpenSSL::Digest::SHA256.hexdigest(token)}" if token.present?
+      token = DisplayToken.from_header(req.get_header("HTTP_AUTHORIZATION"))
+      "display:#{OpenSSL::Digest::SHA256.hexdigest(token)}" if token
     end
+  end
+
+  # TRMNL polls every display from a few shared servers, so this path skips
+  # req/ip (OWN_BUDGET_PATHS) and gets a larger budget for each address.
+  # 6000 in 5 minutes is 20 a second, which is about 6000 displays that poll
+  # every 5 minutes from one address. It stops one address that sends many
+  # requests with random tokens.
+  throttle("display/ip", limit: 6000, period: 5.minutes) do |req|
+    req.ip if route_path(req) == RequestPaths::DISPLAY_TODAY
   end
 
   # ===========================================================================
