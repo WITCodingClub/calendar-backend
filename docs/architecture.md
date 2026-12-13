@@ -33,6 +33,7 @@ This page gives the rules for where code goes. Issue #710 set them. Follow them 
 | `McpPlatforms` | The addresses of hosted MCP clients, which skip the per-IP rate limits (`docs/mcp.md`) |
 | `Risc` | Google RISC security events: the token check, the event handler, and the stream management client (`Risc::StreamClient`, used by the `risc:*` rake tasks). A token-revoked event names one refresh token: `Risc::TokenMatcher` finds its credential, and `OauthCredential#revoke_refresh_token!` deletes only that refresh token and sets the revoked flag. The credential row, its calendar and the person's sessions stay, because Google asks only to delete the token and to ask for consent again. A prefix that matches more than one credential revokes none (`token_ambiguous`). The other revoke events disconnect every Google credential of the person. An event with no Google account, such as a verification ping, is still recorded, with `SecurityEvent::UNKNOWN_SUBJECT` as its subject. `Risc::ProcessEventJob` retries an event that the handler could not record |
 | `FriendMeetings`, `Friendships`, `FriendGroups`, `MeetingLinks` | Friends features |
+| `Displays` | The class day of one person for an e-paper display: the payload of `GET /display/today` and its demo data (`docs/display-feed.md`) |
 | `Notifications` | Turning the reminders of every calendar event off and on |
 | `Passkeys` | The passkey sign-in and registration ceremonies, and their `Passkeys::Failed` messages |
 | `Faculties` | The faculty directory and RateMyProfessor |
