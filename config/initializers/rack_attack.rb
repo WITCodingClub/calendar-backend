@@ -287,6 +287,22 @@ class Rack::Attack
   end
 
   # ===========================================================================
+  # DISPLAY FEED THROTTLES
+  # ===========================================================================
+
+  # One limit for each display token (docs/display-feed.md). TRMNL polls every
+  # display from a small set of servers, so there is no limit for each IP
+  # address here. A display polls at most every 5 minutes, which is 12 an hour.
+  # The cache key holds a digest, so the cache never stores a working token.
+  # A request with no token gets the demo data and counts only against req/ip.
+  throttle("display/token", limit: 60, period: 1.hour) do |req|
+    if route_path(req) == RequestPaths::DISPLAY_TODAY
+      token = BearerToken.from(req.get_header("HTTP_AUTHORIZATION"))
+      "display:#{OpenSSL::Digest::SHA256.hexdigest(token)}" if token.present?
+    end
+  end
+
+  # ===========================================================================
   # MEETING LINK THROTTLES
   # ===========================================================================
 
@@ -371,11 +387,13 @@ class Rack::Attack
   # Crawlers, bots, and clients with no User-Agent get no access to the app
   # pages. Agents may still read the files and docs written for them, and data
   # tools, which often send no User-Agent, may still read the catalog API.
-  # Calendar apps may fetch the ICS feed, and uptime monitors the health checks.
+  # Calendar apps may fetch the ICS feed, displays such as TRMNL the display
+  # feed, and uptime monitors the health checks.
   def self.suspicious_agent?(req)
     return false if AGENT_READABLE_PATH.call(req)
     return false if MCP_CLIENT_PATH.call(req)
     return false if req.path.start_with?(RequestPaths::CALENDAR_FEED_PREFIX)
+    return false if route_path(req) == RequestPaths::DISPLAY_TODAY
     return false if OKCOMPUTER_PATH.match?(req.path)
 
     ua = req.user_agent.to_s.downcase

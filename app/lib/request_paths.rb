@@ -21,4 +21,5 @@ module RequestPaths
 
   CALENDAR_FEED_PREFIX = "/calendar/"
   MEETING_LINK_PREFIX = "/meet/"
+  DISPLAY_TODAY = "/display/today"
 end

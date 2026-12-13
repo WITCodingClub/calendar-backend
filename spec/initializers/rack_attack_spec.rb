@@ -25,6 +25,7 @@ RSpec.describe Rack::Attack do
       "api/user" => [ 100, 60 ],
       "calendar/token" => [ 60, 3600 ],
       "catalog/ip" => [ 300, 60 ],
+      "display/token" => [ 60, 3600 ],
       "catalog/schedule-options" => [ 30, 60 ],
       "catalog/schedule-options-count" => [ 90, 60 ],
       "catalog/semantic" => [ 30, 60 ],
@@ -309,6 +310,34 @@ RSpec.describe Rack::Attack do
       expect(statuses).to all(eq(200))
     ensure
       Rack::Attack.cache.store = original_store
+    end
+  end
+
+  describe "display feed throttles" do
+    def discriminator(path, authorization: nil)
+      env = Rack::MockRequest.env_for(path, "REMOTE_ADDR" => "1.2.3.4")
+      env["HTTP_AUTHORIZATION"] = authorization if authorization
+      described_class.throttles.fetch("display/token").block.call(Rack::Attack::Request.new(env))
+    end
+
+    it "limits each display by a digest of its token, so the cache never stores the token" do
+      key = discriminator("/display/today", authorization: "Bearer witd_sample")
+
+      expect(key).to eq("display:#{OpenSSL::Digest::SHA256.hexdigest('witd_sample')}")
+      expect(key).not_to include("witd_sample")
+    end
+
+    it "does not count a request with no token or on another path" do
+      expect(discriminator("/display/today")).to be_nil
+      expect(discriminator("/dashboard", authorization: "Bearer witd_sample")).to be_nil
+    end
+
+    it "lets a display server with a bot User-Agent read the feed" do
+      request = Rack::Attack::Request.new(
+        Rack::MockRequest.env_for("/display/today", "HTTP_USER_AGENT" => "ExampleDisplayBot/1.0")
+      )
+
+      expect(described_class.suspicious_agent?(request)).to be(false)
     end
   end
 
