@@ -62,12 +62,12 @@ class DisplayToken < ApplicationRecord
 
   # The token in an Authorization header, or nil. TRMNL sends
   # "Bearer {{ token }}". With an empty field, the header can be "Bearer " or,
-  # with the space trimmed, the word alone. Both mean no token. The feed
-  # controller and the Rack::Attack throttle both use this method, so they
-  # agree on which requests have a token.
+  # with the space trimmed, the word alone. Both mean no token. The scheme is
+  # case-insensitive (RFC 7235). The feed controller and the Rack::Attack
+  # throttle both use this method, so they agree on which requests have a token.
   def self.from_header(authorization)
-    token = BearerToken.from(authorization)
-    token unless token.nil? || token.strip.casecmp?("Bearer")
+    token = authorization.to_s.strip.sub(/\Abearer(\s+|\z)/i, "")
+    token.presence
   end
 
   # The active token for a raw value, or nil.

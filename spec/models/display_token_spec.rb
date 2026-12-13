@@ -49,8 +49,9 @@ RSpec.describe DisplayToken do
   end
 
   describe ".from_header" do
-    it "reads the token after the Bearer scheme" do
-      expect(described_class.from_header("Bearer witd_sample")).to eq("witd_sample")
+    it "reads the token after the Bearer scheme, in any case and without outer spaces" do
+      expect([ "Bearer witd_sample", "bearer witd_sample", " Bearer witd_sample " ]
+        .map { |header| described_class.from_header(header) }).to all(eq("witd_sample"))
     end
 
     it "gives nil for a missing header, an empty token, or the word Bearer alone" do
