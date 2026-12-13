@@ -1,0 +1,58 @@
+<% content_for :title, "Display Tokens" %>
+
+<div class="m3-page-narrow space-y-6">
+  <%= render "shared/page_header",
+      title: "Display Tokens",
+      back: [ "Settings", dashboard_settings_path ],
+      description: "A display token lets an e-paper display, such as a TRMNL, show your class day. " \
+                   "It can read your classes, final exams, and term dates, and nothing else. " \
+                   "It cannot change anything. Revoke a token when you stop using the display." %>
+
+  <% if @new_token.present? %>
+    <div class="m3-card p-4 space-y-2" id="new-display-token">
+      <p class="text-sm font-medium text-on-surface">Your new token. Copy it now: it is shown only once.</p>
+      <input type="text" readonly autocomplete="off" value="<%= @new_token %>" class="m3-input w-full font-mono text-xs" aria-label="New display token">
+      <p class="text-xs text-on-surface-variant">Paste it in the token field of the WIT Calendar plugin on your display.</p>
+    </div>
+  <% end %>
+
+  <%= form_with model: @display_token, url: dashboard_display_tokens_path, method: :post, class: "m3-card p-4 space-y-4" do |f| %>
+    <h2 class="text-lg font-semibold text-on-surface">New token</h2>
+    <div>
+      <%= f.label :name, "Name", class: "m3-label" %>
+      <%= f.text_field :name, required: true, maxlength: DisplayToken::NAME_MAX_LENGTH, placeholder: "Desk display", class: "m3-input w-full" %>
+    </div>
+    <p class="text-xs text-on-surface-variant">You can have up to <%= DisplayToken::MAX_ACTIVE %> active tokens.</p>
+    <%= f.submit "Make token", class: "m3-btn-filled", data: { turbo_submits_with: "Making…" } %>
+  <% end %>
+
+  <% if @display_tokens.empty? %>
+    <%= render "shared/empty_state", message: "No display tokens yet." %>
+  <% else %>
+    <div class="m3-card divide-y divide-outline-variant overflow-hidden">
+      <% @display_tokens.each do |display_token| %>
+        <div class="px-5 py-3 flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <p class="text-sm font-medium text-on-surface truncate"><%= display_token.name %></p>
+            <p class="text-xs text-on-surface-variant">
+              Ends in <code class="font-mono"><%= display_token.last4 %></code>.
+              Made <%= display_token.created_at.strftime("%b %-d, %Y") %>.
+              <%= display_token.last_used_at ? "Last used #{display_token.last_used_at.strftime('%b %-d, %-l:%M %p')}." : "Not used yet." %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <% if display_token.revoked? %>
+              <span class="m3-badge m3-badge-secondary">Revoked</span>
+            <% else %>
+              <span class="m3-badge m3-badge-primary">Active</span>
+              <%= button_to "Revoke", dashboard_display_token_path(display_token.public_id),
+                  method: :delete,
+                  data: { turbo_confirm: "Revoke this token? The display stops getting your schedule." },
+                  class: "text-xs text-on-surface-variant hover:text-error transition-colors" %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

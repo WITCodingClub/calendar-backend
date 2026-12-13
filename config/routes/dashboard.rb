@@ -14,6 +14,8 @@ authenticate :user do
     resources :sign_in_identities,   only: [ :destroy ]
     resources :connected_apps,       only: [ :destroy ]
     resource  :ics_feed,             only: [ :show ]
+    # Read-only tokens for e-paper displays such as TRMNL (docs/display-feed.md).
+    resources :display_tokens,       only: [ :index, :create, :destroy ]
     resource  :notifications,        only: [ :show, :update ] do
       patch :university_events
       patch :emails

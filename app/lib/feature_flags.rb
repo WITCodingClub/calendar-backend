@@ -15,6 +15,7 @@ module FeatureFlags
   MEETING_LINKS = :meeting_links
   DEGREE_PLANNING = :degree_planning
   SCHEDULE_BUILDER = :schedule_builder
+  DISPLAY_FEED = :display_feed
 
   # Every flag, with its description in the Flipper UI. Add a flag here
   # before you call Flipper.enabled? on it: config/initializers/flipper.rb
@@ -33,11 +34,12 @@ module FeatureFlags
     FRIEND_EXPIRY => "Set, extend, or remove an expiry date on a friendship. Needs the privacy policy update first",
     MEETING_LINKS => "One-time meeting links for people who are not friends. Checked for the link owner. Waits on the privacy policy update",
     DEGREE_PLANNING => "My programs page and the programs and degree progress API. Checked per user. MCP tools stay on: their scopes are the gate",
-    SCHEDULE_BUILDER => "The schedule builder: POST /api/v1/catalog/schedule_options and the find_schedules MCP tool. Global, or per user with a token"
+    SCHEDULE_BUILDER => "The schedule builder: POST /api/v1/catalog/schedule_options and the find_schedules MCP tool. Global, or per user with a token",
+    DISPLAY_FEED => "Display tokens and GET /display/today for e-paper displays such as TRMNL. Checked for the token owner"
   }.freeze
 
   # Flags that GET /api/user/feature_flags does not send to the extension.
-  SERVER_ONLY = [ SEMANTIC_SEARCH ].freeze
+  SERVER_ONLY = [ SEMANTIC_SEARCH, DISPLAY_FEED ].freeze
 
   # The camelCase name that the extension reads, for each flag it gets.
   MAP = (DESCRIPTIONS.keys - SERVER_ONLY).index_by { |flag| flag.to_s.camelize(:lower).to_sym }.freeze

@@ -22,6 +22,9 @@
     <%= render "shared/list_link_row", path: dashboard_connected_accounts_path, title: "Connected Google accounts" %>
     <%= render "shared/list_link_row", path: dashboard_notifications_path, title: "Notification settings" %>
     <%= render "shared/list_link_row", path: dashboard_ics_feed_path, title: "ICS calendar feed" %>
+    <% if Flipper.enabled?(FeatureFlags::DISPLAY_FEED, current_user) %>
+      <%= render "shared/list_link_row", path: dashboard_display_tokens_path, title: "Display tokens" %>
+    <% end %>
   </div>
 
   <% if @sign_in_identities.any? %>

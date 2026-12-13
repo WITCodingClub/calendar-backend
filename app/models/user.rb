@@ -136,6 +136,8 @@ class User < ApplicationRecord
            dependent: :nullify, inverse_of: :guest_user
   has_many :enrollment_snapshots, dependent: :delete_all
   has_many :passkey_handoffs, dependent: :delete_all
+  # Read-only tokens for e-paper displays (docs/display-feed.md).
+  has_many :display_tokens, dependent: :delete_all
   has_many :webauthn_challenges, dependent: :delete_all
   # A finals schedule belongs to the term, not to the admin who uploaded it.
   has_many :uploaded_finals_schedules, class_name: "FinalsSchedule", foreign_key: :uploaded_by_id,
