@@ -267,7 +267,7 @@ Each report is an `McpFeedback` row. After the save, `McpTools::FeedbackIssueJob
 
 ### Set up the repository
 
-1. Make a private repository for the reports, for example `WITCodingClub/calendar-mcp-feedback`.
+1. Make a private repository for the reports, `WITCal/mcp-feedback`.
 2. Add the labels `mcp-feedback`, `bug`, `wrong_data`, `confusing`, `missing_tool`, and `other` to it.
 3. Make a fine-grained token with "Issues: read and write" on that repository only.
 4. Put the token and the repository name in the credentials (`mcp_feedback.github_token`, `mcp_feedback.github_repo`), or in `MCP_FEEDBACK_GITHUB_TOKEN` and `MCP_FEEDBACK_GITHUB_REPO`.
