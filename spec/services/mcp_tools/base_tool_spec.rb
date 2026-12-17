@@ -84,9 +84,53 @@ RSpec.describe McpTools::BaseTool do
     expect(result.content.first[:text]).to eq("Unknown argument instructor. spec_tool takes no arguments.")
   end
 
+  describe "the intent argument" do
+    it "is in the input schema of every tool, and required by none" do
+      schemas = McpTools.all.map { |tool| tool.input_schema_value.to_h }
+
+      expect(schemas.map { |schema| schema.dig(:properties, :intent) }).to all(eq(described_class::INTENT_SCHEMA))
+      expect(schemas.flat_map { |schema| Array(schema[:required]) }).not_to include("intent")
+    end
+
+    it "is added to a tool with no input schema, and keeps the tool's own arguments and required list" do
+      tool = Class.new(described_class) do
+        tool_name "spec_tool"
+        input_schema(properties: { crn: { type: "integer" } }, required: [ "crn" ])
+      end
+
+      expect(tool_class(planning: false).input_schema_value.to_h[:properties].keys).to eq([ :intent ])
+      expect(tool.input_schema_value.to_h).to include(
+        properties: { crn: { type: "integer" }, intent: described_class::INTENT_SCHEMA }, required: [ "crn" ]
+      )
+    end
+
+    it "is kept from perform and given to the tool instance" do
+      seen = nil
+      tool = Class.new(described_class) do
+        tool_name "spec_tool"
+        requires_scope "catalog"
+        define_method(:perform) do
+          seen = intent
+          { answer: 1 }
+        end
+      end
+
+      result = tool.call(server_context: mcp_context(user), intent: "Check the terms.")
+
+      expect(result.error?).to be(false)
+      expect(seen).to eq("Check the terms.")
+    end
+
+    it "does not count as an argument in the unknown argument message" do
+      result = tool_class(planning: false).call(server_context: mcp_context(user), intent: "x", instructor: "A Name")
+
+      expect(result.content.first[:text]).to eq("Unknown argument instructor. spec_tool takes no arguments.")
+    end
+  end
+
   it "accepts every argument in the input schema of every tool" do
     McpTools.all.each do |tool|
-      names = tool.input_schema_value.to_h.fetch(:properties, {}).keys.map(&:to_sym)
+      names = tool.input_schema_value.to_h.fetch(:properties, {}).keys.map(&:to_sym) - [ :intent ]
       params = tool.instance_method(:perform).parameters
       next if params.any? { |type, _| type == :keyrest }
 

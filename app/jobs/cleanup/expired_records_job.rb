@@ -10,7 +10,7 @@ module Cleanup
   class ExpiredRecordsJob < ApplicationJob
     queue_as :low
 
-    MODELS = [ Friendship, FriendGroup, PasskeyHandoff, WebauthnChallenge ].freeze
+    MODELS = [ Friendship, FriendGroup, PasskeyHandoff, WebauthnChallenge, McpToolCall ].freeze
 
     # Each model is purged on its own: a failure in one is reported, and the
     # others still go. The next run tries the failed one again.

@@ -1,0 +1,7 @@
+{
+  "id": 1001,
+  "number": 42,
+  "html_url": "https://github.com/example-org/mcp-feedback/issues/42",
+  "title": "[bug] get_section: The seats field is null for an open section",
+  "state": "open"
+}

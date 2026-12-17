@@ -5,6 +5,18 @@ require "rails_helper"
 RSpec.describe Cleanup::ExpiredRecordsJob do
   include ActiveSupport::Testing::TimeHelpers
 
+  it "deletes MCP tool calls past their retention time" do
+    old    = create(:mcp_tool_call)
+    recent = travel(30.days) { create(:mcp_tool_call) }
+
+    travel 91.days do
+      expect(described_class.perform_now).to include("McpToolCall" => 1)
+    end
+
+    expect(McpToolCall.all).to contain_exactly(recent)
+    expect { old.reload }.to raise_error(ActiveRecord::RecordNotFound)
+  end
+
   it "deletes expired friendships and requests, and keeps the rest" do
     permanent = create(:friendship, :accepted)
     later     = create(:friendship, :accepted, expires_at: 30.days.from_now)

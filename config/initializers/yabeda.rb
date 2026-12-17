@@ -50,6 +50,10 @@ Yabeda.configure do
           comment: "MCP tool calls, by tool and result (docs/mcp.md).",
           tags: %i[tool status]
 
+  counter :mcp_feedback_total,
+          comment: "Reports that AI clients sent with the send_feedback MCP tool, by kind (docs/mcp.md).",
+          tags: %i[kind]
+
   counter :mcp_scope_denials_total,
           comment: "MCP tool calls refused for a missing scope, by scope and answer: " \
                    "step_up (HTTP 403) or tool_error (docs/mcp.md).",

@@ -69,6 +69,8 @@ Each catalog tool matches a public catalog endpoint, so the MCP server, the REST
 | `update_calendar_settings` | **Changes** the same settings for all classes, one kind of class, final exams, or university events. | `PATCH`, `DELETE /api/calendar_preferences/:scope` | |
 | `set_notifications` | **Changes** whether your reminders are paused. | `PATCH /api/user/notifications` | |
 | `update_my_planned_programs` | **Changes** your planned programs: adds or removes a program from the degree catalog that you think about taking, or a pathway such as a 4+1. It never changes a program from LeopardWeb. | `POST /api/user/planned_programs`, `DELETE /api/user/planned_programs/:id`, `POST /api/user/planned_pathways`, `DELETE /api/user/planned_pathways/:id` | |
+| `send_feedback` | Saves a report about a tool that failed, gave wrong data, or was confusing, for the WIT Calendar maintainers. See [Agent feedback](#agent-feedback). | | |
+| `request_tool` | Saves a request for a tool that does not exist. See [Agent feedback](#agent-feedback). | | |
 
 Times are in the `America/New_York` time zone.
 
@@ -218,6 +220,60 @@ A state that is changed, expired, or for another user, tool, or set of arguments
 
 `calendar_mcp_tool_calls_total` counts the question as `input_required`, and a call that the student did not confirm as `declined` or `cancelled` (`docs/metrics.md`).
 
+## Agent feedback
+
+The server records how AI clients use it, so each change to a tool can start from real calls and not from a guess. It has three parts, from the suggestions of Ankur Goyal (`send_feedback` and `intent`) and Lee Han Chung ("Agent analytics for MCP servers", 2026-12-05). Everything stays in our database and a private GitHub repository. No outside analytics service gets the data.
+
+- **`intent` on every tool.** `McpTools::BaseTool` adds an optional `intent` string to the input schema of each tool (`INTENT_SCHEMA`): one sentence on what the student wants and why the client calls the tool. `perform` never sees it. A call with no intent, or a poor one, still runs. Many empty intents for one tool mean that its description does not say what it is for.
+- **`send_feedback`.** The client reports a tool that failed (`bug`), a result that looks wrong or old (`wrong_data`), or a description or result that was hard to use (`confusing`).
+- **`request_tool`.** The client asks for a tool that does not exist (kind `missing_tool`). A stalled chat or an invented tool name becomes a backlog item.
+
+The server instructions tell the client to give an intent, to call the two tools, and that each call is recorded.
+
+```mermaid
+flowchart LR
+  accTitle: How the server records tool calls and feedback
+  accDescr: Each tool call is saved in mcp_tool_calls for 90 days. A send_feedback or request_tool report is saved in mcp_feedbacks, and a job opens an issue in the private repository, or comments on the earlier issue when the fingerprint is the same.
+  Call["tools/call"] --> Server["McpTools::Server around_request"]
+  Server --> Calls[("mcp_tool_calls<br/>90 days")]
+  Feedback["send_feedback, request_tool"] --> Reports[("mcp_feedbacks")]
+  Reports --> Job["McpTools::FeedbackIssueJob"]
+  Job -->|"new fingerprint"| Issue["Issue in the private repository"]
+  Job -->|"same fingerprint"| Comment["Comment on the earlier issue"]
+```
+
+### Tool calls
+
+`McpTools::Server` saves one `McpToolCall` row after each call of a known tool: the user, the OAuth application, the tool, the status (the same values as `calendar_mcp_tool_calls_total`), the time it took, the intent, and a keyed digest of the other arguments (`McpToolCall.arguments_digest`, an HMAC with a key from `secret_key_base`). The digest shows repeated calls with the same arguments. The argument values are not stored. A write tool that asks the student to confirm gives two rows: `input_required`, then the result. The SDK seals the request state with a digest of all the arguments, `intent` included, so the retry must send the same intent.
+
+- A save that fails is reported, and the call result does not change.
+- A row expires after 90 days (`McpToolCall::RETENTION`). `Cleanup::ExpiredRecordsJob` deletes it.
+- A deleted user takes their rows along.
+- Read the rows in Blazer. Useful numbers for each tool: the error rate, the share of calls with no intent, and repeated digests from one user in a few minutes (retries).
+
+### Feedback reports
+
+Each report is an `McpFeedback` row. After the save, `McpTools::FeedbackIssueJob` opens an issue in the private feedback repository, with the labels `mcp-feedback` and the kind. A report with the same fingerprint as an earlier one (kind, tool, and text, without case, spaces, and punctuation) adds a comment to the earlier issue in place of a new issue.
+
+- The report and intent text come from an AI client that may have read hostile content. The issue puts the text in a code block, so it cannot mention people, add links, or change the layout. Never run it, and show it only escaped.
+- The issue names the student by their public id only. The descriptions of both tools tell the client to leave out names and other personal details, but a client can still send them, so the repository must stay private.
+- One student can send `McpFeedback::DAILY_LIMIT` (10) reports in a day. Past that, the tools answer `recorded: false` and save nothing.
+- A deleted user takes their reports along. The GitHub issues stay; delete them by hand when a student asks.
+- Only a known tool name goes in the `tool_name` column and the issue table. Any other name goes into the report text, inside the code block.
+- Before the first post, the client reads the repository and sends nothing unless GitHub says it is private (`McpTools::FeedbackIssueClient#check_private!`). A public or malformed repository discards the job and reports the error.
+- When the earlier issue of a repeated report is gone or locked (403, 404, 410), the report gets a new issue and becomes the original for later reports.
+- The job runs one at a time (`limits_concurrency`), so two reports with the same fingerprint cannot both open an issue. A timeout after GitHub made an issue can still give a second issue on the retry.
+- The two tools save a report about the server, not the student's data. So they inherit `McpTools::BaseTool`, not `BaseWriteTool`, ask the student nothing, and have no API endpoint. They need only the `catalog` scope, so every client can report. Their hints say not read-only and open world, because they open a GitHub issue.
+
+### Set up the repository
+
+1. Make a private repository for the reports, `WITCal/mcp-feedback`.
+2. Add the labels `mcp-feedback`, `bug`, `wrong_data`, `confusing`, `missing_tool`, and `other` to it.
+3. Make a fine-grained token with "Issues: read and write" on that repository only.
+4. Put the token and the repository name in the credentials (`mcp_feedback.github_token`, `mcp_feedback.github_repo`), or in `MCP_FEEDBACK_GITHUB_TOKEN` and `MCP_FEEDBACK_GITHUB_REPO`.
+
+Without both values, `McpTools::FeedbackIssueClient.configured?` is false. The reports stay in the database, and the job logs that no repository is configured. A failed GitHub request retries five times.
+
 ## Apps
 
 The server supports the MCP Apps extension ([SEP-1865](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx), `io.modelcontextprotocol/ui`). A host that supports the extension shows a tool result as an interactive page in a sandboxed iframe.
@@ -361,7 +417,7 @@ Each tool needs one OAuth scope. The consent page shows one checkbox for each sc
 
 | Scope | Gives | Starts |
 | --- | --- | --- |
-| `catalog` | `list_terms`, `list_subjects`, `search_sections`, `get_section`, `search_courses`, `get_course`, `list_programs`, `degree_requirements`, `list_term_electives`, `similar_sections`, `check_schedule`, `find_schedules`, `search_instructors`, `get_instructor`, `similar_instructors`, `search_reviews`, `catalog_graphql`, `university_events` | always on, no checkbox (public data) |
+| `catalog` | `list_terms`, `list_subjects`, `search_sections`, `get_section`, `search_courses`, `get_course`, `list_programs`, `degree_requirements`, `list_term_electives`, `similar_sections`, `check_schedule`, `find_schedules`, `search_instructors`, `get_instructor`, `similar_instructors`, `search_reviews`, `catalog_graphql`, `university_events`, `send_feedback`, `request_tool` | always on, no checkbox (public data) |
 | `schedule:read` | `my_courses`, `my_course_history`, `my_finals`, `my_busy_times` | checked |
 | `friends:read` | `list_friends`, `friend_busy_times` | checked |
 | `settings:read` | `my_calendar_settings`, `preview_template` | checked |
@@ -466,7 +522,7 @@ Rules:
 ### Add a tool
 
 1. Add a class in `app/services/mcp_tools/` that inherits `McpTools::BaseTool`. A tool that changes data inherits `McpTools::BaseWriteTool`.
-2. Set `tool_name`, `title`, `description`, `requires_scope` (a scope from `McpTools::Scopes`), and `input_schema`. Call `requires_scope` after `description`: it adds the permission to the description. `BaseTool` copies `title` into `annotations.title`, which connector directories read.
+2. Set `tool_name`, `title`, `description`, `requires_scope` (a scope from `McpTools::Scopes`), and `input_schema`. Do not add an `intent` argument: `BaseTool` adds it to every input schema (see [Agent feedback](#agent-feedback)). Call `requires_scope` after `description`: it adds the permission to the description. `BaseTool` copies `title` into `annotations.title`, which connector directories read.
 3. Set `output_schema`: the JSON Schema of the Hash that `perform` returns. Build it from the parts in `McpTools::Schemas`. Add a shared part there, not in the tool. Do not add the `advisory` key: `academic_planning` adds it.
 4. Define `perform`. Return a Hash. Raise `McpTools::ToolError` for a bad argument. `BaseTool` answers an argument that is not in the input schema with a tool error, so `perform` takes each schema property as a keyword. A write tool checks its arguments and calls `authorize` first. Then it makes the change in a `with_confirmation` block (see "Confirmation"). Add the optional `not_changed` key (`McpTools::Schemas::NOT_CHANGED`) to its output schema.
 5. Call `authorize` for any record that belongs to a user. Reuse the policies, queries, and serializers of the matching API endpoint. A catalog search takes its filters from the query object (`McpTools::CatalogFilters.properties`) and runs `Catalog::ListRequest`. If no endpoint gives the data, add one too, so the extension and the MCP server stay equal.

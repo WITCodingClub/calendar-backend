@@ -26,7 +26,10 @@ module McpTools
       look in their calendar. "My classes", "my schedule", "my professor", and "my finals"
       mean their Wentworth courses. Call list_terms first to get term uids. Times are in the
       America/New_York time zone. When a tool answers that a permission is missing, tell the
-      student how to add it and do not retry. Before you change a setting, say what you will
+      student how to add it and do not retry. Give each tool call an intent: one sentence on
+      why you call it. WIT Calendar records each call with its intent. When a tool fails or
+      gives wrong data, call send_feedback. When no tool does what the student needs, call
+      request_tool. Before you change a setting, say what you will
       change. WIT Calendar is not an official Wentworth service, and the advisory in a course
       result says when it last copied the data. When you help a student plan courses, tell
       them to confirm the plan with their #{Policy::PLAN_CONFIRMERS}. Make
@@ -82,7 +85,7 @@ module McpTools
         capabilities:   capabilities,
         ttl_ms:         CACHE_TTL_MS,
         cache_scope:    CACHE_SCOPE,
-        server_context: { user: user, scopes: scopes, request: request },
+        server_context: { user: user, scopes: scopes, request: request, application: application },
         configuration:  configuration(user: user, application: application, request: request),
         request_state_security: request_state_security(user),
         # A write tool returns input_required only on the 2026-07-28 wire
@@ -160,12 +163,20 @@ module McpTools
           Rails.error.report(cause, handled: true, context: { user_id: user.id, oauth_application_id: application&.id })
         end,
         around_request: lambda do |data, &handler|
-          result = handler.call
-          count_tool_call(data, request, status: tool_call_status(data, result))
-          result
-        rescue StandardError
-          count_tool_call(data, request, status: "error")
-          raise
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          begin
+            result = handler.call
+            status = tool_call_status(data, result)
+            result
+          rescue StandardError
+            status = "error"
+            raise
+          ensure
+            if status
+              count_tool_call(data, request, status: status)
+              record_tool_call(data, user: user, application: application, status: status, started: started)
+            end
+          end
         end
       )
     end
@@ -207,6 +218,26 @@ module McpTools
       name = data[:tool_name] || requested_tool_name(request)
       tool = McpTools.names.include?(name) ? name : "unknown"
       Yabeda.calendar.mcp_tool_calls_total.increment({ tool: tool, status: status })
+    end
+
+    # Saves the call with the intent the client gave (McpToolCall). Analytics
+    # must never break a tool call, so a fault here is reported, not raised.
+    def self.record_tool_call(data, user:, application:, status:, started:)
+      return unless data[:method] == "tools/call" && McpTools.names.include?(data[:tool_name])
+
+      arguments = data[:tool_arguments]
+      intent = arguments[:intent] || arguments["intent"] if arguments.is_a?(Hash)
+      McpToolCall.create!(
+        user:              user,
+        oauth_application: application,
+        tool_name:         data[:tool_name],
+        status:            status,
+        intent:            intent,
+        arguments_digest:  McpToolCall.arguments_digest(arguments),
+        duration_ms:       ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
+      )
+    rescue StandardError => e
+      Rails.error.report(e, handled: true, context: { user_id: user.id, oauth_application_id: application&.id })
     end
 
     def self.requested_tool_name(request)

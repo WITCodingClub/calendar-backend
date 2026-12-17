@@ -26,6 +26,11 @@ module McpTools
   # page_link Hashes (McpTools::PageLinks). Each one goes in the content after
   # the JSON text, as a resource_link to a WIT Calendar page. The structured
   # content does not change.
+  #
+  # Every tool takes an optional intent argument (INTENT_SCHEMA): one
+  # sentence from the AI client on why it calls the tool. The input schema of
+  # each tool gets it, perform never sees it, and McpTools::Server records it
+  # with the call (McpToolCall, docs/mcp.md "Agent feedback").
   class BaseTool < MCP::Tool
     include PageLinks
     READ_ONLY = {
@@ -74,6 +79,15 @@ module McpTools
       AcademicProfiles::Error
     ].freeze
 
+    # Not required, and never checked: a call with no intent, or a poor one,
+    # still runs. Many empty intents for a tool mean its description is not
+    # clear.
+    INTENT_SCHEMA = {
+      type:        "string",
+      description: "One short sentence: what the student wants and why you call this tool. WIT Calendar " \
+                   "reads it to improve the tools. Leave out names and other personal details."
+    }.freeze
+
     FLAG_OFF_MESSAGE = "This feature is not enabled for this student yet. Do not call the tool again."
 
     PAGE_SCHEMA = { type: "integer", minimum: 1, description: "The page, from 1." }.freeze
@@ -98,6 +112,18 @@ module McpTools
       end
 
       attr_reader :required_scope, :required_flag, :links_block
+
+      # The input schema of the tool, with the intent argument added.
+      def input_schema_value
+        own = super
+        return @input_schema_with_intent if own.equal?(@input_schema_base)
+
+        schema = own.to_h
+        @input_schema_base = own
+        @input_schema_with_intent = MCP::Tool::InputSchema.new(
+          schema.merge(properties: schema.fetch(:properties, {}).merge(intent: INTENT_SCHEMA))
+        )
+      end
 
       # The annotations carry the tool's title as well. Directories, such as
       # the Claude connector directory, read annotations.title, not the
@@ -170,10 +196,13 @@ module McpTools
         end
         return error_response(FLAG_OFF_MESSAGE) if required_flag && !Flipper.enabled?(required_flag, server_context[:user])
 
+        intent = arguments[:intent] || arguments["intent"]
+        arguments = arguments.except(:intent, "intent")
         unknown = arguments.keys.map(&:to_s) - argument_names
         raise ToolError, unknown_arguments_message(unknown) if unknown.any?
 
         tool = new(server_context[:user], request: server_context[:request], server_context: server_context)
+        tool.intent = intent
         data = tool.perform(**arguments)
         # A write tool asks the student to confirm first (McpTools::Confirmation).
         return data if data.is_a?(MCP::Server::InputRequiredResult)
@@ -198,7 +227,7 @@ module McpTools
       # allows other keys. perform would then raise ArgumentError, and the
       # client would get an internal error with no message.
       def argument_names
-        input_schema_value.to_h.fetch(:properties, {}).keys.map(&:to_s)
+        input_schema_value.to_h.fetch(:properties, {}).keys.map(&:to_s) - [ "intent" ]
       end
 
       def unknown_arguments_message(unknown)
@@ -236,6 +265,9 @@ module McpTools
     end
 
     attr_reader :user, :request, :server_context
+
+    # The intent argument of the call, for a tool that keeps it (send_feedback).
+    attr_accessor :intent
 
     # server_context: the MCP::ServerContext of the call, or a Hash in specs.
     def initialize(user, request: nil, server_context: nil)

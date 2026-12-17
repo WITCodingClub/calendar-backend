@@ -36,7 +36,7 @@ RSpec.describe McpTools::ListPrograms do
   it "takes the filters that Catalog::ProgramQuery declares, with a list for kind and level, as the REST API does" do
     properties = described_class.input_schema.to_h[:properties]
 
-    expect(properties.keys).to contain_exactly(:catalog_year, :kind, :level, :q, :parent_program)
+    expect(properties.keys).to contain_exactly(:catalog_year, :kind, :level, :q, :parent_program, :intent)
     expect(properties[:kind]).to include(type: "array", items: { type: "string", enum: DegreeProgram::KINDS.values })
     expect(call(kind: %w[minor bachelor]).structured_content[:programs].pluck(:slug)).to eq(%w[gear-minor widget-design-bs])
   end

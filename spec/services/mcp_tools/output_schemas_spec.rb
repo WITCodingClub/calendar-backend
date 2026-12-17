@@ -271,6 +271,13 @@ RSpec.describe "MCP tool output schemas" do
     end
   end
 
+  it "matches the feedback tools, saved and past the daily limit" do
+    expect_valid(McpTools::SendFeedback, kind: "bug", description: "It failed.")
+    expect_valid(McpTools::RequestTool, description: "A parking tool.")
+    create_list(:mcp_feedback, McpFeedback::DAILY_LIMIT, user: user)
+    expect(expect_valid(McpTools::SendFeedback, kind: "bug", description: "Again.")).to include(recorded: false)
+  end
+
   context "with sparse data" do
     # A term that no sync has finished, so the advisory times are null.
     let(:term) { create(:term) }
