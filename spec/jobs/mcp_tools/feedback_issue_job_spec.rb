@@ -3,12 +3,18 @@
 require "rails_helper"
 
 RSpec.describe McpTools::FeedbackIssueJob do
-  let(:issues_url) { "https://api.github.com/repos/example-org/mcp-feedback/issues" }
+  let(:repo_url)   { "https://api.github.com/repos/example-org/mcp-feedback" }
+  let(:issues_url) { "#{repo_url}/issues" }
 
   before do
     allow(ENV).to receive(:[]).and_call_original
     allow(ENV).to receive(:[]).with("MCP_FEEDBACK_GITHUB_TOKEN").and_return("test-token")
     allow(ENV).to receive(:[]).with("MCP_FEEDBACK_GITHUB_REPO").and_return("example-org/mcp-feedback")
+    stub_request(:get, repo_url).to_return(json("repo_private"))
+  end
+
+  def json(name, status: 200)
+    { status: status, body: file_fixture("github/#{name}.json").read, headers: { "Content-Type" => "application/json" } }
   end
 
   def created_issue
@@ -48,6 +54,52 @@ RSpec.describe McpTools::FeedbackIssueJob do
 
     expect(request.with { |req| JSON.parse(req.body)["body"].start_with?("Reported again.") }).to have_been_made.once
     expect(repeat.reload).to have_attributes(github_issue_number: 42, github_issue_url: original.github_issue_url)
+  end
+
+  it "opens a new issue when the earlier issue is gone, and the report becomes the new original" do
+    create(:mcp_feedback, :with_issue, description: "Seats are null.", github_issue_number: 7)
+    repeat = create(:mcp_feedback, description: "seats are null")
+    stub_request(:post, "#{issues_url}/7/comments").to_return(status: 404)
+    stub_request(:post, issues_url).to_return(created_issue)
+
+    described_class.perform_now(repeat)
+
+    expect(repeat.reload.github_issue_number).to eq(42)
+    expect(create(:mcp_feedback, description: "Seats are null").original).to eq(repeat)
+  end
+
+  it "keeps the tool and client names on one line of inline code" do
+    application = create(:oauth_application, name: "Claude `x` | [re-auth](https://evil.example)")
+    feedback = create(:mcp_feedback, oauth_application: application, tool_name: "get_section")
+    request = stub_request(:post, issues_url).to_return(created_issue)
+
+    described_class.perform_now(feedback)
+
+    expect(request.with { |req|
+      body = JSON.parse(req.body)["body"]
+      body.include?("| Tool | `get_section` |") && body.include?("| Client | `Claude x [re-auth](https://evil.example)` |")
+    }).to have_been_made.once
+  end
+
+  it "sends nothing to a repository that is not private, and reports it" do
+    feedback = create(:mcp_feedback)
+    stub_request(:get, repo_url).to_return(json("repo_public"))
+
+    reports = capture_error_reports { described_class.perform_now(feedback) }
+
+    expect(a_request(:post, /api.github.com/)).not_to have_been_made
+    expect(reports.map { |report| report.error.class }).to eq([ McpTools::FeedbackIssueClient::NotPrivateError ])
+    expect(feedback.reload.github_issue_number).to be_nil
+  end
+
+  it "sends nothing to a repository name that is not owner/name" do
+    allow(ENV).to receive(:[]).with("MCP_FEEDBACK_GITHUB_REPO").and_return("example-org/x/../calendar-backend")
+    feedback = create(:mcp_feedback)
+
+    reports = capture_error_reports { described_class.perform_now(feedback) }
+
+    expect(a_request(:any, /api.github.com/)).not_to have_been_made
+    expect(reports.map { |report| report.error.class }).to eq([ McpTools::FeedbackIssueClient::NotPrivateError ])
   end
 
   it "does nothing for a report that already has an issue" do

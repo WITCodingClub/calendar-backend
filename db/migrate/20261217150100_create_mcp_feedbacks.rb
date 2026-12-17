@@ -7,7 +7,7 @@
 class CreateMcpFeedbacks < ActiveRecord::Migration[8.1]
   def change
     create_table :mcp_feedbacks do |t|
-      t.references :user, foreign_key: { on_delete: :nullify }
+      t.references :user, foreign_key: { on_delete: :cascade }
       t.references :oauth_application, foreign_key: { on_delete: :nullify }
       t.string :kind, null: false
       t.string :tool_name

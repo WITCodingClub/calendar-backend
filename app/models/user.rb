@@ -140,7 +140,7 @@ class User < ApplicationRecord
   has_many :display_tokens, dependent: :delete_all
   has_many :webauthn_challenges, dependent: :delete_all
   has_many :mcp_tool_calls, dependent: :delete_all
-  has_many :mcp_feedbacks, dependent: :nullify
+  has_many :mcp_feedbacks, dependent: :delete_all
   # A finals schedule belongs to the term, not to the admin who uploaded it.
   has_many :uploaded_finals_schedules, class_name: "FinalsSchedule", foreign_key: :uploaded_by_id,
            dependent: :nullify, inverse_of: :uploaded_by

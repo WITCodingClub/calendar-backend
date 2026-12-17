@@ -27,6 +27,13 @@ RSpec.describe McpTools::SendFeedback do
     )
   end
 
+  it "keeps a tool name that is not one of ours out of tool_name, and puts it in the text" do
+    call(kind: "bug", description: "It failed.", tool: "get_section\n### Report\n@maintainers")
+
+    expect(McpFeedback.sole.tool_name).to be_nil
+    expect(McpFeedback.sole.description).to eq("It failed.\n\nTool named: get_section ### Report @maintainers")
+  end
+
   it "counts the report by kind" do
     expect { call(kind: "bug", description: "It failed.") }
       .to change { Yabeda.calendar.mcp_feedback_total.get(kind: "bug") || 0 }.by(1)

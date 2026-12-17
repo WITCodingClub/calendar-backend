@@ -29,7 +29,7 @@ require "rails_helper"
 # Foreign Keys
 #
 #  fk_rails_...  (oauth_application_id => oauth_applications.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe McpFeedback do
   include ActiveJob::TestHelper
@@ -60,14 +60,29 @@ RSpec.describe McpFeedback do
     expect(other.fingerprint).not_to eq(one.fingerprint)
   end
 
+  it "tells apart reports in other scripts" do
+    one = create(:mcp_feedback, description: "教室が違います")
+    two = create(:mcp_feedback, description: "時間が違います")
+
+    expect(two.fingerprint).not_to eq(one.fingerprint)
+  end
+
+  it "is deleted with its user" do
+    feedback = create(:mcp_feedback)
+
+    feedback.user.destroy!
+
+    expect(described_class.exists?(feedback.id)).to be(false)
+  end
+
   describe "#original" do
-    it "finds the earliest report with the same fingerprint that has an issue" do
-      first = create(:mcp_feedback, :with_issue, description: "Seats are null.")
+    it "finds the latest other report with the same fingerprint that has an issue" do
       create(:mcp_feedback, :with_issue, description: "Seats are null.")
+      latest = create(:mcp_feedback, :with_issue, description: "Seats are null.")
       create(:mcp_feedback, description: "Seats are null.")
       repeat = create(:mcp_feedback, description: "seats are null")
 
-      expect(repeat.original).to eq(first)
+      expect(repeat.original).to eq(latest)
     end
 
     it "is nil when no earlier report has an issue" do

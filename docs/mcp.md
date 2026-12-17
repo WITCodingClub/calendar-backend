@@ -244,7 +244,7 @@ flowchart LR
 
 ### Tool calls
 
-`McpTools::Server` saves one `McpToolCall` row after each call of a known tool: the user, the OAuth application, the tool, the status (the same values as `calendar_mcp_tool_calls_total`), the time it took, the intent, and a digest of the other arguments (`McpToolCall.arguments_digest`). The digest shows repeated calls with the same arguments. The argument values are not stored. A write tool that asks the student to confirm gives two rows: `input_required`, then the result.
+`McpTools::Server` saves one `McpToolCall` row after each call of a known tool: the user, the OAuth application, the tool, the status (the same values as `calendar_mcp_tool_calls_total`), the time it took, the intent, and a keyed digest of the other arguments (`McpToolCall.arguments_digest`, an HMAC with a key from `secret_key_base`). The digest shows repeated calls with the same arguments. The argument values are not stored. A write tool that asks the student to confirm gives two rows: `input_required`, then the result. The SDK seals the request state with a digest of all the arguments, `intent` included, so the retry must send the same intent.
 
 - A save that fails is reported, and the call result does not change.
 - A row expires after 90 days (`McpToolCall::RETENTION`). `Cleanup::ExpiredRecordsJob` deletes it.
@@ -258,7 +258,11 @@ Each report is an `McpFeedback` row. After the save, `McpTools::FeedbackIssueJob
 - The report and intent text come from an AI client that may have read hostile content. The issue puts the text in a code block, so it cannot mention people, add links, or change the layout. Never run it, and show it only escaped.
 - The issue names the student by their public id only. The descriptions of both tools tell the client to leave out names and other personal details, but a client can still send them, so the repository must stay private.
 - One student can send `McpFeedback::DAILY_LIMIT` (10) reports in a day. Past that, the tools answer `recorded: false` and save nothing.
-- A deleted user keeps their reports, with no user.
+- A deleted user takes their reports along. The GitHub issues stay; delete them by hand when a student asks.
+- Only a known tool name goes in the `tool_name` column and the issue table. Any other name goes into the report text, inside the code block.
+- Before the first post, the client reads the repository and sends nothing unless GitHub says it is private (`McpTools::FeedbackIssueClient#check_private!`). A public or malformed repository discards the job and reports the error.
+- When the earlier issue of a repeated report is gone or locked (403, 404, 410), the report gets a new issue and becomes the original for later reports.
+- The job runs one at a time (`limits_concurrency`), so two reports with the same fingerprint cannot both open an issue. A timeout after GitHub made an issue can still give a second issue on the retry.
 - The two tools save a report about the server, not the student's data. So they inherit `McpTools::BaseTool`, not `BaseWriteTool`, ask the student nothing, and have no API endpoint. They need only the `catalog` scope, so every client can report. Their hints say not read-only and open world, because they open a GitHub issue.
 
 ### Set up the repository

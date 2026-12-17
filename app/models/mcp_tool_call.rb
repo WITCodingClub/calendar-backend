@@ -53,8 +53,25 @@ class McpToolCall < ApplicationRecord
   def self.arguments_digest(arguments)
     return nil unless arguments.is_a?(Hash)
 
-    rest = arguments.to_h.transform_keys(&:to_s).except("intent")
-    Digest::SHA256.hexdigest(JSON.generate(rest.sort.to_h))[0, 16]
+    rest = canonical(arguments.to_h.transform_keys(&:to_s).except("intent"))
+    OpenSSL::HMAC.hexdigest("SHA256", digest_key, JSON.generate(rest))[0, 16]
+  end
+
+  # Hashes at every depth sorted by key, so the order of keys does not count.
+  def self.canonical(value)
+    case value
+    when Hash  then value.to_h { |key, item| [ key.to_s, canonical(item) ] }.sort.to_h
+    when Array then value.map { |item| canonical(item) }
+    else value
+    end
+  end
+
+  # A keyed digest: without the key, a guess of a small value, such as a
+  # friend id or a CRN, cannot be checked against the stored digest.
+  DIGEST_SALT = "mcp tool call arguments v1"
+
+  def self.digest_key
+    @digest_key ||= Rails.application.key_generator.generate_key(DIGEST_SALT, 32)
   end
 
   # An intent is free text from the AI client, so it is cut, not refused.

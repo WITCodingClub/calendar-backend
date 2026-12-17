@@ -1556,7 +1556,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150100) do
   add_foreign_key "friendships", "users", column: "proposed_by_id"
   add_foreign_key "friendships", "users", column: "requester_id"
   add_foreign_key "mcp_feedbacks", "oauth_applications", on_delete: :nullify
-  add_foreign_key "mcp_feedbacks", "users", on_delete: :nullify
+  add_foreign_key "mcp_feedbacks", "users", on_delete: :cascade
   add_foreign_key "mcp_tool_calls", "oauth_applications", on_delete: :nullify
   add_foreign_key "mcp_tool_calls", "users", on_delete: :cascade
   add_foreign_key "meeting_links", "friend_meetings", on_delete: :nullify

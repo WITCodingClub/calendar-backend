@@ -55,6 +55,8 @@ RSpec.describe McpToolCall do
 
       expect(described_class.arguments_digest({ "term_uid" => 202_610, "crn" => 123, "intent" => "x" })).to eq(digest)
       expect(described_class.arguments_digest({ crn: 124, term_uid: 202_610 })).not_to eq(digest)
+      expect(described_class.arguments_digest({ filters: { a: 1, b: [ { d: 1, c: 2 } ] } }))
+        .to eq(described_class.arguments_digest({ "filters" => { "b" => [ { "c" => 2, "d" => 1 } ], "a" => 1 } }))
     end
 
     it "gives nil for arguments that are not a Hash" do

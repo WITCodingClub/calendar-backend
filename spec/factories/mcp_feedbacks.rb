@@ -27,7 +27,7 @@
 # Foreign Keys
 #
 #  fk_rails_...  (oauth_application_id => oauth_applications.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 FactoryBot.define do
   factory :mcp_feedback do

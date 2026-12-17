@@ -14,6 +14,15 @@ module McpTools
 
     class Error < StandardError; end
 
+    # The repository is public, or the value is not owner/name. Reports can
+    # hold student details, so the job sends nothing to such a repository.
+    class NotPrivateError < StandardError; end
+
+    # The issue of a comment is gone (deleted, transferred) or locked.
+    class IssueGoneError < Error; end
+
+    REPO_FORMAT = %r{\A[\w.-]+/[\w.-]+\z}
+
     Issue = Data.define(:number, :url)
 
     def self.configured? = token.present? && repo.present?
@@ -26,9 +35,27 @@ module McpTools
       ENV["MCP_FEEDBACK_GITHUB_REPO"].presence || Rails.application.credentials.dig(:mcp_feedback, :github_repo).presence
     end
 
+    # Raises NotPrivateError unless GitHub says the repository is private.
+    # The answer is kept for the life of the client, one job run.
+    def check_private!
+      return if @private
+
+      repo = self.class.repo
+      raise NotPrivateError, "#{repo.inspect} is not an owner/name repository" unless REPO_FORMAT.match?(repo.to_s)
+
+      response = connection.get("repos/#{repo}")
+      raise Error, "GET repo: HTTP #{response.status}" unless response.success?
+      raise NotPrivateError, "#{repo} is not private" unless response.body.is_a?(Hash) && response.body["private"] == true
+
+      @private = true
+    rescue Faraday::Error => e
+      raise Error, "GET repo: #{e.message}"
+    end
+
     # Opens one issue and returns its number and web URL. Raises Error when
     # GitHub does not answer 201.
     def create_issue(title:, body:, labels: [])
+      check_private!
       response = connection.post("repos/#{self.class.repo}/issues", { title: title, body: body, labels: labels })
       raise Error, "POST issues: HTTP #{response.status}" unless response.status == 201
 
@@ -37,9 +64,12 @@ module McpTools
       raise Error, "POST issues: #{e.message}"
     end
 
-    # Adds a comment to an issue. Raises Error when GitHub does not answer 201.
+    # Adds a comment to an issue. Raises IssueGoneError when the issue is
+    # gone or locked, and Error for any other answer that is not 201.
     def create_comment(number, body:)
+      check_private!
       response = connection.post("repos/#{self.class.repo}/issues/#{number}/comments", { body: body })
+      raise IssueGoneError, "POST comments: HTTP #{response.status}" if [ 403, 404, 410 ].include?(response.status)
       raise Error, "POST comments: HTTP #{response.status}" unless response.status == 201
 
       response.body.fetch("html_url")
@@ -49,8 +79,8 @@ module McpTools
 
     private
 
-    # A POST is not sent again by the connection: the job retries, and the
-    # saved issue number stops a second issue.
+    # A POST is not sent again by the connection: the job retries. A timeout
+    # after GitHub made the issue can still give a second issue on the retry.
     def connection
       @connection ||= HttpFetcher.connection(url: API_URL, retry_methods: []) do |f|
         f.request :json

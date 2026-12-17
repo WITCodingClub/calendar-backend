@@ -36,6 +36,7 @@ RSpec.describe "Job concurrency groups" do
       FriendMeetings::ResumeJob => [ "GoogleCalendarSyncJob", 1, 1.hour ],
       FriendMeetings::UpdateJob => [ "GoogleCalendarSyncJob", 1, 1.hour ],
       MicrosoftGraph::CalendarPlacementJob => [ "GoogleCalendarSyncJob", 1, 1.hour ],
+      McpTools::FeedbackIssueJob => [ "McpTools::FeedbackIssueJob", 1, 5.minutes ],
       TermElectives::ImportJob => [ "TermElectivesImportJob", 1, 30.minutes ],
       UniversityCalendar::BackfillJob => [ "UniversityCalendarBackfillJob", 1, 3.minutes ],
       UniversityCalendar::SyncJob => [ "UniversityCalendarSyncJob", 1, 3.minutes ]

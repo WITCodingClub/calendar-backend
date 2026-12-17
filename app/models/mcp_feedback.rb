@@ -34,7 +34,7 @@
 # Foreign Keys
 #
 #  fk_rails_...  (oauth_application_id => oauth_applications.id) ON DELETE => nullify
-#  fk_rails_...  (user_id => users.id) ON DELETE => nullify
+#  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 class McpFeedback < ApplicationRecord
   KINDS = %w[bug wrong_data confusing missing_tool other].freeze
@@ -58,13 +58,15 @@ class McpFeedback < ApplicationRecord
   # The same report from two chats gets one issue. Case, spaces, and
   # punctuation do not count.
   def self.fingerprint(kind, tool_name, description)
-    text = [ kind, tool_name, description ].map { |part| part.to_s.downcase.gsub(/[^a-z0-9]+/, " ").strip }
+    text = [ kind, tool_name, description ].map { |part| part.to_s.downcase.gsub(/[^[:alnum:]]+/, " ").strip }
     Digest::SHA256.hexdigest(text.join("|"))[0, 16]
   end
 
-  # An earlier report with the same fingerprint that has an issue.
+  # The latest other report with the same fingerprint that has an issue.
+  # When an issue is gone, the job gives the next report a new issue, so the
+  # latest one points at the issue that is still there.
   def original
-    self.class.where(fingerprint: fingerprint).where.not(github_issue_number: nil).where.not(id: id).order(:id).first
+    self.class.where(fingerprint: fingerprint).where.not(github_issue_number: nil).where.not(id: id).order(id: :desc).first
   end
 
   def self.limit_reached?(user)
