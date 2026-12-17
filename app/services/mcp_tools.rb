@@ -38,7 +38,9 @@ module McpTools
       UpdateClassSettings,
       UpdateCalendarSettings,
       SetNotifications,
-      UpdateMyPlannedPrograms
+      UpdateMyPlannedPrograms,
+      SendFeedback,
+      RequestTool
     ]
   end
 

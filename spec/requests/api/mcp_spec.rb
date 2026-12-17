@@ -200,7 +200,9 @@ RSpec.describe "Api::Mcp", type: :request do
 
     tools = response.parsed_body.dig("result", "tools").index_by { |tool| tool["name"] }
     hints = tools.transform_values { |tool| tool["annotations"].slice("readOnlyHint", "destructiveHint", "openWorldHint") }
-    write_tools, read_tools = McpTools.all.map(&:name_value).partition { |name| McpTools.find(name) < McpTools::BaseWriteTool }
+    feedback_tools = %w[send_feedback request_tool]
+    write_tools, read_tools = (McpTools.all.map(&:name_value) - feedback_tools)
+                              .partition { |name| McpTools.find(name) < McpTools::BaseWriteTool }
 
     read_only = { "readOnlyHint" => true, "destructiveHint" => false, "openWorldHint" => false }
     expect(hints.slice(*read_tools)).to eq(read_tools.index_with { read_only })
@@ -213,6 +215,11 @@ RSpec.describe "Api::Mcp", type: :request do
       "update_calendar_settings"   => { "readOnlyHint" => false, "destructiveHint" => true, "openWorldHint" => true },
       "set_notifications"          => { "readOnlyHint" => false, "destructiveHint" => false, "openWorldHint" => true },
       "update_my_planned_programs" => { "readOnlyHint" => false, "destructiveHint" => true, "openWorldHint" => false }
+    )
+
+    # The feedback tools save a report and open a GitHub issue.
+    expect(hints.slice(*feedback_tools)).to eq(
+      feedback_tools.index_with { { "readOnlyHint" => false, "destructiveHint" => false, "openWorldHint" => true } }
     )
   end
 
@@ -311,6 +318,41 @@ RSpec.describe "Api::Mcp", type: :request do
     result = response.parsed_body["result"]
     expect(result["isError"]).to be(true)
     expect(result.dig("content", 0, "text")).to eq("start_date must be a date in YYYY-MM-DD format")
+  end
+
+  describe "the tool call record" do
+    it "saves each call with its intent, status, client, and a digest of the other arguments" do
+      rpc "tools/call", { name: "list_terms", arguments: { active: true, intent: "The student asked which terms run now." } }
+
+      expect(McpToolCall.sole).to have_attributes(
+        user: user, oauth_application: token.application, tool_name: "list_terms", status: "ok",
+        intent: "The student asked which terms run now.", arguments_digest: McpToolCall.arguments_digest({ active: true })
+      )
+      expect(McpToolCall.sole.duration_ms).to be >= 0
+    end
+
+    it "saves a failed call with no intent" do
+      rpc "tools/call", { name: "my_busy_times", arguments: { start_date: "soon", end_date: "2026-10-20" } }
+
+      expect(McpToolCall.sole).to have_attributes(tool_name: "my_busy_times", status: "error", intent: nil)
+    end
+
+    it "saves no row for an unknown tool or another method" do
+      rpc "tools/call", { name: "drop_tables", arguments: {} }
+      rpc "tools/list"
+
+      expect(McpToolCall.count).to eq(0)
+    end
+
+    it "reports a failed save and still answers the call" do
+      allow(McpToolCall).to receive(:create!).and_raise(ActiveRecord::ConnectionTimeoutError)
+
+      reports = capture_error_reports { rpc "tools/call", { name: "list_terms", arguments: {} } }
+
+      expect(response.parsed_body.dig("result", "isError")).to be_falsey
+      expect(response.parsed_body.dig("result", "structuredContent")).to have_key("terms")
+      expect(reports.map { |report| report.error.class }).to eq([ ActiveRecord::ConnectionTimeoutError ])
+    end
   end
 
   it "counts an unknown tool in one bucket" do

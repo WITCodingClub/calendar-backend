@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_150100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -694,6 +694,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_230000) do
     t.index ["requester_id", "addressee_id"], name: "index_friendships_on_requester_id_and_addressee_id", unique: true
     t.index ["requester_id", "status"], name: "index_friendships_on_requester_id_and_status"
     t.check_constraint "proposed_by_id IS NULL AND proposed_expires_at IS NULL AND proposed_permanent = false OR proposed_by_id IS NOT NULL AND (proposed_expires_at IS NULL) = proposed_permanent", name: "friendships_expiry_proposal_shape"
+  end
+
+  create_table "mcp_feedbacks", force: :cascade do |t|
+    t.bigint "user_id"
+    t.bigint "oauth_application_id"
+    t.string "kind", null: false
+    t.string "tool_name"
+    t.text "description", null: false
+    t.text "intent"
+    t.string "fingerprint", null: false
+    t.integer "github_issue_number"
+    t.string "github_issue_url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_mcp_feedbacks_on_created_at"
+    t.index ["fingerprint"], name: "index_mcp_feedbacks_on_fingerprint"
+    t.index ["oauth_application_id"], name: "index_mcp_feedbacks_on_oauth_application_id"
+    t.index ["user_id"], name: "index_mcp_feedbacks_on_user_id"
+  end
+
+  create_table "mcp_tool_calls", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.bigint "oauth_application_id"
+    t.string "tool_name", null: false
+    t.string "status", null: false
+    t.text "intent"
+    t.string "arguments_digest"
+    t.integer "duration_ms"
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["expires_at"], name: "index_mcp_tool_calls_on_expires_at"
+    t.index ["oauth_application_id"], name: "index_mcp_tool_calls_on_oauth_application_id"
+    t.index ["tool_name", "created_at"], name: "index_mcp_tool_calls_on_tool_name_and_created_at"
+    t.index ["user_id"], name: "index_mcp_tool_calls_on_user_id"
   end
 
   create_table "meeting_links", force: :cascade do |t|
@@ -1521,6 +1555,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_230000) do
   add_foreign_key "friendships", "users", column: "addressee_id"
   add_foreign_key "friendships", "users", column: "proposed_by_id"
   add_foreign_key "friendships", "users", column: "requester_id"
+  add_foreign_key "mcp_feedbacks", "oauth_applications", on_delete: :nullify
+  add_foreign_key "mcp_feedbacks", "users", on_delete: :nullify
+  add_foreign_key "mcp_tool_calls", "oauth_applications", on_delete: :nullify
+  add_foreign_key "mcp_tool_calls", "users", on_delete: :cascade
   add_foreign_key "meeting_links", "friend_meetings", on_delete: :nullify
   add_foreign_key "meeting_links", "users"
   add_foreign_key "meeting_links", "users", column: "guest_user_id", on_delete: :nullify
