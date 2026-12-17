@@ -67,6 +67,10 @@ RSpec.describe McpFeedback do
     expect(two.fingerprint).not_to eq(one.fingerprint)
   end
 
+  it "tells apart reports with no letters or digits" do
+    expect(create(:mcp_feedback, description: "🔥🔥").fingerprint).not_to eq(create(:mcp_feedback, description: "🧊").fingerprint)
+  end
+
   it "is deleted with its user" do
     feedback = create(:mcp_feedback)
 

@@ -68,6 +68,31 @@ RSpec.describe McpTools::FeedbackIssueJob do
     expect(create(:mcp_feedback, description: "Seats are null").original).to eq(repeat)
   end
 
+  it "retries a comment that GitHub refuses with a 403 that is not a locked issue, such as a rate limit" do
+    create(:mcp_feedback, :with_issue, description: "Seats are null.", github_issue_number: 7)
+    repeat = create(:mcp_feedback, description: "seats are null")
+    stub_request(:post, "#{issues_url}/7/comments").to_return(
+      status: 403, body: { message: "You have exceeded a secondary rate limit" }.to_json, headers: { "Content-Type" => "application/json" }
+    )
+
+    expect { described_class.perform_now(repeat) }.to have_enqueued_job(described_class)
+    expect(a_request(:post, issues_url)).not_to have_been_made
+  end
+
+  it "opens a new issue when the earlier issue is locked" do
+    create(:mcp_feedback, :with_issue, description: "Seats are null.", github_issue_number: 7)
+    repeat = create(:mcp_feedback, description: "seats are null")
+    stub_request(:post, "#{issues_url}/7/comments").to_return(
+      status: 403, body: { message: "Unable to create comment because issue is locked." }.to_json,
+      headers: { "Content-Type" => "application/json" }
+    )
+    stub_request(:post, issues_url).to_return(created_issue)
+
+    described_class.perform_now(repeat)
+
+    expect(repeat.reload.github_issue_number).to eq(42)
+  end
+
   it "keeps the tool and client names on one line of inline code" do
     application = create(:oauth_application, name: "Claude `x` | [re-auth](https://evil.example)")
     feedback = create(:mcp_feedback, oauth_application: application, tool_name: "get_section")

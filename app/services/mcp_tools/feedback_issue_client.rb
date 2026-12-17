@@ -65,11 +65,11 @@ module McpTools
     end
 
     # Adds a comment to an issue. Raises IssueGoneError when the issue is
-    # gone or locked, and Error for any other answer that is not 201.
+    # gone or locked (gone?), and Error for any other answer that is not 201.
     def create_comment(number, body:)
       check_private!
       response = connection.post("repos/#{self.class.repo}/issues/#{number}/comments", { body: body })
-      raise IssueGoneError, "POST comments: HTTP #{response.status}" if [ 403, 404, 410 ].include?(response.status)
+      raise IssueGoneError, "POST comments: HTTP #{response.status}" if gone?(response)
       raise Error, "POST comments: HTTP #{response.status}" unless response.status == 201
 
       response.body.fetch("html_url")
@@ -78,6 +78,14 @@ module McpTools
     end
 
     private
+
+    # 404 and 410: the issue is deleted or transferred. A 403 means gone only
+    # for a locked issue; a rate limit also answers 403, and that one retries.
+    def gone?(response)
+      return true if [ 404, 410 ].include?(response.status)
+
+      response.status == 403 && response.body.is_a?(Hash) && response.body["message"].to_s.match?(/locked/i)
+    end
 
     # A POST is not sent again by the connection: the job retries. A timeout
     # after GitHub made the issue can still give a second issue on the retry.

@@ -59,6 +59,8 @@ class McpFeedback < ApplicationRecord
   # punctuation do not count.
   def self.fingerprint(kind, tool_name, description)
     text = [ kind, tool_name, description ].map { |part| part.to_s.downcase.gsub(/[^[:alnum:]]+/, " ").strip }
+    # A text with no letters or digits, such as only emoji, keeps its raw form.
+    text[2] = description.to_s if text[2].empty?
     Digest::SHA256.hexdigest(text.join("|"))[0, 16]
   end
 
