@@ -8,7 +8,7 @@
 
 <%= render "admin/shared/filters",
     url: admin_finals_schedules_path,
-    selects: [ { name: :term_id, label: "Term", options: @terms.map { |term| [ term.name, term.id ] }, blank: "All terms" } ] %>
+    selects: [ { name: :term_id, label: "Term", options: @terms.map { |term| [ term.name, term.to_param ] }, blank: "All terms" } ] %>
 
 <%= admin_table(@finals_schedules, empty: "No finals schedules uploaded yet.") do |t| %>
   <% t.column("Term") { |schedule| link_to schedule.term.name, admin_finals_schedule_path(schedule), class: "font-medium text-primary hover:underline" } %>
