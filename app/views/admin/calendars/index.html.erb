@@ -28,7 +28,7 @@
   <% end %>
   <% t.column("Actions", align: :right, primary: false) do |calendar| %>
     <% if policy(calendar).destroy? %>
-      <%= button_to "Delete", admin_calendar_path(calendar.id),
+      <%= button_to "Delete", admin_calendar_path(calendar),
           method: :delete,
           form: { data: { turbo_confirm: "Permanently delete the calendar for #{calendar.user&.email}? This deletes all of its events. You cannot undo it." } },
           class: "m3-btn-text text-error" %>

@@ -212,9 +212,10 @@ module Admin
 
     private
 
-    # A public id, a bare hashid, or a database id (EncodedIds .find).
+    # A public id, a bare hashid, or a database id. EncodedIds 2 rejects a raw
+    # database id in .find, so allow it here for admins only.
     def set_user
-      @user = User.find(params[:id])
+      @user = EncodedIds.with_raw_ids { User.find(params[:id]) }
     end
 
     def user_params
