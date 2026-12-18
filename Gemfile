@@ -67,7 +67,7 @@ gem "ice_cube", "~> 0.17.0"
 gem "icalendar", "~> 2.13"
 
 # Encoded/hashid public IDs
-gem "encoded_ids", "~> 1.1"
+gem "encoded_ids", "~> 2.0"
 
 # Rate limiting / CORS
 gem "rack-attack", "~> 6.8"
