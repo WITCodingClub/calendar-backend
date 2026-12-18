@@ -33,7 +33,7 @@ gem "audits1984", "~> 0.1.7"
 gem "console1984", "~> 0.2.4"
 
 gem "bootsnap", "~> 1.26", require: false
-gem "thruster", "~> 0.1.27", require: false
+gem "thruster", "~> 0.1.28", require: false
 
 # Authentication
 gem "devise", "~> 5.0"
@@ -52,7 +52,7 @@ gem "googleauth", "~> 1.17"
 gem "doorkeeper", "~> 5.9"
 
 # Model Context Protocol server (docs/mcp.md)
-gem "mcp", "~> 1.11"
+gem "mcp", "~> 1.13"
 
 # Authorization
 gem "pundit", "~> 2.5"
@@ -135,7 +135,7 @@ end
 group :test do
   gem "shoulda-matchers", "~> 8.0"
   gem "simplecov", "~> 1.3", require: false
-  gem "webmock", "~> 3.34"
+  gem "webmock", "~> 4.4"
 
   # System specs drive headless Chrome over CDP, so the Stimulus controllers
   # run in a real browser. See spec/support/system.rb.
