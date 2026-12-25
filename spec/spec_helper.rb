@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
-require "simplecov"
-SimpleCov.start "rails" do
-  enable_coverage :branch
-  add_filter %w[/spec/ /config/ /db/ /vendor/]
+# Coverage adds about 20% CPU time to a run, so a local run leaves it out. CI
+# sets CI. For a local report, set COVERAGE=1.
+if ENV["CI"] || ENV["COVERAGE"]
+  require "simplecov"
+  SimpleCov.start "rails" do
+    enable_coverage :branch
+    add_filter %w[/spec/ /config/ /db/ /vendor/]
 
-  # Only the full CI run enforces the floor. A local run of one spec file
-  # covers a small part of the app and would always fail it.
-  minimum_coverage line: 90, branch: 77 if ENV["CI"]
+    # Only the full CI run enforces the floor. A local run of one spec file
+    # covers a small part of the app and would always fail it.
+    minimum_coverage line: 90, branch: 77 if ENV["CI"]
+  end
 end
 
 RSpec.configure do |config|
