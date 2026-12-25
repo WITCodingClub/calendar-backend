@@ -1,4 +1,5 @@
-# These steps match .github/workflows/ci.yml. The test steps need
+# These steps match .github/workflows/ci.yml, but the gem audit runs each time
+# here. The test steps need
 # HASHID_SALT and the POSTGRES_* variables (see CLAUDE.md).
 
 CI.run do

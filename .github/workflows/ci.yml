@@ -21,8 +21,28 @@ jobs:
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
 
+      # A new advisory turns the audit red without a change in the repo. So the
+      # audit runs until these gems pass once, and then not again until they
+      # change. Gems that failed stay red on each later commit, so they never
+      # reach a deploy. gem-audit.yml checks main each day.
+      - name: Look for an earlier gem audit that passed
+        id: gem-audit
+        uses: actions/cache/restore@v6
+        with:
+          path: tmp/gem-audit-passed
+          key: gem-audit-${{ hashFiles('Gemfile', 'Gemfile.lock', 'config/bundler-audit.yml', 'bin/bundler-audit') }}
+          lookup-only: true
+
       - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
+        if: steps.gem-audit.outputs.cache-hit != 'true'
+        run: bin/bundler-audit && touch tmp/gem-audit-passed
+
+      - name: Remember that these gems passed
+        if: steps.gem-audit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: tmp/gem-audit-passed
+          key: ${{ steps.gem-audit.outputs.cache-primary-key }}
 
       - name: Scan for vulnerable JavaScript packages
         run: bin/importmap audit
