@@ -8,11 +8,11 @@ module GoogleCalendar
       attr_accessor :max_retries, :initial_delay, :max_delay, :backoff_multiplier, :batch_throttle_delay
 
       def initialize
-        @max_retries          = 2
-        @initial_delay        = 1.0
-        @max_delay            = 8.0
-        @backoff_multiplier   = 2.0
-        @batch_throttle_delay = 0.1
+        @max_retries          = ENV.fetch("GOOGLE_API_MAX_RETRIES", 2).to_i
+        @initial_delay        = ENV.fetch("GOOGLE_API_INITIAL_DELAY", 1.0).to_f
+        @max_delay            = ENV.fetch("GOOGLE_API_MAX_DELAY", 8.0).to_f
+        @backoff_multiplier   = ENV.fetch("GOOGLE_API_BACKOFF_MULTIPLIER", 2.0).to_f
+        @batch_throttle_delay = ENV.fetch("GOOGLE_API_BATCH_THROTTLE_DELAY", 0.1).to_f
       end
     end
 
@@ -29,20 +29,16 @@ module GoogleCalendar
     NON_RETRYABLE_REASONS = /\b(?:dailyLimitExceeded|quotaExceeded)\b|daily limit|usage limits exceeded/i
 
     # One config for every class that includes the concern, so the GOOGLE_API_*
-    # settings in config/initializers/google_api_rate_limiting.rb apply to all.
+    # settings that RateLimitConfig reads apply to all.
     def self.config
       @config ||= RateLimitConfig.new
-    end
-
-    def self.configure
-      yield(config)
     end
 
     included do
       class_attribute :rate_limit_config, default: GoogleCalendar::RateLimiter.config
     end
 
-    def with_rate_limit_handling(max_retries: nil, &block)
+    def with_rate_limit_handling(&block)
       # Calls nest, as when with_batch_throttling wraps a method that also
       # handles rate limits. The outer call does the retries, so the attempts
       # do not multiply.
@@ -50,26 +46,20 @@ module GoogleCalendar
 
       begin
         @within_rate_limit_handling = true
-        retry_rate_limited(max_retries || max_rate_limit_retries, &block)
+        retry_rate_limited(max_rate_limit_retries, &block)
       ensure
         @within_rate_limit_handling = false
       end
     end
 
-    def with_batch_throttling(items, delay: nil, &block)
-      throttle_delay = delay || rate_limit_config.batch_throttle_delay
-      results = []
-
-      return results if items.blank?
+    def with_batch_throttling(items, &block)
+      throttle_delay = rate_limit_config.batch_throttle_delay
 
       items.each_with_index do |item, index|
-        result = with_rate_limit_handling { block.call(item) }
-        results << result
+        with_rate_limit_handling { block.call(item) }
 
         sleep(throttle_delay) if index < items.length - 1 && throttle_delay > 0
       end
-
-      results
     end
 
     private
@@ -119,14 +109,13 @@ module GoogleCalendar
         return true if error.status_code == 429
         return true if error.message.match?(/rate limit/i)
         return true if error.message.match?(/quota.*exceeded/i)
-        return true if error.message.match?(/user rate limit exceeded/i)
       end
 
       false
     end
 
-    def calculate_backoff_delay(attempt, error = nil)
-      if error.respond_to?(:header) && error.header&.[]("retry-after")
+    def calculate_backoff_delay(attempt, error)
+      if error.header&.[]("retry-after")
         retry_after = error.header["retry-after"].to_i
         return [ retry_after, max_backoff_delay ].min if retry_after.positive?
       end

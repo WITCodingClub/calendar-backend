@@ -41,8 +41,6 @@ module MicrosoftGraph
       )
     end
 
-    # Microsoft rotates refresh tokens, so the new one replaces the old one.
-    #
     # invalid_grant means Microsoft will not take the refresh token again: the
     # person revoked access, an admin removed consent, or the token expired.
     # The credential is marked revoked, so the dashboard asks for a new

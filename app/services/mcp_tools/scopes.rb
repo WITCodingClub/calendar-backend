@@ -5,8 +5,9 @@ module McpTools
   # scope with requires_scope, and the consent page shows one checkbox for
   # each scope that the client asks for.
   #
-  # The Doorkeeper config, the discovery documents, client registration, the
-  # consent page, and Settings all read the list from here.
+  # The discovery documents, client registration, the consent page, and
+  # Settings all read the list from here. The Doorkeeper config repeats the
+  # names, and scopes_spec checks that they match.
   module Scopes
     Scope = Data.define(:name, :group, :label, :description, :default)
 

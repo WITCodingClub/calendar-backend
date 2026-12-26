@@ -20,7 +20,6 @@ RSpec.describe OauthCredentials::Http do
   describe ".parse" do
     it "reads a JSON object, and gives an empty Hash for a blank, broken, or non-object body" do
       expect(described_class.parse('{"error":"invalid_grant"}')).to eq("error" => "invalid_grant")
-      expect(described_class.parse({ "a" => 1 })).to eq("a" => 1)
       expect(described_class.parse("")).to eq({})
       expect(described_class.parse("<html>")).to eq({})
       expect(described_class.parse("[1]")).to eq({})

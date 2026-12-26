@@ -29,7 +29,6 @@ module OauthCredentials
     # The JSON body as a Hash. An empty or broken body is an empty Hash, so a
     # caller reads a missing field, not a parse error.
     def parse(body)
-      return body if body.is_a?(Hash)
       return {} if body.blank?
 
       parsed = JSON.parse(body)

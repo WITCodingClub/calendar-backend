@@ -37,11 +37,7 @@ namespace :faculty do
 
       if teachers.empty?
         puts "No results found."
-        name_parts = args[:name].split
-        if name_parts.length >= 2
-          rmp_url = service.add_professor_url(first_name: name_parts[0], last_name: name_parts[-1])
-          puts "Manually add this professor:\n  #{rmp_url}"
-        end
+        puts "Manually add this professor:\n  #{service.add_professor_url}"
       else
         puts "Found #{teachers.count} result(s):\n\n"
         teachers.each_with_index do |edge, index|

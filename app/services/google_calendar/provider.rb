@@ -8,8 +8,8 @@ module GoogleCalendar
   #   GoogleCalendar::EventLabels       the event label of each custom color
   #   GoogleCalendar::CalendarServices  authorized Google API services
   #
-  # Every call goes through the rate limiter, so the settings in
-  # config/initializers/google_api_rate_limiting.rb apply.
+  # Every call goes through the rate limiter, so the settings of
+  # GoogleCalendar::RateLimiter::RateLimitConfig apply.
   class Provider < CourseCalendars::Provider
     include GoogleCalendar::RateLimiter
 

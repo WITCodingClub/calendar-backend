@@ -49,7 +49,9 @@ module GoogleCalendar
       return nil if labels.size >= MAX_LABELS
 
       label_id = SecureRandom.uuid
-      event_labels = current_event_labels + [ Google::Apis::CalendarV3::EventLabel.new(id: label_id, background_color: hex) ]
+      # The labels as Google holds them. A patch replaces the full list, so send
+      # every label back, including labels that a person added.
+      event_labels = @event_labels + [ Google::Apis::CalendarV3::EventLabel.new(id: label_id, background_color: hex) ]
       calendar = Google::Apis::CalendarV3::Calendar.new(
         label_properties: Google::Apis::CalendarV3::LabelProperties.new(event_labels: event_labels)
       )
@@ -64,12 +66,6 @@ module GoogleCalendar
     rescue Google::Apis::Error => e
       unavailable!(e)
       nil
-    end
-
-    # The labels as Google holds them. A patch replaces the full list, so send
-    # every label back, including labels that a person added.
-    def current_event_labels
-      @event_labels || []
     end
 
     def labels_by_color(calendar)

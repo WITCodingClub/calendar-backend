@@ -44,7 +44,7 @@ module Preferences
         is_final_exam: true,
         exam_date: date.strftime("%B %d, %Y"),
         exam_date_short: date.strftime("%m/%d/%Y"),
-        exam_time_of_day: record.time_of_day&.capitalize || "",
+        exam_time_of_day: record.time_of_day.capitalize,
         duration: "#{record.duration_hours} hours",
         combined_crns: record.combined_crns_display
       }

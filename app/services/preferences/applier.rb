@@ -6,9 +6,9 @@ module Preferences
   # the visibility. One instance serves one sync, so the resolver and the
   # template renderer load the person's rows once.
   class Applier
-    def initialize(user, resolver: Resolver.new(user), renderer: TemplateRenderer.new(user_id: user.id))
-      @resolver = resolver
-      @preview  = Preview.new(renderer)
+    def initialize(user)
+      @resolver = Resolver.new(user)
+      @preview  = Preview.new(TemplateRenderer.new(user_id: user.id))
     end
 
     def apply(event)

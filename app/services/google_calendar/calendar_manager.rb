@@ -7,8 +7,8 @@ module GoogleCalendar
   #
   # The service account owns the calendar. A calendar list belongs to one
   # account, so those calls use that account's own token. Every call goes
-  # through the rate limiter, so the retry settings in
-  # config/initializers/google_api_rate_limiting.rb apply.
+  # through the rate limiter, so the retry settings of
+  # GoogleCalendar::RateLimiter::RateLimitConfig apply.
   class CalendarManager
     include GoogleCalendar::RateLimiter
 

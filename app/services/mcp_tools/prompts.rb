@@ -16,8 +16,6 @@ module McpTools
       ]
     end
 
-    def self.names = all.map(&:name_value)
-
     def self.find(name) = all.find { |prompt| prompt.name_value == name }
   end
 end

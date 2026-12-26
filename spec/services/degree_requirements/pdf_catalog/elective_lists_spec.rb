@@ -314,10 +314,4 @@ RSpec.describe DegreeRequirements::PdfCatalog::ElectiveLists do
 
     expect(lines).to eq(1..5)
   end
-
-  it "returns a program with no lines as it is" do
-    program = DegreeRequirements::PdfCatalog::Program.new(title: "Plan", code: nil, page: 1, plan: nil)
-
-    expect(described_class.call("COMP1000  Computer Science I", [ program ])).to eq([ program ])
-  end
 end

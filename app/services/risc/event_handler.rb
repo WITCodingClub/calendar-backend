@@ -94,15 +94,13 @@ module Risc
 
     # A retry finds the row that the failed attempt left, instead of failing on
     # the unique jti.
-    def create_security_event(user, oauth_credential: nil, google_subject: event_data[:google_subject].presence || SecurityEvent::UNKNOWN_SUBJECT)
-      oauth_credential ||= user&.oauth_credentials&.find_by(provider: "google", uid: event_data[:google_subject])
-
+    def create_security_event(user)
       SecurityEvent.find_or_initialize_by(jti: event_data[:jti]).tap do |event|
         event.update!(
           event_type: event_data[:event_type],
-          google_subject: google_subject,
+          google_subject: event_data[:google_subject].presence || SecurityEvent::UNKNOWN_SUBJECT,
           user: user,
-          oauth_credential: oauth_credential,
+          oauth_credential: user&.oauth_credentials&.find_by(provider: "google", uid: event_data[:google_subject]),
           reason: event_data[:reason],
           raw_event_data: event_data[:raw_event_data]
         )
@@ -191,7 +189,6 @@ module Risc
     def handle_verification_event
       Rails.logger.info("RISC: Verification event received, state: #{event_data[:state]}")
       @security_event.mark_processed!
-      { action: "verification", state: event_data[:state] }
     end
 
     # Tries every credential, so one failure does not keep the others alive, then

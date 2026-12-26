@@ -8,8 +8,9 @@ module Preferences
   class Resolver
     PREFERENCE_FIELDS = PreferenceFields::FIELDS
 
-    # Every default that resolve_field can return. Preferences::Version
-    # hashes these, so a deploy that changes one gives each user a new version.
+    # The default constants of the contexts. Preferences::Version hashes these,
+    # so a deploy that changes one gives each user a new version. A meeting's
+    # own color (Course::MeetingTime#event_color) is not in this list.
     def self.defaults
       [ MeetingTimeContext::DEFAULTS, FinalExamContext::DEFAULTS, UniversityEventContext::DEFAULTS,
         UniversityEventContext::ALL_DAY_REMINDERS, UniversityEventContext::TIMED_REMINDERS ]
@@ -42,11 +43,7 @@ module Preferences
 
     def resolve_for(event)
       cache_key = cache_key_for(event)
-      return @cache[cache_key] if @cache.key?(cache_key)
-
-      resolved = resolve_preferences(event)
-      @cache[cache_key] = resolved
-      resolved
+      @cache[cache_key] ||= resolve_preferences(event)
     end
 
     def resolve_with_sources(event)

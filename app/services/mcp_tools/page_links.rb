@@ -36,14 +36,12 @@ module McpTools
       protocol_version(server_context) >= FIRST_PROTOCOL_VERSION
     end
 
-    # The version of the 2026-07-28 _meta envelope comes first, then the
-    # MCP-Protocol-Version header of the HTTP request.
+    # The server context gives the version of the 2026-07-28 _meta envelope.
+    # Without an envelope, the MCP-Protocol-Version header of the HTTP request
+    # gives it.
     def protocol_version(server_context)
-      key  = MCP::RequestEnvelope::PROTOCOL_VERSION_META_KEY
-      meta = server_context[:_meta]
       versions = [
         (server_context.protocol_version if server_context.respond_to?(:protocol_version)),
-        (meta[key.to_sym] || meta[key] if meta.is_a?(Hash)),
         server_context[:request]&.headers&.[](PROTOCOL_VERSION_HEADER)
       ]
 

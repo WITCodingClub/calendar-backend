@@ -78,9 +78,9 @@ module McpTools
 
     # "one class only (Data Structures, lecture, Monday, 10:00 AM - 11:40 AM)"
     def describe_class(meeting_time)
-      parts = [ meeting_time.course.title, meeting_time.meeting_schedule_type, meeting_time.day_of_week&.capitalize ]
-      parts << meeting_time.formatted_time_range if meeting_time.begin_time && meeting_time.end_time
-      "one class only (#{parts.compact.join(', ')})"
+      parts = [ meeting_time.course.title, meeting_time.meeting_schedule_type, meeting_time.day_of_week.capitalize,
+                meeting_time.formatted_time_range ]
+      "one class only (#{parts.join(', ')})"
     end
   end
 end

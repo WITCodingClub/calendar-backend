@@ -8,7 +8,7 @@ RSpec.describe GoogleSignIn::AuthCodeExchanger do
   end
 
   def stub_google(status:, body:)
-    response = instance_double(Faraday::Response, success?: status < 400, body: body, status: status)
+    response = instance_double(Faraday::Response, success?: status < 400, body: body.to_json, status: status)
     connection = instance_double(Faraday::Connection)
     allow(connection).to receive(:post).and_return(response)
     allow(Faraday).to receive(:new).and_return(connection)
@@ -36,7 +36,7 @@ RSpec.describe GoogleSignIn::AuthCodeExchanger do
     request = instance_double(Faraday::Request, headers: {})
     allow(request).to receive(:body=) { |value| captured = value }
     allow(connection).to receive(:post).and_yield(request).and_return(
-      instance_double(Faraday::Response, success?: true, body: { "access_token" => "ya29.token" }, status: 200)
+      instance_double(Faraday::Response, success?: true, body: { "access_token" => "ya29.token" }.to_json, status: 200)
     )
 
     described_class.exchange(**args)

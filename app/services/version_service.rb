@@ -7,11 +7,10 @@ class VersionService < ApplicationService
 
   def call
     {
-      current:          current_version,
-      current_sha:      current_sha,
+      current:          self.class.current_version,
+      current_sha:      self.class.current_sha,
       latest:           latest_version,
-      update_available: update_available?,
-      checked_at:       Time.current
+      update_available: update_available?
     }
   end
 
@@ -33,9 +32,6 @@ class VersionService < ApplicationService
   end
   private_class_method :revision_from_file
 
-  def current_version = self.class.current_version
-  def current_sha = self.class.current_sha
-
   # race_condition_ttl lets one request refresh an expired entry while the
   # others keep the old value, so a slow GitHub blocks one page, not every page.
   def latest_version
@@ -47,7 +43,7 @@ class VersionService < ApplicationService
   def update_available?
     return false if latest_version.blank?
 
-    current_tag = extract_tag(current_version)
+    current_tag = extract_tag(self.class.current_version)
     return false if current_tag.blank?
 
     Gem::Version.new(normalize_version(latest_version)) > Gem::Version.new(normalize_version(current_tag))
@@ -89,9 +85,6 @@ class VersionService < ApplicationService
   end
 
   def extract_tag(version)
-    return nil if version.blank?
-    return version if version.match?(/\Av?\d+\.\d+\.\d+\z/)
-
     version.match(/\A(v?\d+\.\d+\.\d+)/)&.[](1)
   end
 

@@ -22,8 +22,8 @@ module Preferences
       term = record.term&.name || record.academic_term || ""
 
       {
-        summary: record.summary || "",
-        title: record.summary || "",
+        summary: record.summary,
+        title: record.summary,
         description: record.description || "",
         location: record.location || "",
         category: record.category || "",
@@ -33,8 +33,8 @@ module Preferences
         event_type: "university_calendar",
         start_time: clock_time(record.start_time),
         end_time: clock_time(record.end_time),
-        day: record.start_time&.strftime("%A") || "",
-        day_abbr: record.start_time&.strftime("%a") || "",
+        day: record.start_time.strftime("%A"),
+        day_abbr: record.start_time.strftime("%a"),
         course_code: "",
         subject: "",
         course_number: "",
@@ -68,6 +68,6 @@ module Preferences
 
     private
 
-    def clock_time(time) = time ? time.strftime("%-I:%M %p") : ""
+    def clock_time(time) = time.strftime("%-I:%M %p")
   end
 end
