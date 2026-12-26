@@ -16,14 +16,12 @@
   --color-text-warning: light-dark(#92400e, #fcd34d);
   --color-background-warning: light-dark(#fffbeb, #3a2e12);
   --color-text-success: light-dark(#15803d, #86efac);
-  --color-border-primary: light-dark(#d6d3d1, #44403c);
   --color-border-secondary: light-dark(#e7e5e4, #333333);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-text-xs-size: 11px;
   --font-text-sm-size: 13px;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --border-radius-sm: 4px;
   --border-radius-md: 8px;
 }
 
@@ -86,10 +84,6 @@ h2 {
   color: var(--color-text-secondary);
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
 /* A small heading over a group, such as a date or "Prerequisites". */
 .label {
   margin: 0 0 6px;
@@ -135,11 +129,6 @@ h2 {
 .chip.danger {
   background: var(--color-background-danger);
   color: var(--color-text-danger);
-}
-
-.chip.warning {
-  background: var(--color-background-warning);
-  color: var(--color-text-warning);
 }
 
 .notes {

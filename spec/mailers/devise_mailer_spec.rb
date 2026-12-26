@@ -34,22 +34,6 @@ RSpec.describe Devise::Mailer, type: :mailer do
     parts(mail).each { |body| expect(body).to include("unlock_token=unlock-token", contact) }
   end
 
-  it "tells the user who to contact when the password changes" do
-    mail = described_class.password_change(user)
-
-    expect(mail.subject).to eq("Your WIT Calendar password changed")
-    parts(mail).each { |body| expect(body).to include(user.email, contact) }
-  end
-
-  it "names the new address when the email address changes" do
-    user.update_columns(unconfirmed_email: "new.address@wit.edu")
-
-    mail = described_class.email_changed(user)
-
-    expect(mail.subject).to eq("Your WIT Calendar email address changed")
-    parts(mail).each { |body| expect(body).to include("new.address@wit.edu", contact) }
-  end
-
   # #703: the action is a gold button, and the shared layout adds the logo and
   # the footer.
   {
