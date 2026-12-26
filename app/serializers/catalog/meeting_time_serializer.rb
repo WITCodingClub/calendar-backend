@@ -8,8 +8,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @meeting_time.nil?
-
       {
         day:              @meeting_time.day_of_week,
         day_of_week:      Course::MeetingTime.day_of_weeks[@meeting_time.day_of_week],

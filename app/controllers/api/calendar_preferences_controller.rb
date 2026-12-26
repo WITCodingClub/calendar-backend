@@ -57,7 +57,7 @@ module Api
       end
 
       enrolled     = Course::MeetingTime.joins(course: :enrollments).where(enrollments: { user_id: current_user.id })
-      meeting_time = find_by_any_id(enrolled.includes(course: :faculties), meeting_time_id)
+      meeting_time = PublicIds.find(enrolled.includes(course: :faculties), meeting_time_id)
 
       unless meeting_time
         render_error "Meeting time not found", status: :not_found

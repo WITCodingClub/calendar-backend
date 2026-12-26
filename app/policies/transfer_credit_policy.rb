@@ -8,10 +8,4 @@ class TransferCreditPolicy < ApplicationPolicy
   def replace? = user.present?
   def create?  = user.present?
   def destroy? = owner_of_record?
-
-  class Scope < ApplicationPolicy::Scope
-    def resolve
-      user&.admin_access? ? scope.all : scope.where(user_id: user&.id)
-    end
-  end
 end

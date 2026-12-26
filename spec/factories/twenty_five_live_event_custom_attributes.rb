@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# twenty_five_live_id sequences start well above the highest id seeded in
-# TwentyFiveLive::EventCustomAttribute::EVENT_CUSTOM_ATTRIBUTES.
+# twenty_five_live_id sequences start well above the highest real 25Live custom
+# attribute id.
 # == Schema Information
 #
 # Table name: twenty_five_live_event_custom_attributes

@@ -33,7 +33,7 @@ module Api
       end
 
       def accept
-        friendship = find_by_any_id!(Friendship, params[:request_id])
+        friendship = PublicIds.find!(Friendship, params[:request_id])
         authorize friendship, :accept?
 
         Friendships::Request.accept!(friendship, visibility: params[:visibility])
@@ -41,14 +41,14 @@ module Api
       end
 
       def decline
-        friendship = find_by_any_id!(Friendship, params[:request_id])
+        friendship = PublicIds.find!(Friendship, params[:request_id])
         authorize friendship, :decline?
         friendship.destroy!
         render json: { ok: true }, status: :ok
       end
 
       def destroy
-        friendship = find_by_any_id!(Friendship, params[:request_id])
+        friendship = PublicIds.find!(Friendship, params[:request_id])
         authorize friendship, :cancel?
         friendship.destroy!
         render json: { ok: true }, status: :ok
@@ -78,7 +78,7 @@ module Api
         if has_email
           User.find_by(email: params[:friend_email].downcase.strip) || raise(ActiveRecord::RecordNotFound.new(nil, User.name))
         else
-          find_by_any_id!(User, params[:friend_id])
+          PublicIds.find!(User, params[:friend_id])
         end
       end
     end

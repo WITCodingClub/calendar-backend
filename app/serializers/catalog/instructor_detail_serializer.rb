@@ -19,8 +19,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @faculty.nil?
-
       json = InstructorSerializer.new(@faculty).as_json.merge(
         rating_distribution: rating_distribution,
         rmp_tags:            @faculty.teacher_rating_tags.top_tags(TOP_TAGS).map { |tag| { name: tag.tag_name, count: tag.tag_count } },

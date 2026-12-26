@@ -10,9 +10,6 @@ module Cleanup
   # expired token, which Google always refuses. Now the job only sets the flag
   # that needs_reauth? and the dashboard ("Needs re-auth") read. The next token
   # from sign-in clears the flag (OauthCredential#clear_revoked_flag).
-  #
-  # The job no longer looks for credentials without a user. The foreign key on
-  # oauth_credentials.user_id makes that row impossible, so nothing is destroyed.
   class OrphanedOauthCredentialsJob < ApplicationJob
     queue_as :low
 

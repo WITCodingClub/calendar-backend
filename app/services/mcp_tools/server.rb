@@ -51,8 +51,9 @@ module McpTools
     # Scope: those results are the same for every token. Every tool and
     # prompt is listed to every token, their descriptions are fixed in code,
     # and the only resources are the static app templates
-    # (McpTools.app_resources). So a cache that a client shares between
-    # students cannot leak one student's data, and the scope is public.
+    # (McpTools.app_resources) and skill files (McpTools::Skills). So a cache
+    # that a client shares between students cannot leak one student's data,
+    # and the scope is public.
     #
     # TTL: the results change on a deploy (a new tool, a new week grid
     # template). The server is stateless, so it cannot send list_changed to
@@ -76,7 +77,7 @@ module McpTools
         # serverInfo icons (MCP 2025-11-25). public/icon.png is 180x180.
         icons:          [ { src: icon_url, mime_type: "image/png", sizes: [ "180x180" ] } ],
         version:        VersionService.current_version.to_s,
-        website_url:    Rails.application.routes.url_helpers.mcp_docs_url(**url_options),
+        website_url:    Rails.application.routes.url_helpers.mcp_docs_url,
         instructions:   INSTRUCTIONS,
         tools:          McpTools.all,
         resources:      McpTools.app_resources,
@@ -248,11 +249,7 @@ module McpTools
     end
 
     def self.icon_url
-      "#{Rails.application.routes.url_helpers.root_url(**url_options).chomp('/')}/icon.png"
-    end
-
-    def self.url_options
-      Rails.application.config.action_controller.default_url_options || {}
+      "#{Rails.application.routes.url_helpers.root_url.chomp('/')}/icon.png"
     end
   end
 end

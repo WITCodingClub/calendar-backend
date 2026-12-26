@@ -6,8 +6,8 @@ module McpTools
   # item (MCP 2025-06-18). A client can show it as a link to open.
   #
   # A tool names its links with BaseTool.links. Each URL comes from a route
-  # helper and McpTools::Server.url_options, so it has the host of the
-  # environment. A URL holds only the public ids that the page itself uses,
+  # helper, so it has the host of the environment
+  # (config/initializers/default_url_options.rb). A URL holds only the public ids that the page itself uses,
   # never a token. Most pages need a signed-in session: the student signs in
   # in the browser.
   module PageLinks
@@ -53,7 +53,7 @@ module McpTools
     end
 
     def page_url(helper, *args, **params)
-      Rails.application.routes.url_helpers.public_send(helper, *args, **Server.url_options, **params)
+      Rails.application.routes.url_helpers.public_send(helper, *args, **params)
     end
 
     # The settings page skips the onboarding check, so every student can

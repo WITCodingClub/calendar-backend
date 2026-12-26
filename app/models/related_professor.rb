@@ -33,8 +33,4 @@ class RelatedProfessor < ApplicationRecord
   belongs_to :related_faculty, class_name: "Faculty", optional: true
 
   validates :rmp_id, presence: true, uniqueness: { scope: :faculty_id }
-
-  def full_name
-    "#{first_name} #{last_name}"
-  end
 end

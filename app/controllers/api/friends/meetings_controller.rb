@@ -10,7 +10,8 @@ module Api
 
       MAX_RANGE = 366.days
 
-      before_action :require_friend_meeting_events
+      # Off for everyone until the privacy policy covers friends v6.
+      require_feature FeatureFlags::FRIEND_MEETING_EVENTS, "Friend meeting events are not enabled"
       before_action :set_meeting, only: %i[show update destroy leave]
 
       # The person's own meetings and the ones that invited them, with each
@@ -93,13 +94,6 @@ module Api
       end
 
       private
-
-      # Off for everyone until the privacy policy covers friends v6.
-      def require_friend_meeting_events
-        return if Flipper.enabled?(FeatureFlags::FRIEND_MEETING_EVENTS, current_user)
-
-        render_error "Friend meeting events are not enabled", status: :not_found
-      end
 
       # A meeting that the person cannot see answers 404, the same as one that
       # does not exist.

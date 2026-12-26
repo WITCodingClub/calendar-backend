@@ -3,8 +3,8 @@
 module Catalog
   # The prerequisite tree, the corequisites, and the mutual exclusions of one
   # CatalogCourse, each course with its code, its title, and whether WIT
-  # Calendar knows it (linked). CourseSerializer and the GraphQL course and
-  # section types read them here. Every course they name loads in one query.
+  # Calendar knows it (linked). CourseSerializer and the GraphQL course
+  # type read them here. Every course they name loads in one query.
   class CourseRequisites
     def initialize(catalog_course)
       @course = catalog_course

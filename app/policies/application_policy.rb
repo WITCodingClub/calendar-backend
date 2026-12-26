@@ -25,15 +25,7 @@ class ApplicationPolicy
   def owner_of_record?
     return false unless user
 
-    if record.respond_to?(:user_id) && record.user_id.present?
-      return record.user_id == user.id
-    end
-
-    if record.respond_to?(:user) && record.user.present?
-      return record.user.id == user.id
-    end
-
-    false
+    record.respond_to?(:user_id) && record.user_id.present? && record.user_id == user.id
   end
 
   def owner_of_record_through?(association)
@@ -52,8 +44,6 @@ class ApplicationPolicy
                     record
     elsif record.respond_to?(:user)
                     record.user
-    elsif record.respond_to?(:oauth_credential) && record.oauth_credential.respond_to?(:user)
-                    record.oauth_credential.user
     end
 
     return super_admin? unless target_user

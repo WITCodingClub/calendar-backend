@@ -19,8 +19,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @course.nil?
-
       {
         crn:                @course.crn,
         pub_id:             @course.public_id,

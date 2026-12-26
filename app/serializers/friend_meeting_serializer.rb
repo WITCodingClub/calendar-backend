@@ -67,8 +67,8 @@ class FriendMeetingSerializer
       can_edit:        owner,
       can_delete:      owner,
       can_leave:       !owner,
-      owner:           person(@meeting.user),
-      friends:         @meeting.attendees.map { |friend| person(friend) },
+      owner:           FriendSerializer.new(@meeting.user).as_json,
+      friends:         @meeting.attendees.map { |friend| FriendSerializer.new(friend).as_json },
       guest:           owner ? guest : nil,
       destinations:    owner ? @meeting.destinations : [],
       publications:    owner ? publications : []
@@ -93,8 +93,6 @@ class FriendMeetingSerializer
 
     { name: @meeting.guest_name, email: @meeting.guest_email }
   end
-
-  def person(user) = { id: user.public_id, name: user.full_name }
 
   def local(time) = time.in_time_zone(SchoolTimeZone::NAME).iso8601
 end

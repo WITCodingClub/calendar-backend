@@ -16,10 +16,6 @@ module ResyncsCalendar
 
   private
 
-  def calendar_changed?
-    previously_new_record?
-  end
-
   def resync_calendar_after_change
     return unless user
     return if destroyed? && destroyed_by_association

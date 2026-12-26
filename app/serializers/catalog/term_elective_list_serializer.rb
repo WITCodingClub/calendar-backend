@@ -6,7 +6,7 @@ module Catalog
   # text is the full text of the PDF: it has the rules that name no course,
   # such as "Any 2000-Level courses in BIOE, BIOL, ...".
   class TermElectiveListSerializer
-    def initialize(list, courses: list.courses)
+    def initialize(list, courses:)
       @list = list
       @courses = courses
     end

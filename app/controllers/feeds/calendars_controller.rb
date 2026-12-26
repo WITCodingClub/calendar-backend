@@ -9,8 +9,6 @@ module Feeds
   # fetch the feed from their own servers, and some send the User-Agent of an
   # old browser, so the allow_browser check must not run here.
   class CalendarsController < ActionController::Base
-    skip_before_action :verify_authenticity_token
-
     def show
       user = User.find_by!(calendar_token: params[:calendar_token])
 

@@ -10,7 +10,7 @@ module Dashboard
     def show
       authorize current_user, :show?
 
-      if onboarding_complete?
+      if current_user.onboarding_complete?
         flash.keep
         redirect_to dashboard_root_path
         return

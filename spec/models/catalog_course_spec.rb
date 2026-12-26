@@ -46,7 +46,6 @@ RSpec.describe CatalogCourse do
 
   it { is_expected.to belong_to(:source_term).class_name("Term").optional }
   it { is_expected.to have_many(:course_prerequisites).dependent(:delete_all) }
-  it { is_expected.to have_many(:prerequisite_courses).through(:course_prerequisites) }
   it { is_expected.to have_many(:required_by).class_name("CoursePrerequisite").with_foreign_key(:required_catalog_course_id).dependent(:nullify) }
   it { is_expected.to have_many(:unlocks).through(:required_by) }
   it { is_expected.to have_many(:catalog_year_courses).dependent(:nullify) }

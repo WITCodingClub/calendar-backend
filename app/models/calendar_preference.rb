@@ -63,8 +63,6 @@ class CalendarPreference < ApplicationRecord
     super
   end
 
-  scope :for_uni_cal_category_scope, -> { where(scope: :uni_cal_category) }
-
   private
 
   def university_wide_color_picked?
@@ -72,7 +70,7 @@ class CalendarPreference < ApplicationRecord
   end
 
   def clear_category_colors
-    @category_colors_cleared = user.calendar_preferences.for_uni_cal_category_scope.where.not(color_id: nil)
+    @category_colors_cleared = user.calendar_preferences.scope_uni_cal_category.where.not(color_id: nil)
                                    .update_all(color_id: nil, updated_at: Time.current).positive? # rubocop:disable Rails/SkipsModelValidations
   end
 

@@ -70,7 +70,7 @@ module McpTools
     def category_colors_cleared(preference, attributes)
       return 0 unless preference.scope_uni_cal_global? && attributes[:color_id].present?
 
-      user.calendar_preferences.for_uni_cal_category_scope.where.not(color_id: nil).count
+      user.calendar_preferences.scope_uni_cal_category.where.not(color_id: nil).count
     end
 
     def cleared_line(count)

@@ -116,8 +116,7 @@ class MeetingLink < ApplicationRecord
   def url
     return nil if token.blank?
 
-    url_options = Rails.application.config.action_controller.default_url_options || {}
-    Rails.application.routes.url_helpers.meeting_link_url(token, **url_options)
+    Rails.application.routes.url_helpers.meeting_link_url(token)
   end
 
   def revoke!

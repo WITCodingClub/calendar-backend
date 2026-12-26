@@ -26,7 +26,7 @@ RSpec.describe PrerequisiteTree do
 
   it "folds from the leaves up with the depth of each node" do
     text = tree.fold do |node, parts, depth|
-      next parts.join(" #{node['type']} ").then { |joined| depth.zero? ? joined : "(#{joined})" } if tree.group?(node)
+      next parts.join(" #{node['type']} ").then { |joined| depth.zero? ? joined : "(#{joined})" } if parts.any?
 
       node["name"] || node["subject_code"]
     end

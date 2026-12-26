@@ -17,13 +17,7 @@ module Dashboard
       @current_term = Term.current
       @query = params[:q].to_s.strip
       @mine  = params[:mine].to_s == "1"
-      @my_course_ids   = Set.new
-      @catalog_courses = {}
-
-      if @term.nil?
-        @exams = FinalExam.none.page(1)
-        return
-      end
+      return if @term.nil?
 
       @my_course_ids = current_user.enrollments.where(term_id: @term.id).pluck(:course_id).to_set
       @published     = @term.finals_published?

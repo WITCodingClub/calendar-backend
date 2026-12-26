@@ -27,10 +27,10 @@ module Oauth
 
     private
 
-    # RFC 7591 sends JSON. A body that is not a JSON object has no metadata.
+    # RFC 7591 sends JSON. A body that is not a JSON object has no metadata:
+    # Rails puts it under _json, which the slice drops.
     def registration_params
-      body = request.request_parameters
-      body.is_a?(Hash) ? body.slice(*%w[client_name redirect_uris token_endpoint_auth_method grant_types response_types]) : {}
+      request.request_parameters.slice(*%w[client_name redirect_uris token_endpoint_auth_method grant_types response_types])
     end
   end
 end

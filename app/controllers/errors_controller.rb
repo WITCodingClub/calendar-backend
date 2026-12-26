@@ -7,10 +7,8 @@
 # modern-browser guard there answered a missing path with 406 to curl and to
 # agents, so they never got the 404.
 class ErrorsController < ActionController::Base
-  include MarkdownNegotiation
-
-  # The error pages exist only as HTML. A request for a missing /icon.png or
-  # .woff2 file has a non-HTML format, and without formats: :html it raises a
+  # A request for a missing /icon.png or .woff2 file has a non-HTML format, and
+  # without formats: :html a page that exists only as HTML raises a
   # missing template error and returns 500 instead of the real status.
   layout "error"
 
@@ -42,6 +40,17 @@ class ErrorsController < ActionController::Base
   end
 
   private
+
+  # Chooses between markdown and HTML from the Accept header. Rails ignores an
+  # Accept header that also lists */*, and most agents send one, for example
+  # "text/markdown, text/html, */*". This method reads the header itself and
+  # compares only the two document types.
+  def preferred_document_type
+    types = Mime::Type.parse(request.headers["Accept"].to_s)
+    types.find { |type| type == Mime[:md] || type == Mime[:html] }
+  rescue Mime::Type::InvalidMimeType
+    nil
+  end
 
   # Picks "Back to dashboard" or "Go to home page". The session lookup reads
   # the database, and a 500 page can be the result of a database outage. The

@@ -28,11 +28,7 @@ module Api
         authorize friendship, :update_visibility?
 
         level = params.require(:visibility).to_s
-        unless Friendship.valid_visibility?(level)
-          render_error "visibility must be one of: #{Friendship::VISIBILITIES.keys.join(", ")}",
-                       status: :unprocessable_content
-          return
-        end
+        raise Friendships::OptionError, :invalid_visibility unless Friendship.valid_visibility?(level)
 
         friendship.update_visibility_for!(current_user, level)
         render json: FriendshipVisibilitySerializer.new(friendship, viewer: current_user).as_json, status: :ok

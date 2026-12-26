@@ -82,9 +82,8 @@ class UserSession < ApplicationRecord
   end
 
   # Ends every session for a user. Called when something happens that should
-  # invalidate anything already issued — a removed passkey, a disconnected
-  # Google account, a changed password. Pass source: to end only the sessions
-  # that one way of signing in opened.
+  # invalidate anything already issued, such as a disconnected Google account.
+  # Pass source: to end only the sessions that one way of signing in opened.
   def self.revoke_all_for(user, reason:, except: nil, source: nil)
     scope = where(user_id: user.id, revoked_at: nil)
     scope = scope.where.not(id: except.id) if except

@@ -33,7 +33,7 @@ module FeatureFlags
     FRIEND_GROUPS => "Friend groups in the API and dashboard. Off until the privacy policy update",
     FRIEND_EXPIRY => "Set, extend, or remove an expiry date on a friendship. Needs the privacy policy update first",
     MEETING_LINKS => "One-time meeting links for people who are not friends. Checked for the link owner. Waits on the privacy policy update",
-    DEGREE_PLANNING => "My programs page and the programs and degree progress API. Checked per user. MCP tools stay on: their scopes are the gate",
+    DEGREE_PLANNING => "My programs page and the programs and degree progress API. Checked per user. The program MCP tools check it too",
     SCHEDULE_BUILDER => "The schedule builder: POST /api/v1/catalog/schedule_options and the find_schedules MCP tool. Global, or per user with a token",
     DISPLAY_FEED => "Display tokens and GET /display/today for e-paper displays such as TRMNL. Checked for the token owner"
   }.freeze

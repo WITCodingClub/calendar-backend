@@ -26,8 +26,7 @@ module Embeddable
   included do
     has_neighbors :embedding
 
-    scope :embedded,     -> { where.not(embedding: nil) }
-    scope :not_embedded, -> { where(embedding: nil) }
+    scope :embedded, -> { where.not(embedding: nil) }
   end
 
   class_methods do

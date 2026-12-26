@@ -6,7 +6,6 @@ module Dashboard
   # friend_groups flag is off for the user.
   class SharedFriendGroupsController < Dashboard::ApplicationController
     include FriendGroupsFlag
-    include Dashboard::FriendGroupLookup
 
     NOTICES = {
       "active"    => "\"%s\" shows in your groups again.",

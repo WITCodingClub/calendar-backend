@@ -7,6 +7,7 @@ module Api
   class RegistrationPlansController < BaseController
     authenticate_with_token
     include DegreePlanningFlag
+    include Api::TermLookup
 
     before_action :set_term, except: :index
 
@@ -53,8 +54,7 @@ module Api
     private
 
     def set_term
-      @term = Term.find_by(uid: params[:term_uid])
-      render_error("Term not found", status: :not_found) if @term.nil?
+      @term = find_term_by_uid
     end
 
     # Two PUTs for the same term at the same time can both find no plan. The

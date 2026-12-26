@@ -11,7 +11,7 @@ module Dashboard
 
       @query   = params[:q].to_s.strip
       @term    = selected_term
-      @terms   = term_options
+      @terms   = Term.reverse_chronological
       @courses = Catalog::CourseQuery.new.call(q: @query.presence, term_uid: @term&.uid)
                                      .page(page_param).per(CatalogPages::PER_PAGE)
     end

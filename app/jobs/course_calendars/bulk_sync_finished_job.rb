@@ -12,7 +12,7 @@ module CourseCalendars
     def perform
       return Rails.logger.warn("[CourseCalendars::BulkSyncFinishedJob] No batch") if batch.nil?
 
-      reason = batch.metadata[:reason].presence || "unknown"
+      reason = batch.metadata[:reason]
       Yabeda.calendar.bulk_calendar_syncs_total.increment({ reason: reason, result: "completed" }, by: batch.completed_jobs)
       Yabeda.calendar.bulk_calendar_syncs_total.increment({ reason: reason, result: "failed" }, by: batch.failed_jobs)
 

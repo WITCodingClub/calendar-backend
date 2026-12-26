@@ -6,13 +6,7 @@ module CalendarTokenable
   def cal_url
     generate_calendar_token if calendar_token.blank?
 
-    url_options = Rails.application.config.action_controller.default_url_options || {}
-
-    Rails.application.routes.url_helpers.calendar_url(
-      calendar_token,
-      format: :ics,
-      **url_options
-    )
+    Rails.application.routes.url_helpers.calendar_url(calendar_token)
   end
 
   def cal_url_with_extension

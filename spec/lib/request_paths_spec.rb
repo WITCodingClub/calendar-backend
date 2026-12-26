@@ -25,5 +25,6 @@ RSpec.describe RequestPaths do
     expect(routes?(described_class::CSP_REPORTS, :post)).to be(true)
     expect(routes?("#{described_class::CALENDAR_FEED_PREFIX}abc", :get)).to be(true)
     expect(routes?("#{described_class::MEETING_LINK_PREFIX}abc", :get)).to be(true)
+    expect(routes?(described_class::DISPLAY_TODAY, :get)).to be(true)
   end
 end

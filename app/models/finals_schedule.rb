@@ -40,7 +40,6 @@ class FinalsSchedule < ApplicationRecord
     failed:     3
   }, default: :pending
 
-  validates :term,        presence: true
   validates :uploaded_by, presence: true, on: :create
   validate  :pdf_file_is_pdf, if: -> { pdf_file.attached? }
 

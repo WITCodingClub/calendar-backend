@@ -4,7 +4,6 @@
 # from LeopardWeb change only through AcademicProfiles::Sync: PUT
 # /api/user/academic_profile and the My programs dashboard page (#867).
 class StudentProgramPolicy < ApplicationPolicy
-  def show?    = owner_of_record? || admin?
   def create?  = owner_of_record? && record.planned?
   def destroy? = owner_of_record? && record.planned?
 

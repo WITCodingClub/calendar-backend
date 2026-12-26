@@ -130,10 +130,6 @@ class OauthCredential < ApplicationRecord
     provider == "google"
   end
 
-  def microsoft?
-    provider == "microsoft"
-  end
-
   def calendar_provider
     CourseCalendars::Providers.for(provider)
   end

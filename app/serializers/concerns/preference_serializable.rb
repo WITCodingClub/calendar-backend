@@ -5,13 +5,12 @@ module PreferenceSerializable
 
   def transform_reminder_settings(reminder_settings)
     return nil if reminder_settings.nil?
-    return [] if reminder_settings.empty?
 
     reminder_settings.map do |reminder|
       reminder = reminder.deep_symbolize_keys if reminder.is_a?(Hash)
       next reminder unless reminder.is_a?(Hash)
 
-      reminder[:method] = "notification" if reminder[:method] == "popup"
+      reminder[:method] = Preferences::Reminders.client_method(reminder[:method]) if reminder.key?(:method)
       reminder.transform_keys(&:to_s)
     end
   end

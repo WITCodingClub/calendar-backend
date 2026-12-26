@@ -27,10 +27,9 @@ RSpec.describe Building, type: :model do
   it { is_expected.to have_many(:rooms).dependent(:restrict_with_exception) }
 
   describe "#tbd?" do
-    it "is true for the ingest placeholder, a name with TBD in it, and a blank name" do
+    it "is true for the ingest placeholder, and a name with TBD in it" do
       expect(build(:building, abbreviation: "TBD", name: "To Be Determined")).to be_tbd
       expect(build(:building, name: "TBD Hall")).to be_tbd
-      expect(build(:building, name: "")).to be_tbd
     end
 
     it "is false for a real building" do

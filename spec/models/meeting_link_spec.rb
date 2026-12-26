@@ -79,7 +79,7 @@ RSpec.describe MeetingLink do
 
     it "builds the URL from the configured host and protocol" do
       options = { host: "calendar.witcc.dev", protocol: "https" }
-      allow(Rails.application.config.action_controller).to receive(:default_url_options).and_return(options)
+      allow(Rails.application.routes).to receive(:default_url_options).and_return(options)
       link = create(:meeting_link)
 
       expect(link.url).to eq("https://calendar.witcc.dev/meet/#{link.token}")

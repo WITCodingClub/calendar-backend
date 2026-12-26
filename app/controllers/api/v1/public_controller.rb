@@ -5,8 +5,8 @@ module Api
     # Base for the public, unauthenticated catalog API.
     #
     # Everything under this controller is read-only course schedule data with no
-    # user data of any kind, so no action calls authenticate_with_token, and
-    # responses get public cache headers. Errors use the format of
+    # user data of any kind, so no action calls authenticate_with_token.
+    # render_collection and render_resource give public cache headers. Errors use the format of
     # Api::ErrorRendering, which docs/public-catalog-api.md documents.
     class PublicController < Api::BaseController
       CACHE_MAX_AGE = 1.hour

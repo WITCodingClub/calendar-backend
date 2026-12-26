@@ -21,7 +21,6 @@ module Embeddings
                        duration: 10.minutes
 
     retry_on Embeddings::Generator::ApiError, wait: :polynomially_longer, attempts: 5
-    discard_on Embeddings::Generator::ConfigurationError
 
     # model_name: one of Embeddings::Models.names.
     def perform(model_name, ids)
