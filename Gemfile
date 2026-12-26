@@ -122,7 +122,7 @@ group :development, :test do
   # N+1 query detection (#654). Prosopite needs pg_query to fingerprint
   # PostgreSQL queries. See config/initializers/prosopite.rb.
   gem "prosopite", "~> 2.5"
-  gem "pg_query", "~> 6.2"
+  gem "pg_query", "~> 18.1"
 end
 
 group :development do
