@@ -221,7 +221,13 @@ module Admin
     def user_params
       permitted = [ :first_name, :last_name ]
       permitted << :access_level if policy(@user).edit_access_level?
-      params.expect(user: permitted)
+
+      params.expect(user: permitted).tap do |attributes|
+        next unless attributes.key?(:access_level)
+        next if policy(@user).assignable_access_levels.include?(attributes[:access_level])
+
+        raise Pundit::NotAuthorizedError, "cannot assign this access level"
+      end
     end
   end
 end

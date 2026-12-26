@@ -17,7 +17,7 @@
     <% end %>
     <% if policy(@user).edit_access_level? %>
       <%= render "admin/shared/form_field", form: form, attribute: :access_level do %>
-        <%= form.select :access_level, User.access_levels.keys.map { |k| [ k.titleize, k ] }, {}, class: "m3-select" %>
+        <%= form.select :access_level, policy(@user).assignable_access_levels.map { |k| [ k.titleize, k ] }, {}, class: "m3-select" %>
       <% end %>
     <% end %>
     <div class="flex flex-col-reverse sm:flex-row gap-2 pt-2">
