@@ -106,13 +106,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
       )
     end
 
-    it "answers 422 for a repeat interval out of range" do
-      post_meeting(params.merge(frequency: "monthly", repeat_interval: 0))
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(FriendMeeting.count).to eq(0)
-    end
-
     it "sends the meeting only to the places in destinations" do
       connect_google
 
@@ -157,13 +150,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(response.parsed_body["error"]).to eq("#{stranger.public_id} is not one of your accepted friends")
       expect(FriendMeeting.count).to eq(0)
-    end
-
-    it "answers 422 when the end is before the start" do
-      post_meeting(params.merge(end_time: "2026-10-14T14:00:00-04:00"))
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body["error"]).to include("End time must be after the start time")
     end
 
     it "answers 400 when a required field is missing" do

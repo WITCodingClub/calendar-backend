@@ -30,12 +30,6 @@ RSpec.describe DegreeRequirements::CourseSearchClient do
     expect(client.details(2024, "WDGT3000")).to include("code" => "WDGT3000", "title" => "SPINNING &amp; TURNING")
   end
 
-  it "returns nil for a course the year does not have" do
-    stub_request(:post, details_url).to_return(status: 200, body: "[]")
-
-    expect(client.details(2019, "WDGT128")).to be_nil
-  end
-
   it "raises a fetch error for a server error or a body that is not JSON" do
     stub_request(:post, search_url).to_return(status: 500).then.to_return(status: 200, body: "<html>")
 

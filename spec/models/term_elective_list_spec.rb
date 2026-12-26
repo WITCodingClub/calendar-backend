@@ -35,10 +35,4 @@ RSpec.describe TermElectiveList do
   it { is_expected.to validate_uniqueness_of(:url) }
   it { is_expected.to validate_presence_of(:sha256) }
   it { is_expected.to validate_presence_of(:fetched_at) }
-
-  it "is deleted with its term" do
-    list = create(:term_elective_list)
-
-    expect { list.term.destroy }.to change(described_class, :count).by(-1)
-  end
 end

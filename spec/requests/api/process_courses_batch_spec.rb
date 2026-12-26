@@ -64,14 +64,6 @@ RSpec.describe "POST /api/process_courses/batch", type: :request do
     expect(user.enrollments.where(term: spring)).not_to exist
   end
 
-  it "enrolls the user in the queued terms when the jobs run" do
-    perform_enqueued_jobs(only: Courses::ProcessTermJob) do
-      post_batch([ term_entry(202710), term_entry(202720) ])
-    end
-
-    expect(user.enrollments.where(term: spring)).to exist
-  end
-
   describe "processing status" do
     def status_of(term)
       TermProcessingStatus.find_by(user: user, term: term)

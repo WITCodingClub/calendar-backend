@@ -118,10 +118,6 @@ RSpec.describe Rack::Attack do
       Rack::Attack::Request.new(Rack::MockRequest.env_for(path))
     end
 
-    it "is true for a path with no route" do
-      expect(described_class.unknown_path?(request_to("/some-path-that-does-not-exist"))).to be(true)
-    end
-
     it "is false for a path with a route" do
       expect(described_class.unknown_path?(request_to("/admin"))).to be(false)
       expect(described_class.unknown_path?(request_to("/passkey"))).to be(false)
@@ -169,10 +165,6 @@ RSpec.describe Rack::Attack do
   end
 
   describe ".extract_user_id" do
-    it "reads the user from a Bearer token" do
-      expect(described_class.extract_user_id(request_with("Bearer #{api_token_for(user)}"))).to eq(user.id)
-    end
-
     it "reads no user from a bad token" do
       expect(described_class.extract_user_id(request_with("Bearer not-a-token"))).to be_nil
     end

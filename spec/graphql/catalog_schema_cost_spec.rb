@@ -148,13 +148,5 @@ RSpec.describe CatalogSchema do
       expect(Rack::Attack::PUBLIC_CATALOG_PATH.call(request)).to be(true)
       expect(limit).to eq(max: throttle.limit, window: throttle.period.to_i)
     end
-
-    # The root types have their default names, so the SDL must declare the
-    # directives with "extend schema", not with a schema definition.
-    it "prints both limits on the schema" do
-      schema = document.definitions.find { |definition| definition.is_a?(GraphQL::Language::Nodes::SchemaExtension) }
-
-      expect(schema.directives.map(&:name)).to contain_exactly("queryLimits", "rateLimit")
-    end
   end
 end

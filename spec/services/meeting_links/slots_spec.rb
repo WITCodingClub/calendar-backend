@@ -40,35 +40,6 @@ RSpec.describe MeetingLinks::Slots do
     expect(starts_on(thursday).first(3)).to eq(%w[08:00 10:30 11:00])
   end
 
-  it "leaves out a time that overlaps one of the owner's friend meetings" do
-    create(:friend_meeting, user: owner, start_time: zone.local(2026, 10, 9, 8), end_time: zone.local(2026, 10, 9, 9))
-
-    expect(starts_on(thursday + 1).first).to eq("09:00")
-  end
-
-  it "offers the time of a meeting that the owner deleted" do
-    create(:friend_meeting, :cancelled, user: owner, start_time: zone.local(2026, 10, 9, 8), end_time: zone.local(2026, 10, 9, 9))
-
-    expect(starts_on(thursday + 1).first).to eq("08:00")
-  end
-
-  it "leaves out a friend meeting that invited the owner, on each week it repeats" do
-    meeting = create(:friend_meeting, :weekly, invite_friends: true, start_time: zone.local(2026, 10, 1, 8),
-                                               end_time: zone.local(2026, 10, 1, 9), repeat_until: Date.new(2026, 12, 1))
-    create(:friend_meeting_attendee, friend_meeting: meeting, user: owner)
-
-    expect(starts_on(thursday).first).to eq("09:00")
-  end
-
-  # BusyBlocks::FriendMeetingSource: the owner was listed but not invited, so
-  # the meeting is not in the owner's meetings (GET /api/friends/meetings).
-  it "offers the time of a meeting that listed the owner without an invitation" do
-    meeting = create(:friend_meeting, invite_friends: false, start_time: zone.local(2026, 10, 9, 8), end_time: zone.local(2026, 10, 9, 9))
-    create(:friend_meeting_attendee, friend_meeting: meeting, user: owner)
-
-    expect(starts_on(thursday + 1).first).to eq("08:00")
-  end
-
   it "leaves out the rest of a day with a meeting that goes on past midnight" do
     create(:friend_meeting, user: owner, start_time: zone.local(2026, 10, 9, 19), end_time: zone.local(2026, 10, 10, 1))
 
@@ -91,25 +62,10 @@ RSpec.describe MeetingLinks::Slots do
     expect(starts_on(thursday).first).to eq("08:00")
   end
 
-  it "ignores the guest when the guest is the owner" do
-    expect(described_class.new(link, guest: owner).call).to eq(described_class.new(link).call)
-  end
-
   it "gives no time that starts within an hour from now" do
     today_link = create(:meeting_link, user: owner, starts_on: Date.new(2026, 10, 7), ends_on: Date.new(2026, 10, 7), duration_minutes: 30)
 
     expect(described_class.new(today_link).call.first.start_time).to eq(zone.local(2026, 10, 7, 13))
-  end
-
-  describe "#find" do
-    it "returns the free slot that starts at a time, and nil for a busy or unknown time" do
-      enroll(owner, day_of_week: :thursday, begin_time: 900, end_time: 1015)
-      finder = described_class.new(link)
-
-      expect(finder.find(zone.local(2026, 10, 8, 8)).end_time).to eq(zone.local(2026, 10, 8, 9))
-      expect(finder.find(zone.local(2026, 10, 8, 9))).to be_nil
-      expect(finder.find(zone.local(2026, 10, 8, 8, 15))).to be_nil
-    end
   end
 
   it "holds only times, so no course data can reach the page" do

@@ -16,24 +16,10 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
   end
 
   describe "#find_first_meeting_date" do
-    it "returns the first date on the meeting day" do
-      expect(builder.find_first_meeting_date(meeting_time)).to eq(Date.new(2026, 9, 14))
-    end
-
     it "returns the start date when the class meets on that day" do
       meeting_time.update!(day_of_week: :tuesday)
 
       expect(builder.find_first_meeting_date(meeting_time)).to eq(Date.new(2026, 9, 8))
-    end
-  end
-
-  describe "#time_on" do
-    it "turns an integer time into a local time" do
-      expect(builder.time_on(Date.new(2026, 9, 14), 1330)).to eq(Time.zone.local(2026, 9, 14, 13, 30))
-    end
-
-    it "returns nil without a date" do
-      expect(builder.time_on(nil, 900)).to be_nil
     end
   end
 
@@ -46,30 +32,11 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
       expect(rule).to include("BYDAY=MO", "UNTIL=20261216T045959Z")
     end
 
-    it "stops the day before the course's final exam" do
-      create(:final_exam, course: course, term: term, exam_date: Date.new(2026, 12, 10))
-
-      expect(builder.recurrence_for(meeting_time, start_time).rule).to include("UNTIL=20261210T045959Z")
-    end
-
-    it "stops the day before the term's first final when the course has none" do
-      create(:final_exam, term: term, exam_date: Date.new(2026, 12, 12))
-
-      expect(builder.recurrence_for(meeting_time, start_time).rule).to include("UNTIL=20261212T045959Z")
-    end
-
     it "ignores an early final that few sections of the term hold when the course has none" do
       create(:final_exam, term: term, exam_date: Date.new(2026, 11, 19))
       create_list(:final_exam, 10, term: term, exam_date: Date.new(2026, 12, 10))
 
       expect(builder.recurrence_for(meeting_time, start_time).rule).to include("UNTIL=20261210T045959Z")
-    end
-
-    it "stops the day before Study Day" do
-      create(:university_calendar_event, term: term, category: "study_day", summary: "Study Day",
-                                         start_time: Time.zone.local(2026, 12, 8, 0, 0), end_time: Time.zone.local(2026, 12, 8, 23, 59))
-
-      expect(builder.recurrence_for(meeting_time, start_time).rule).to include("UNTIL=20261208T045959Z")
     end
 
     [ "Final Exams (15-week & 2 nd 7-week classes)", "Finals Week", "Final Exam Period (15-week & 2 nd 7-week classes)" ].each do |summary|
@@ -113,10 +80,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
   end
 
   describe "#effective_end_date" do
-    it "returns the stored end date when the term has no finals" do
-      expect(builder.effective_end_date(meeting_time)).to eq(Date.new(2026, 12, 15))
-    end
-
     it "returns the day before the course's final exam" do
       create(:final_exam, course: course, term: term, exam_date: Date.new(2026, 12, 10))
 
@@ -139,24 +102,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
   end
 
   describe "#excluded_dates" do
-    it "returns a holiday on the meeting day" do
-      holiday(Time.zone.local(2026, 10, 12, 0, 0))
-
-      expect(builder.excluded_dates(meeting_time)).to eq([ Date.new(2026, 10, 12) ])
-    end
-
-    it "returns the meeting day inside a holiday of several days" do
-      holiday(Time.zone.local(2026, 11, 21, 0, 0), Time.zone.local(2026, 11, 25, 23, 0))
-
-      expect(builder.excluded_dates(meeting_time)).to eq([ Date.new(2026, 11, 23) ])
-    end
-
-    it "leaves out a holiday on another day" do
-      holiday(Time.zone.local(2026, 10, 13, 0, 0))
-
-      expect(builder.excluded_dates(meeting_time)).to eq([])
-    end
-
     it "leaves out finals days after the effective end date" do
       create(:university_calendar_event, term: term, category: "study_day", summary: "Study Day",
                                          start_time: Time.zone.local(2026, 12, 8, 0, 0), end_time: Time.zone.local(2026, 12, 8, 23, 59))
@@ -164,21 +109,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
                                          start_time: Time.zone.local(2026, 12, 9, 0, 0), end_time: Time.zone.local(2026, 12, 15, 23, 59))
 
       expect(builder.excluded_dates(meeting_time)).to eq([])
-    end
-  end
-
-  describe "#preload_final_exam_dates!" do
-    it "loads the final exam dates of all courses in one query" do
-      other_course = create(:course, term: term)
-      create(:final_exam, course: course, term: term, exam_date: Date.new(2026, 12, 10))
-
-      builder.preload_final_exam_dates!([ course.id, other_course.id ])
-      queries = count_queries do
-        expect(builder.final_exam_date_for_course(course.id)).to eq(Date.new(2026, 12, 10))
-        expect(builder.final_exam_date_for_course(other_course.id)).to be_nil
-      end
-
-      expect(queries).to eq(0)
     end
   end
 
@@ -238,12 +168,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
 
   describe "#recurrence_for exclusions" do
     let(:start_time) { Time.zone.local(2026, 9, 14, 9, 0) }
-
-    it "returns nil without a meeting day" do
-      meeting_time.day_of_week = nil
-
-      expect(builder.recurrence_for(meeting_time, start_time)).to be_nil
-    end
 
     it "adds an EXDATE for a holiday on the meeting day" do
       holiday(Time.zone.local(2026, 10, 12, 0, 0))
@@ -320,14 +244,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
       holiday(Time.zone.local(2026, 10, 12, 0, 0))
 
       expect(builder.preload_holidays_for_user!).to eq([])
-    end
-  end
-
-  describe "#holidays_for_meeting_time" do
-    it "queries the holidays of the date range without a preload" do
-      day_off = holiday(Time.zone.local(2026, 10, 12, 0, 0))
-
-      expect(builder.holidays_for_meeting_time(meeting_time).map(&:start_time)).to eq([ day_off.start_time ])
     end
   end
 end

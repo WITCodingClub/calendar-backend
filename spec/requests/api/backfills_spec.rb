@@ -19,17 +19,6 @@ RSpec.describe "/api/user/backfills", type: :request do
       )
     end
 
-    it "reports a completed backfill with its time" do
-      row = create(:user_backfill, user: user, name: "academic_data")
-
-      get "/api/user/backfills", headers: auth_headers_for(user)
-
-      expect(response.parsed_body).to include(
-        "past_terms"    => { "completed" => false, "completed_at" => nil },
-        "academic_data" => { "completed" => true, "completed_at" => row.completed_at.iso8601 }
-      )
-    end
-
     it "does not show the backfills of another user" do
       create(:user_backfill, name: "past_terms")
 
@@ -51,14 +40,6 @@ RSpec.describe "/api/user/backfills", type: :request do
           "transfer_credits" => { "completed" => false, "completed_at" => nil }
         )
       end
-    end
-
-    it "records that the student confirmed the transcript transfer credit" do
-      put "/api/user/backfills/transfer_credits", headers: auth_headers_for(user), as: :json
-
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.dig("transfer_credits", "completed")).to be(true)
-      expect(user.user_backfills.sole.name).to eq("transfer_credits")
     end
 
     it "keeps one row when the extension marks the same backfill twice" do

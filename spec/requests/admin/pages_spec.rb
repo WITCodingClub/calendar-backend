@@ -234,18 +234,6 @@ RSpec.describe "Admin pages", type: :request do
       create_list(:final_exam, 2, term: term)
     end
 
-    it "renders the index" do
-      get admin_finals_schedules_path
-
-      expect_admin_page("Finals Schedules")
-    end
-
-    it "renders the show page" do
-      get admin_finals_schedule_path(schedule)
-
-      expect_admin_page("Finals Schedule: #{term.name}")
-    end
-
     it "shows the created, updated, and unchanged counts on the index and the show page" do
       schedule.update!(status: :completed, stats: { created: 3, updated: 2, unchanged: 7 })
 

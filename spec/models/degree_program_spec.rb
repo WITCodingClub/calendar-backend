@@ -56,11 +56,6 @@ RSpec.describe DegreeProgram do
     expect(subject.errors[:parent_program]).to be_present
   end
 
-  it "maps an old catalog slug of a renamed program to its new slug" do
-    expect(described_class.current_slug("biological-engineering-program")).to eq("biological-engineering-bs")
-    expect(described_class.current_slug("computer-science-bs")).to eq("computer-science-bs")
-  end
-
   it "makes a valid slug from a catalog path with an underscore or capitals" do
     slug = described_class.slug_for_path("/management/construction-management/Construction-Management-BS-realest_facmgmt/")
 

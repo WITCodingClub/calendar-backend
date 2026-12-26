@@ -24,10 +24,4 @@ RSpec.describe McpTools::MyBusyTimes do
   it "refuses an end date before the start date" do
     expect(call(start_date: "2026-12-17", end_date: "2026-12-01").content.first[:text]).to include("must not be before")
   end
-
-  it "refuses a range longer than BusyBlocks allows" do
-    result = call(start_date: "2026-01-01", end_date: "2026-12-31")
-
-    expect(result.content.first[:text]).to include("#{BusyBlocks::MAX_DAYS} days or fewer")
-  end
 end

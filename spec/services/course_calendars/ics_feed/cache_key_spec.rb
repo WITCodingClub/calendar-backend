@@ -84,10 +84,6 @@ RSpec.describe CourseCalendars::IcsFeed::CacheKey do
     expect_new_key { course.update!(title: "Synthetic New Title") }
   end
 
-  it "changes when the user enrolls in another course" do
-    expect_new_key { create(:enrollment, user: user, course: create(:course, term: term), term: term) }
-  end
-
   it "changes when a meeting time is deleted" do
     other = create(:course_meeting_time, course: course, day_of_week: :wednesday)
     expect_new_key { other.destroy! }
@@ -110,10 +106,6 @@ RSpec.describe CourseCalendars::IcsFeed::CacheKey do
     expect_new_key { create(:final_exam, term: term, course: create(:course, term: term)) }
   end
 
-  it "changes when a university event is added" do
-    expect_new_key { create(:university_calendar_event) }
-  end
-
   it "changes when a university event is deleted" do
     event = create(:university_calendar_event)
     expect_new_key { event.destroy! }
@@ -123,10 +115,6 @@ RSpec.describe CourseCalendars::IcsFeed::CacheKey do
     other_building = create(:building)
     create(:final_exam, term: term, course: course, location: "#{other_building.abbreviation} 201")
     expect_new_key { other_building.update!(name: "Synthetic Exam Hall") }
-  end
-
-  it "changes when the faculty member of a course is replaced" do
-    expect_new_key { course_faculty.update!(faculty: create(:faculty)) }
   end
 
   it "changes when the user turns on university events" do

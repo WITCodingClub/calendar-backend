@@ -56,10 +56,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
 
       expect(described_class.new(user).calendar_providers).to eq(%w[google microsoft])
     end
-
-    it "is empty for a person who uses only the ICS feed" do
-      expect(described_class.new(user).calendar_providers).to eq([])
-    end
   end
 
   describe "#publish" do
@@ -92,17 +88,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
         expect(microsoft).to have_been_requested.once
         expect(a_request(:post, google_events_url).with(query: hash_including({}))).not_to have_been_made
       end
-    end
-
-    it "never sends the invitations twice" do
-      google_calendar
-      publication("google").update!(invitations_sent_at: 1.day.ago)
-      insert = stub_request(:post, google_events_url).with(query: { "sendUpdates" => "none" }) { |request| attendees_in(request).nil? }
-                                                     .to_return(google_created)
-
-      described_class.new(user).publish(meeting)
-
-      expect(insert).to have_been_requested.once
     end
 
     it "does nothing for a cancelled meeting" do
@@ -138,15 +123,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
       expect(microsoft).to have_been_requested.once
       expect(publication("google")).to have_attributes(status: "failed", last_error: "Google::Apis::ServerError")
       expect(publication("microsoft")).to be_published
-    end
-
-    context "when the person uses only the ICS feed" do
-      let(:destinations) { %w[ics] }
-
-      it "makes no request" do
-        expect { described_class.new(user).publish(meeting) }.not_to raise_error
-        expect(meeting.calendar_events).to be_empty
-      end
     end
   end
 

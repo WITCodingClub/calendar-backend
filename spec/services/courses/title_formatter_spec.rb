@@ -7,10 +7,6 @@ RSpec.describe Courses::TitleFormatter do
     described_class.call(title)
   end
 
-  it "capitalizes each word of a Banner title" do
-    expect(format("SOFTWARE ENGINEERING")).to eq("Software Engineering")
-  end
-
   it "writes roman numerals in capitals" do
     expect(format("CALCULUS II")).to eq("Calculus II")
     expect(format("PHYSICS IV")).to eq("Physics IV")

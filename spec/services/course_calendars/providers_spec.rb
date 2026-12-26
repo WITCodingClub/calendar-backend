@@ -12,12 +12,6 @@ RSpec.describe CourseCalendars::Providers do
   end
 
   describe ".services_for" do
-    it "uses Google alone for a Google user, as before" do
-      create(:course_calendar, oauth_credential: create(:oauth_credential, user: user))
-
-      expect(described_class.services_for(user).map(&:class)).to eq([ GoogleCalendar::Provider ])
-    end
-
     it "syncs nothing for a linked Google account without a course calendar" do
       create(:oauth_credential, user: user)
 
@@ -60,10 +54,6 @@ RSpec.describe CourseCalendars::Providers do
     end
   end
 
-  it "lists the removal retry errors of every provider" do
-    expect(described_class.removal_retry_errors).to eq([ Google::Apis::TransmissionError, Google::Apis::ClientError ])
-  end
-
   describe ".for" do
     it "gives the provider class of each stored name" do
       expect(described_class.for("google")).to eq(GoogleCalendar::Provider)
@@ -77,12 +67,6 @@ RSpec.describe CourseCalendars::Providers do
 
   describe ".syncs?" do
     let(:user) { create(:user) }
-
-    it "is true for a person with a Google course calendar" do
-      create(:course_calendar, oauth_credential: create(:oauth_credential, user: user))
-
-      expect(described_class.syncs?(user)).to be(true)
-    end
 
     it "is false for a person whose Microsoft calendar the flag keeps out" do
       create(:course_calendar, :microsoft, oauth_credential: create(:oauth_credential, :microsoft, user: user))

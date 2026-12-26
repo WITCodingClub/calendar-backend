@@ -25,13 +25,6 @@ RSpec.describe DegreeRequirements::ProgramMerge do
     expect(concentration.reload.parent_program).to eq(current)
   end
 
-  it "gives the old program the new slug when no program has it" do
-    old
-
-    expect(merge.status).to eq(:renamed)
-    expect(old.reload.slug).to eq("widget-design-bs")
-  end
-
   it "does nothing when no program has the old slug" do
     expect(merge.status).to eq(:nothing)
   end

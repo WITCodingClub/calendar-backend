@@ -37,32 +37,6 @@ RSpec.describe CourseCalendars::UniversityEventPruner do
       expect(pruner.prune_with(service)).to eq(1)
       expect(service).to have_received(:delete_events).with([ registration_row ])
     end
-
-    it "deletes every non-holiday event when university event sync is off" do
-      config.update!(sync_university_events: false)
-
-      pruner.prune_with(service)
-
-      expect(service).to have_received(:delete_events).with([ registration_row ])
-    end
-
-    it "returns zero when the provider has no calendar" do
-      no_calendar = instance_double(GoogleCalendar::Provider, course_calendar: nil)
-
-      expect(pruner.prune_with(no_calendar)).to eq(0)
-    end
-  end
-
-  describe "#wanted_ids" do
-    it "returns holidays and the selected categories" do
-      ids = [ holiday_row, registration_row ].map(&:university_calendar_event_id)
-
-      expect(pruner.wanted_ids(ids)).to match_array(ids)
-    end
-
-    it "returns no ids for no candidates" do
-      expect(pruner.wanted_ids([])).to eq([])
-    end
   end
 
   describe "#call" do

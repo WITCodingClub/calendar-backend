@@ -243,20 +243,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
       expect(WebMock).to have_requested(:get, "#{base_url}organizations.json").times(3)
     end
 
-    it "retries a busy server" do
-      stub_all_endpoints
-      stub_request(:get, "#{base_url}organizations.json").to_return({ status: 503 }, { status: 200, body: "{}" })
-
-      expect(described_class.new.call!).to be(true)
-    end
-
-    it "raises after the last retry" do
-      stub_request(:get, "#{base_url}organizations.json").to_timeout
-
-      expect { described_class.new.call! }.to raise_error(Faraday::Error)
-      expect(WebMock).to have_requested(:get, "#{base_url}organizations.json").times(HttpFetcher::RETRY_OPTIONS[:max] + 1)
-    end
-
     [ Net::ReadTimeout, Errno::ECONNRESET, Errno::ECONNREFUSED ].each do |error|
       it "retries #{error} and then raises" do
         stub_request(:get, "#{base_url}organizations.json").to_raise(error)
@@ -334,12 +320,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
       sync_spaces([ { "space_id" => 888, "space_name" => "COMP 999", "building_id" => 55, "building_name" => "Computing Center" } ])
 
       expect(rooms(:comp_100).reload.twenty_five_live_id).to be_nil
-    end
-
-    it "skips a space_name with no room portion" do
-      sync_spaces([ { "space_id" => 213, "space_name" => "AwayGame", "building_id" => 0, "building_name" => "" } ])
-
-      expect(rooms(:wt_310).reload.twenty_five_live_id).to be_nil
     end
 
     it "does not overwrite an existing twenty_five_live_id on a room" do

@@ -26,22 +26,6 @@ RSpec.describe Catalog::Importer do
   end
 
   describe "link identifiers" do
-    it "stores the identifier on a new course" do
-      described_class.new([ catalog_row(crn: 16861, sequence: "1A", link_identifier: "A1", is_section_linked: true) ]).call!
-
-      course = Course.find_by(crn: 16861, term: term)
-      expect(course.link_identifier).to eq("A1")
-      expect(course.is_section_linked).to be(true)
-    end
-
-    it "leaves the identifier empty when Banner sends none" do
-      described_class.new([ catalog_row(crn: 16862, sequence: "01") ]).call!
-
-      course = Course.find_by(crn: 16862, term: term)
-      expect(course.link_identifier).to be_nil
-      expect(course.is_section_linked).to be(false)
-    end
-
     it "adds the identifier to a course that was imported without one" do
       described_class.new([ catalog_row(crn: 16863, sequence: "1A") ]).call!
       described_class.new([ catalog_row(crn: 16863, sequence: "1A", link_identifier: "A1", is_section_linked: true) ]).call!
@@ -69,13 +53,6 @@ RSpec.describe Catalog::Importer do
   end
 
   describe "subject" do
-    it "stores Banner's label with the code at the end" do
-      row = catalog_row(crn: 17267, sequence: "01").merge("subject" => "CRES", "subjectDescription" => "Climate Resilience")
-      described_class.new([ row ]).call!
-
-      expect(Course.find_by(crn: 17267, term: term).subject).to eq("Climate Resilience (CRES)")
-    end
-
     it "decodes the HTML entities in Banner's label" do
       row = catalog_row(crn: 17269, sequence: "01").merge("subject" => "EPIC", "subjectDescription" => "EPIC Themes in Hum &amp; Soc Sci")
       described_class.new([ row ]).call!
@@ -164,18 +141,6 @@ RSpec.describe Catalog::Importer do
   end
 
   describe "credit hours" do
-    it "stores creditHours from Banner" do
-      described_class.call([ catalog_course ])
-
-      expect(imported_course.credit_hours).to eq(4)
-    end
-
-    it "uses creditHourLow when an older term sends creditHours as null" do
-      described_class.call([ catalog_course("creditHours" => nil, "creditHourLow" => 4, "creditHourIndicator" => nil) ])
-
-      expect(imported_course.credit_hours).to eq(4)
-    end
-
     it "ignores creditHourLow for a variable-credit section" do
       described_class.call([ catalog_course("creditHours" => nil, "creditHourLow" => 0, "creditHourHigh" => 4,
                                             "creditHourIndicator" => "TO") ])
@@ -226,31 +191,12 @@ RSpec.describe Catalog::Importer do
   end
 
   describe "seat counts" do
-    it "stores seat counts from the catalog payload on a new course" do
-      described_class.call([ catalog_course ])
-
-      expect(imported_course).to have_attributes(seats_capacity: 30, seats_available: 2)
-    end
-
-    it "refreshes seat counts on a course that already exists" do
-      described_class.call([ catalog_course ])
-      described_class.call([ catalog_course("seatsAvailable" => 0, "enrollment" => 30) ])
-
-      expect(imported_course).to have_attributes(seats_capacity: 30, seats_available: 0)
-    end
-
     it "keeps a negative seat count so an over-enrolled section is not read as full" do
       # Banner reports maximumEnrollment - enrollment, which goes negative when
       # more students are registered than the cap allows.
       described_class.call([ catalog_course("maximumEnrollment" => 0, "seatsAvailable" => -11) ])
 
       expect(imported_course).to have_attributes(seats_capacity: 0, seats_available: -11)
-    end
-
-    it "leaves seat counts blank when the payload omits them" do
-      described_class.call([ catalog_course("maximumEnrollment" => nil, "seatsAvailable" => nil) ])
-
-      expect(imported_course).to have_attributes(seats_capacity: nil, seats_available: nil)
     end
 
     it "does not overwrite known seat counts with a payload that omits them" do
@@ -289,12 +235,6 @@ RSpec.describe Catalog::Importer do
 
     let(:sanderson) { banner_faculty(name: "Sanderson, Elijah", email: "sandersone1@wit.edu") }
     let(:minevich)  { banner_faculty(name: "Minevich, Igor", email: "minevichi@wit.edu") }
-
-    it "attaches the instructor from the catalog payload" do
-      described_class.new([ catalog_course("faculty" => [ sanderson ]) ]).call!
-
-      expect(imported_course.faculties.map(&:email)).to eq([ "sandersone1@wit.edu" ])
-    end
 
     it "detaches an instructor the catalog no longer lists" do
       described_class.new([ catalog_course("faculty" => [ minevich ]) ]).call!

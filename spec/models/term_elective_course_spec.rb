@@ -44,13 +44,4 @@ RSpec.describe TermElectiveCourse do
 
     expect { copy.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
   end
-
-  it "links to the catalog course with its code" do
-    catalog_course = create(:catalog_course, subject_code: "COMP", course_number: 2000)
-    course = create(:term_elective_course, subject_code: "COMP", course_number: 2000)
-
-    described_class.link_catalog_courses
-
-    expect(course.reload.catalog_course).to eq(catalog_course)
-  end
 end

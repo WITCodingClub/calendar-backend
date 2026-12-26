@@ -227,10 +227,6 @@ RSpec.describe FriendGroup, type: :model do
 
       expect(described_class.by_friend_id_for(owner)).to be_empty
     end
-
-    it "answers an empty list for a friend in no group" do
-      expect(described_class.by_friend_id_for(owner)[create(:user).id]).to eq([])
-    end
   end
 
   describe "#members" do

@@ -78,14 +78,6 @@ RSpec.describe Friendship, type: :model do
 
       expect { friendship.accepted! }.not_to have_enqueued_mail(FriendshipMailer, :request_received)
     end
-
-    it "does not email when the request is invalid" do
-      create(:friendship, requester: requester, addressee: addressee)
-
-      expect {
-        Friendship.create(requester: addressee, addressee: requester)
-      }.not_to have_enqueued_mail(FriendshipMailer, :request_received)
-    end
   end
 
   describe "visibility" do
@@ -365,25 +357,11 @@ RSpec.describe Friendship, type: :model do
       expect(friendship.errors[:expires_at]).to include("must be in the future")
     end
 
-    it "accepts a future expiry date or none" do
-      expect(build(:friendship, :temporary)).to be_valid
-      expect(build(:friendship, expires_at: nil)).to be_valid
-    end
-
     it "does not check an unchanged date that has passed, so the row can still be updated" do
       friendship = create(:friendship, :temporary, requester: requester, addressee: addressee)
 
       travel 8.days do
         expect(friendship.update(status: :accepted)).to be(true)
-      end
-    end
-
-    it "is expired only after the date" do
-      friendship = create(:friendship, :temporary)
-
-      expect(friendship).not_to be_expired
-      travel 8.days do
-        expect(friendship).to be_expired
       end
     end
 

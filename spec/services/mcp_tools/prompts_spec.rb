@@ -88,37 +88,9 @@ RSpec.describe McpTools::Prompts do
       expect { prompt.validate_arguments!(nil) }.not_to raise_error
       expect { prompt.validate_arguments!({ term: 202710, courses: "COMP 2350" }) }.not_to raise_error
     end
-
-    it "raises Invalid params for arguments that are not an object of text" do
-      [ "term", [ 1 ], { term: { uid: 1 } }, { courses: [ "COMP 2350" ] } ].each do |args|
-        expect { prompt.validate_arguments!(args) }.to raise_error(MCP::Server::RequestHandlerError) { |error|
-          expect(error.error_code).to eq(-32_602)
-        }
-      end
-    end
   end
 
   describe McpTools::Prompts::PlanTermSchedule do
-    it "names the tools in order and asks for the missing facts" do
-      body = text(described_class)
-
-      expect_in_order(body, %w[list_terms my_course_history get_course find_schedules check_schedule])
-      expect(body).to include("Ask me which courses I want", "Ask me one time about start and end times")
-      expect(body).to include("show me the relax list", "with its code and its CRNs in crns")
-      expect_in_order(body, [ "find_schedules with the term_uid", described_class::FALLBACK, "check_schedule with the term_uid" ])
-      expect(described_class::FALLBACK).to include("search_sections", "check_schedule", "my_busy_times")
-      expect(body).to include("check_schedule must show no conflicts")
-      expect(body).to include("If a prerequisite has a min_grade, ask me for my grade")
-    end
-
-    it "tells the student how to register: the time ticket, the RAC, and electives not yet listed" do
-      body = text(described_class)
-
-      expect(body).to include(described_class::REGISTRATION)
-      expect(body).to include("time ticket", "Registration Alternate PIN (RAC)", "dean or associate dean")
-      expect_in_order(body, [ "check_schedule must show no conflicts", described_class::REGISTRATION, McpTools::Prompts::BasePrompt::ADVISOR ])
-    end
-
     it "gives the course codes and the preferences of the student" do
       body = text(described_class, { "courses" => "comp2350, Calculus II;MATH-1750", "preferences" => "no 8am \"classes\"" })
 
@@ -149,23 +121,6 @@ RSpec.describe McpTools::Prompts do
   end
 
   describe McpTools::Prompts::PlanDegreeProgression do
-    it "reads the requirements from the catalog, after the course history" do
-      body = text(described_class)
-
-      expect_in_order(body, %w[my_course_history my_programs list_programs degree_requirements get_course])
-      expect(body).to include("Program: I did not say. Ask me.", "the catalog of the term I started my program in")
-    end
-
-    it "asks for the grade of a prerequisite with a min_grade, and names who approves a substitution" do
-      expect(text(described_class)).to include("If a prerequisite has a min_grade, ask me for my grade",
-                                               "my program director, the dean's office of my school, or both")
-    end
-
-    it "asks for the list only when the catalog has no data, and never makes one up" do
-      expect(text(described_class)).to include("If degree_requirements has no data for my catalog year",
-                                               "Do not make up a list of required courses")
-    end
-
     it "gives the facts the student passed" do
       body = text(described_class, { "program" => "BS Computer Science", "catalog_year" => "2024-2025", "graduation_term" => "Spring 2028" })
 

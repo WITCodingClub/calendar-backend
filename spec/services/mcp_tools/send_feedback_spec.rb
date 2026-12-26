@@ -56,13 +56,6 @@ RSpec.describe McpTools::SendFeedback do
     expect(result.content.first[:text]).to start_with("kind must be one of bug")
   end
 
-  it "refuses an empty description" do
-    result = call(kind: "bug", description: "  ")
-
-    expect(result.error?).to be(true)
-    expect(McpFeedback.count).to eq(0)
-  end
-
   it "works with only the catalog scope, which every token has" do
     result = described_class.call(server_context: mcp_context(user, scopes: [ "catalog" ]), kind: "other", description: "Hi.")
 

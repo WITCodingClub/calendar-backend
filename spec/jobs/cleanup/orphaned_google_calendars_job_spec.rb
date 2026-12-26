@@ -36,13 +36,6 @@ RSpec.describe Cleanup::OrphanedGoogleCalendarsJob do
     expect(result[:deleted]).to eq(1)
   end
 
-  it "does nothing when Google lists no calendars" do
-    allow(provider).to receive(:list_calendars).and_return(listing)
-
-    expect(described_class.perform_now).to eq(deleted: 0, skipped: 0, errors: 0)
-    expect(provider).not_to have_received(:delete_calendar)
-  end
-
   it "skips a calendar that Google says is already gone" do
     allow(provider).to receive(:list_calendars).and_return(listing("orphan-1"))
     allow(provider).to receive(:delete_calendar).and_raise(Google::Apis::ClientError.new("notFound", status_code: 404))

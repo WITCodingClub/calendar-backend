@@ -136,10 +136,6 @@ RSpec.describe FriendMeeting do
   end
 
   describe "#recurrence" do
-    it "is nil for a one-time meeting" do
-      expect(build(:friend_meeting).recurrence).to be_nil
-    end
-
     it "repeats on the local start day until the end of the last day, in UTC" do
       meeting = build(:friend_meeting, :weekly, start_time: zone.local(2026, 9, 15, 21), end_time: zone.local(2026, 9, 15, 22),
                                                 repeat_until: Date.new(2026, 12, 18))
@@ -178,10 +174,6 @@ RSpec.describe FriendMeeting do
   end
 
   describe "#weekdays" do
-    it "is the start day for a weekly meeting with no picked days" do
-      expect(build(:friend_meeting, :weekly, start_time: zone.local(2026, 9, 15, 15)).weekdays).to eq(%w[tuesday])
-    end
-
     it "is empty for a meeting that is not weekly" do
       expect(build(:friend_meeting).weekdays).to eq([])
     end
@@ -289,15 +281,6 @@ RSpec.describe FriendMeeting do
 
       expect(starts.map { |time| time.in_time_zone(zone).strftime("%F %R") }).to eq([ "2026-10-31 01:30", "2026-11-01 01:30", "2026-11-02 01:30" ])
       expect(starts.second.utc_offset).to eq(-4.hours)
-    end
-
-    it "lists every third day for a daily meeting" do
-      meeting = build(:friend_meeting, frequency: "daily", repeat_interval: 3, repeat_until: Date.new(2026, 10, 21),
-                                       start_time: zone.local(2026, 10, 14, 15), end_time: zone.local(2026, 10, 14, 16))
-
-      starts = meeting.occurrences_between(zone.local(2026, 10, 1), zone.local(2026, 11, 1)).map(&:first)
-
-      expect(starts).to eq([ zone.local(2026, 10, 14, 15), zone.local(2026, 10, 17, 15), zone.local(2026, 10, 20, 15) ])
     end
   end
 

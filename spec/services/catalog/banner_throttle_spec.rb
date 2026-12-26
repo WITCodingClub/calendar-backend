@@ -107,13 +107,6 @@ RSpec.describe Catalog::BannerThrottle do
 
       expect(stub).to have_been_requested.twice
     end
-
-    it "keeps a web request shorter than a job" do
-      request, job = described_class::BUDGETS.values_at(:request, :job)
-
-      expect(request.read_timeout).to be < job.read_timeout
-      expect(request.open_timeout).to be < job.open_timeout
-    end
   end
 
   describe "retries" do

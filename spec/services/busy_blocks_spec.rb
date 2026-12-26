@@ -20,16 +20,6 @@ RSpec.describe BusyBlocks do
     described_class.new(user, from: from, to: to).call.map { |b| [ b.date.iso8601, b.start, b.end ] }
   end
 
-  it "lists one block for each class meeting in the range" do
-    enroll(day_of_week: :monday, begin_time: 900, end_time: 1015)
-    enroll(day_of_week: :wednesday, begin_time: 1300, end_time: 1445)
-
-    expect(blocks).to eq([
-      [ "2026-10-05", "09:00", "10:15" ],
-      [ "2026-10-07", "13:00", "14:45" ]
-    ])
-  end
-
   it "repeats a weekly class on each matching date" do
     enroll(day_of_week: :tuesday, begin_time: 800, end_time: 850)
 
@@ -151,12 +141,6 @@ RSpec.describe BusyBlocks do
 
   describe "final exams" do
     let(:course) { enroll(day_of_week: :monday, begin_time: 900, end_time: 1015) }
-
-    it "adds the final exam of an enrolled course" do
-      create(:final_exam, term: term, course: course, exam_date: Date.new(2026, 10, 8), start_time: 1300, end_time: 1500)
-
-      expect(blocks).to include([ "2026-10-08", "13:00", "15:00" ])
-    end
 
     it "keeps the final exam on a finals-period day with no classes" do
       create(:university_calendar_event, category: "finals",

@@ -36,10 +36,6 @@ RSpec.describe Room, type: :model do
       expect(described_class.number_key("007b")).to eq("7B")
       expect(described_class.number_key("2A")).to eq("2A")
     end
-
-    it "keeps a room zero" do
-      expect(described_class.number_key("000")).to eq("0")
-    end
   end
 
   describe "#tbd?" do

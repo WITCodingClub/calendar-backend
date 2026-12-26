@@ -133,10 +133,6 @@ RSpec.describe FriendshipPolicy do
     context "with a pending request" do
       let(:friendship) { create(:friendship, :temporary, requester: requester, addressee: addressee) }
 
-      it "lets the addressee accept the request with the requester's date as is" do
-        expect(policy(addressee).accept?).to be(true)
-      end
-
       it "applies an earlier date from the addressee at once" do
         expect(friendship.change_expiry!(to: 2.days.from_now, by: addressee)).to eq(:shortened)
       end

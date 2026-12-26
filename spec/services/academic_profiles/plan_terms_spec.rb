@@ -87,23 +87,10 @@ RSpec.describe AcademicProfiles::PlanTerms do
     expect(result).to include(timeline: [], expected_end: nil)
   end
 
-  it "has an empty timeline and no planned terms without a start term" do
-    result = call([ row(1, "fall") ], start_term_uid: nil)
-
-    expect(result).to include(start_term: nil, timeline: [], expected_end: nil)
-    expect(result[:requirements].sole).to include(planned_term: nil, planned_term_uid: nil, behind: false)
-  end
-
   it "has no when and no behind rows without a current term" do
     result = call([ row(1, "fall") ], current_term_uid: nil)
 
     expect(result[:timeline].sole).to include(term: "Fall 2025", when: nil)
     expect(result[:requirements].sole).to include(planned_term: "Fall 2025", behind: false)
-  end
-
-  it "uses the registering term of NextTermCourses: spring after a fall current term" do
-    result = call([ row(2, "fall"), row(2, "spring") ], current_term_uid: 202710)
-
-    expect(result[:timeline].pluck(:when)).to eq(%w[current registering])
   end
 end

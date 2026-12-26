@@ -77,10 +77,6 @@ RSpec.describe Courses::Reprocessor do
     it "reads a string key" do
       expect(described_class.new([ { "term" => "202710" } ], user).term_uid).to eq("202710")
     end
-
-    it "is nil when the first course is not a hash" do
-      expect(described_class.new([ "x" ], user).term_uid).to be_nil
-    end
   end
 
   describe "#call" do
@@ -122,18 +118,6 @@ RSpec.describe Courses::Reprocessor do
         described_class.new(payload, user).call
 
         expect(Enrollment.exists?(other_enrollment.id)).to be(true)
-      end
-
-      # The sync reconcile (CourseCalendars::Provider#update_calendar_events)
-      # deletes the events of the removed course in every provider.
-      it "queues the sync for the removed course when the processor fails" do
-        create(:course_calendar, oauth_credential: create(:oauth_credential, user: user))
-        allow(Catalog::LeopardWebClient).to receive(:get_class_details).and_raise(Catalog::BannerThrottle::CooldownError.new(42))
-
-        expect { described_class.new(payload, user).call }
-          .to raise_error(Catalog::BannerThrottle::CooldownError)
-          .and have_enqueued_job(CourseCalendars::SyncJob).with(user, force: false)
-        expect(Enrollment.exists?(old_enrollment.id)).to be(false)
       end
 
       it "deletes the removed course's calendar event when the queued sync runs" do

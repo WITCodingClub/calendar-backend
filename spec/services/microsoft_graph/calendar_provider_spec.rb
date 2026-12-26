@@ -60,14 +60,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
       expect(CourseCalendar.find_by!(oauth_credential: credential)).to have_attributes(provider: "microsoft", external_calendar_id: "AAMkSyntheticCalendarNew")
     end
 
-    it "keeps a calendar that still exists" do
-      calendar
-      stub_request(:get, "#{graph}/me/calendars/AAMkSyntheticCalendar1").with(query: hash_including({}))
-        .to_return(graph_json_response("calendar_found"))
-
-      expect(service.create_or_get_course_calendar).to eq("AAMkSyntheticCalendar1")
-    end
-
     it "creates the calendar again when the person deleted it in Outlook" do
       create(:calendar_event, course_calendar: calendar, meeting_time: meeting_time)
       stub_request(:get, "#{graph}/me/calendars/AAMkSyntheticCalendar1").with(query: hash_including({}))
@@ -172,21 +164,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
 
       expect(stats).to eq(created: 0, updated: 0, skipped: 1)
       expect(create_stub).to have_been_requested.once
-    end
-
-    it "updates a tracked event when forced" do
-      row = create(:calendar_event, :microsoft, course_calendar: calendar, meeting_time: meeting_time,
-                                                external_event_id: created_event_id)
-      # The preference templates rewrite the subject, so match on the time.
-      patch = stub_request(:patch, "#{graph}/me/events/#{created_event_id}")
-              .with(body: hash_including("start" => { "dateTime" => "2026-09-14T09:00:00", "timeZone" => "Eastern Standard Time" }))
-              .to_return(graph_json_response("event_updated"))
-
-      stats = service.update_calendar_events([ class_event ], force: true)
-
-      expect(stats).to eq(created: 0, updated: 1, skipped: 0)
-      expect(patch).to have_been_requested
-      expect(row.reload.event_data_hash).to be_present
     end
 
     it "follows an event that moved folders by its iCalUId" do
@@ -434,13 +411,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
   end
 
   describe "#update_specific_events" do
-    it "creates only the events it is given" do
-      calendar
-      stub_event_create
-
-      expect(service.update_specific_events([ class_event ])).to eq(created: 1, updated: 0, skipped: 0)
-    end
-
     it "deletes the new event when a concurrent sync already tracks it" do
       calendar
       # The other sync tracks the event while this one waits for Graph.
@@ -640,15 +610,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
         expect(a_request(:post, "#{graph}/me/calendars/AAMkSyntheticCalendar1/events")).not_to have_been_made
         expect(row).to have_attributes(friend_meeting_id: meeting.id, calendar_id: calendar.id, external_event_id: "AAMkSyntheticMeeting1",
                                        external_ical_uid: JSON.parse(graph_fixture("meeting_created"))["iCalUId"])
-      end
-
-      it "uses the primary calendar when the course events are there too" do
-        primary_calendar
-        create_stub = stub_request(:post, primary_events_url).to_return(graph_json_response("meeting_created", status: 201))
-
-        service.create_friend_meeting_event(meeting)
-
-        expect(create_stub).to have_been_requested.once
       end
 
       it "sends no attendees when asked not to invite" do

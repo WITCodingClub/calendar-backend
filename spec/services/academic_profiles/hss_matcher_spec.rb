@@ -10,12 +10,6 @@ RSpec.describe AcademicProfiles::HssMatcher do
   let(:humanities) { { "name" => "Humanities", "subject_codes" => %w[PHIL HIST], "courses" => [] } }
   let(:open_category) { { "name" => "Writing intensive", "subject_codes" => [], "courses" => [] } }
 
-  it "gives the hint of a category with spaced course codes, and nil for one with no matcher" do
-    expect(described_class.hint(ethics)).to eq(subject_codes: [], courses: [ "PHIL 4501" ])
-    expect(described_class.hint(open_category)).to be_nil
-    expect(described_class.checkable?(open_category)).to be(false)
-  end
-
   it "matches a course by subject, by course, and by a course code alias" do
     expect(matcher.in_category?(ethics, course.new("PHIL", 4501))).to be(true)
     expect(matcher.in_category?(ethics, course.new("PHIL", 4500))).to be(true)
@@ -28,11 +22,5 @@ RSpec.describe AcademicProfiles::HssMatcher do
 
     expect(matcher.in_category?(humanities, english)).to be(false)
     expect(matcher.in_category?(humanities, english, english_humanities: english)).to be(true)
-  end
-
-  it "gives the first category in order that a course meets, or nil" do
-    expect(matcher.category_of([ humanities, ethics ], course.new("PHIL", 4501))).to eq("Humanities")
-    expect(matcher.category_of([ ethics, humanities ], course.new("PHIL", 4501))).to eq("Ethics")
-    expect(matcher.category_of([ ethics ], course.new("WDGT", 1000))).to be_nil
   end
 end

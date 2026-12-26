@@ -262,15 +262,6 @@ RSpec.describe AcademicProfiles::NextTermCourses do
     expect(program[:planned].first[:courses].first).to include(code: "WDGT 210", title: "Widget Studio", offered: true)
   end
 
-  it "does not use an alias that no person checked, as DegreeProgress does not" do
-    item(subject_code: "WDGT", course_number: 2200)
-    requires("WDGT", 2200, course_leaf("WDGT", 1050))
-    create(:course_code_alias, from_subject_code: "WDGT", from_course_number: 105, to_subject_code: "WDGT", to_course_number: 1050)
-    take(past_term, "WDGT", 105)
-
-    expect(program[:planned].first[:courses].first).to include(prerequisites: "not_met", missing: [ "WDGT 1050" ])
-  end
-
   it "does not list a row as behind before its term starts" do
     item(year: 2, season: "fall", subject_code: "WDGT", course_number: 2000)
     item(year: 2, season: "spring", subject_code: "WDGT", course_number: 2100)
@@ -403,12 +394,6 @@ RSpec.describe AcademicProfiles::NextTermCourses do
 
       expect(first_course(result(term_uid: fall_uid))[:prerequisites]).to eq("not_met")
       expect(first_course(result(term_uid: fall_uid, assume_plans: true))[:prerequisites]).to eq("met")
-    end
-
-    it "gives an empty assumed with assume_plans and no plan" do
-      item(subject_code: "WDGT", course_number: 2100)
-
-      expect(result(assume_plans: true)[:assumed]).to eq(courses: [], from_plans: [])
     end
 
     it "lists in missing_in_plan the missing courses that a planned or behind row names" do

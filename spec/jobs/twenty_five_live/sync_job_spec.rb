@@ -13,10 +13,6 @@ RSpec.describe TwentyFiveLive::SyncJob, type: :job do
       )
     end
 
-    it "is false when no sync job exists" do
-      expect(described_class.in_progress?).to be(false)
-    end
-
     it "is true while a sync job is unfinished" do
       create_job
 

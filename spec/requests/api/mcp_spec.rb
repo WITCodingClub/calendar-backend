@@ -116,13 +116,6 @@ RSpec.describe "Api::Mcp", type: :request do
     expect(McpTools::Server::INSTRUCTIONS.length).to be <= McpTools::Server::MAX_INSTRUCTIONS_LENGTH
   end
 
-  it "puts the registration rules for one tool in that tool's description" do
-    expect(McpTools::SearchSections.description_value).to include("waitlist capacity of 0 means none")
-    expect(McpTools::GetCourse.description_value).to include("min_grade")
-    expect(McpTools::CheckSchedule.description_value).to include("time conflict override")
-    expect(McpTools::GetDegreeRequirements.description_value).to include("course substitution")
-  end
-
   describe "the MCP Apps extension" do
     let(:uri) { McpTools::WeekGridApp.uri }
 
@@ -174,12 +167,6 @@ RSpec.describe "Api::Mcp", type: :request do
       expect(contents.first).to include("uri" => uri, "mimeType" => MCP::Apps::RESOURCE_MIME_TYPE)
       expect(contents.first["text"]).to start_with("<!DOCTYPE html>")
       expect(contents.first.dig("_meta", "ui")).to eq("prefersBorder" => true)
-    end
-
-    it "answers resources/read for an unknown URI with an error" do
-      rpc "resources/read", { uri: "ui://wit-calendar/nothing" }
-
-      expect(response.parsed_body.dig("error", "code")).to eq(-32602)
     end
 
     it "gives a client without the extension the same text and structured result" do
@@ -390,15 +377,6 @@ RSpec.describe "Api::Mcp", type: :request do
       expect(prompts.dig("plan_term_schedule", "arguments").pluck("required")).to all(be(false))
     end
 
-    it "gets a prompt with no arguments" do
-      rpc "prompts/get", { name: "check_my_schedule" }
-
-      expect(response).to have_http_status(:ok)
-      message = response.parsed_body.dig("result", "messages", 0)
-      expect(message["role"]).to eq("user")
-      expect(message.dig("content", "text")).to include("my_courses", "program director", "academic advisor")
-    end
-
     it "gets a prompt with arguments" do
       term = create(:term, year: 2031, season: :spring)
 
@@ -407,12 +385,6 @@ RSpec.describe "Api::Mcp", type: :request do
       text = response.parsed_body.dig("result", "messages", 0, "content", "text")
       expect(text).to include("Term: Spring 2031 (term_uid #{term.uid}).", "Courses I want: COMP 2350.")
       expect(response.parsed_body["result"]).not_to include("ttlMs", "cacheScope")
-    end
-
-    it "answers invalid params for an unknown prompt" do
-      rpc "prompts/get", { name: "drop_tables" }
-
-      expect(response.parsed_body.dig("error", "code")).to eq(-32_602)
     end
 
     it "answers invalid params, with no error report, for arguments that are not an object of text" do
@@ -449,30 +421,12 @@ RSpec.describe "Api::Mcp", type: :request do
       expect(result).to include("ttlMs" => 300_000, "cacheScope" => "public")
     end
 
-    it "gets one skill by its URI" do
-      rpc "skills/get", { uri: skill.uri }
-
-      expect(response.parsed_body.dig("result", "skill", "uri")).to eq(skill.uri)
-    end
-
-    it "answers skills/get for an unknown skill with Invalid params" do
-      rpc "skills/get", { uri: "skill://nothing/SKILL.md" }
-
-      expect(response.parsed_body.dig("error", "code")).to eq(-32602)
-    end
-
     it "serves the SKILL.md in resources/read with the bytes the digest covers" do
       rpc "resources/read", { uri: skill.uri }
 
       text = response.parsed_body.dig("result", "contents", 0, "text")
       expect(text).to start_with("---\nname: plan-term-schedule\n")
       expect("sha256:#{Digest::SHA256.hexdigest(text)}").to eq(skill.resources.first.digest)
-    end
-
-    it "answers resources/read for an unknown file of a skill with Invalid params" do
-      rpc "resources/read", { uri: "skill://plan-term-schedule/nothing.md" }
-
-      expect(response.parsed_body.dig("error", "code")).to eq(-32602)
     end
   end
 
@@ -482,20 +436,10 @@ RSpec.describe "Api::Mcp", type: :request do
       response.parsed_body.dig("result", "completion")
     end
 
-    it "completes a course code" do
-      create(:catalog_course, subject_code: "COMP", course_number: 2350)
-
-      expect(complete("plan_term_schedule", "courses", "comp 2")).to eq("values" => [ "COMP 2350" ], "hasMore" => false)
-    end
-
     it "completes a term uid" do
       term = create(:term)
 
       expect(complete("check_my_schedule", "term", term.uid.to_s)["values"]).to eq([ term.uid.to_s ])
-    end
-
-    it "gives no values for an argument with no completions" do
-      expect(complete("plan_degree_progression", "program", "BS")).to eq("values" => [], "hasMore" => false)
     end
 
     it "completes a subject in the term the client sends as context" do

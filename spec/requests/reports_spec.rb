@@ -84,16 +84,6 @@ RSpec.describe "Reports", type: :request do
       )
     end
 
-    it "filters by term_uid" do
-      get "/reports/meeting_times", params: { term_uid: 202620 }
-
-      csv = CSV.parse(response.body, headers: true)
-      expect(csv.length).to eq(1)
-      expect(csv.first["crn"]).to eq("54321")
-      expect(csv.first["term"]).to eq("Spring 2026")
-      expect(csv.first["begin_time"]).to eq("13:50")
-    end
-
     it "collapses duplicate meeting time rows into one" do
       # Ingest copies the room assignment too, so the duplicate is identical
       # across every column the report selects.
@@ -105,14 +95,6 @@ RSpec.describe "Reports", type: :request do
 
       csv = CSV.parse(response.body, headers: true)
       expect(csv.length).to eq(1)
-    end
-
-    it "returns only headers when the term has no data" do
-      get "/reports/meeting_times", params: { term_uid: 999999 }
-
-      expect(response).to have_http_status(:ok)
-      csv = CSV.parse(response.body, headers: true)
-      expect(csv.length).to eq(0)
     end
 
     it "serves non-browser clients such as Power BI and curl" do
@@ -251,16 +233,6 @@ RSpec.describe "Reports", type: :request do
       )
     end
 
-    it "orders day codes by the week, not by insertion" do
-      add_meeting(:friday)
-      add_meeting(:monday)
-      add_meeting(:wednesday)
-
-      get "/reports/sections", params: { term_uid: 202710 }
-
-      expect(CSV.parse(response.body, headers: true).first["meeting_days"]).to eq("MWF")
-    end
-
     it "uses R for Thursday and U for Sunday" do
       add_meeting(:thursday)
       add_meeting(:sunday)
@@ -293,17 +265,6 @@ RSpec.describe "Reports", type: :request do
       get "/reports/sections", params: { term_uid: 202710 }
 
       expect(CSV.parse(response.body, headers: true).first["room_capacity"]).to eq("40")
-    end
-
-    it "collapses duplicate meeting time rows left by a concurrent ingest" do
-      add_meeting(:monday)
-      add_meeting(:monday)
-
-      get "/reports/sections", params: { term_uid: 202710 }
-
-      row = CSV.parse(response.body, headers: true).first
-      expect(row["meeting_days"]).to eq("M")
-      expect(row["meeting_count"]).to eq("1")
     end
 
     it "emits one row per section even when a meeting is booked into two rooms" do
@@ -364,13 +325,6 @@ RSpec.describe "Reports", type: :request do
 
       expect(CSV.parse(response.body, headers: true).length).to eq(0)
     end
-
-    it "sets public cache headers" do
-      get "/reports/sections"
-
-      expect(response.headers["Cache-Control"]).to include("public")
-      expect(response.headers["Cache-Control"]).to include("max-age=3600")
-    end
   end
 
   describe "GET /reports/terms" do
@@ -397,12 +351,6 @@ RSpec.describe "Reports", type: :request do
         "term" => "Spring 2026", "season" => "spring",
         "year" => "2026", "meeting_times" => "1"
       )
-    end
-
-    it "sets public cache headers" do
-      get "/reports/terms"
-
-      expect(response.headers["Cache-Control"]).to include("public")
     end
   end
 

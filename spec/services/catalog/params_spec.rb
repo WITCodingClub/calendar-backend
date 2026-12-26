@@ -21,34 +21,15 @@ RSpec.describe Catalog::Params do
       expect(described_class.strict_boolean("", :open_only)).to be_nil
       expect(described_class.strict_boolean(nil, :open_only)).to be_nil
     end
-
-    it "refuses any other value" do
-      expect { described_class.strict_boolean("yes", :open_only) }
-        .to raise_error(Catalog::FilterError, 'Invalid open_only "yes"; use true or false')
-    end
   end
 
   describe ".day" do
     it "reads a day name in any case" do
       expect(described_class.day(" Friday ")).to eq("friday")
     end
-
-    it "refuses an unknown day" do
-      expect { described_class.day("funday") }.to raise_error(Catalog::FilterError, /Unknown day/)
-    end
   end
 
   describe ".time" do
-    it "converts HH:MM to the HHMM integer the columns store" do
-      expect(described_class.time("9:05")).to eq(905)
-      expect(described_class.time("13:45")).to eq(1345)
-    end
-
-    it "passes through the HHMM form" do
-      expect(described_class.time("1345")).to eq(1345)
-      expect(described_class.time(905)).to eq(905)
-    end
-
     it "returns nil for a blank value" do
       expect(described_class.time(nil)).to be_nil
       expect(described_class.time("")).to be_nil

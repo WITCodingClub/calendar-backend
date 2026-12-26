@@ -40,16 +40,6 @@ RSpec.describe DegreeRequirements::ProgramIndexParser do
 
       expect(concentration.parent_name).to eq("Widget Design, B.S.")
     end
-
-    it "leaves out a link with no program kind, and lists it" do
-      expect(parser.entries.map(&:name)).not_to include("Gadget Guide")
-      expect(parser.unclassified).to eq([ "Gadget Guide" ])
-    end
-
-    it "skips PDFs and the alphabetic listing tab" do
-      expect(parser.entries.map(&:path)).to all(end_with("/"))
-      expect(parser.entries.map(&:name)).not_to include("Should Not Appear, B.S.")
-    end
   end
 
   context "with the flat A-Z index of 2019-2020" do

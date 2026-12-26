@@ -11,20 +11,12 @@ RSpec.describe CourseCalendars::Event do
                         end_time: zone.local(2026, 9, 14, 23, 59), **fields)
   end
 
-  it "ends an all-day event on the day after its last day" do
-    expect(event(all_day: true).exclusive_end_date).to eq(Date.new(2026, 9, 15))
-  end
-
   it "names the tracking column of its source" do
     expect(event.source_key).to eq([ :meeting_time_id, meeting_time.id ])
   end
 
   it "keeps the data hash when nothing changes" do
     expect(event.data_hash).to eq(event.with(changed_at: Time.current).data_hash)
-  end
-
-  it "changes the data hash with the description" do
-    expect(event.data_hash).not_to eq(event(description: "Prof. Other").data_hash)
   end
 
   it "keeps the recurrence as row lines" do

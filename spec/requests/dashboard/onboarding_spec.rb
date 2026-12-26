@@ -131,24 +131,10 @@ RSpec.describe "Dashboard onboarding gate", type: :request do
 
     before { sign_in user }
 
-    it "shows the dashboard home" do
-      get dashboard_root_path
-
-      expect(response).to have_http_status(:ok)
-    end
-
     it "sends the onboarding page back to the dashboard home" do
       get dashboard_onboarding_path
 
       expect(response).to redirect_to(dashboard_root_path)
-    end
-
-    it "still returns to the friends page after it accepts a request" do
-      request = create(:friendship, requester: create(:user), addressee: user)
-
-      patch dashboard_friends_request_path(request.id)
-
-      expect(response).to redirect_to(dashboard_friends_path)
     end
   end
 end

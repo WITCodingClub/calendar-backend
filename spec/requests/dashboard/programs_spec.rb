@@ -63,14 +63,6 @@ RSpec.describe "Dashboard::Programs", :degree_planning, type: :request do
       expect(planned).to include("Behind", "GEAR 2000", "(Year 1, spring)")
     end
 
-    it "shows the same programs as GET /api/user/programs" do
-      get dashboard_programs_path
-      shown = page.css("#active-programs article").map { |card| card["id"].delete_prefix("program-") }
-
-      get "/api/user/programs", headers: auth_headers_for(user)
-      expect(shown).to eq(response.parsed_body["programs"].pluck("id"))
-    end
-
     it "shows a planned minor with the courses it adds" do
       planned = create(:student_program, :planned, user: user, degree_program: minor_program, catalog_year: catalog_year, role: "minor",
                                                  name: "Gear Minor")

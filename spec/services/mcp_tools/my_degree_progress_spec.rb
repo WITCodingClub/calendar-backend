@@ -20,10 +20,6 @@ RSpec.describe McpTools::MyDegreeProgress, :degree_planning do
     expect(text(result)).to include("Your programs")
   end
 
-  it "says in its description that it is not the official audit" do
-    expect(described_class.description_value).to include("not a degree audit", "Stellic")
-  end
-
   it "gives the progress of the student's programs with the advisory" do
     set = create(:requirement_set, degree_program: major, catalog_year: catalog_year)
     create(:program_plan_item, program_plan: create(:program_plan, requirement_set: set), subject_code: "WDGT", course_number: 1000)

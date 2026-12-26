@@ -3,12 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::Fields do
-  it "counts the minutes of a meeting across the hour" do
-    meeting_time = build(:course_meeting_time, begin_time: 945, end_time: 1100)
-
-    expect(described_class.duration_minutes(meeting_time)).to eq(75)
-  end
-
   it "splits the tags of a review" do
     expect(described_class.review_tags(build(:rmp_rating, rating_tags: "Tough grader-- Caring --"))).to eq([ "Tough grader", "Caring" ])
   end

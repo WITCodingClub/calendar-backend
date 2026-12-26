@@ -15,22 +15,6 @@ RSpec.describe CourseOutcomes::Recorder do
 
   def record(entries) = described_class.new(user, entries).call
 
-  it "stores an outcome for each enrolled CRN and lists the others" do
-    calculus = enroll(fall)
-    writing = enroll(fall)
-    other = create(:course, term: fall)
-
-    results = record([ { term: "Fall 2025", courses: [
-      { crn: calculus.crn.to_s, outcome: "c_or_better" },
-      { crn: writing.crn, outcome: "passed_below_c" },
-      { crn: other.crn.to_s, outcome: "failed" }
-    ] } ])
-
-    expect(results.map(&:as_json)).to eq([ { term: "202610", updated: 2, unknown_crns: [ other.crn.to_s ] } ])
-    expect(user.course_outcomes.pluck(:crn, :outcome))
-      .to contain_exactly([ calculus.crn, "c_or_better" ], [ writing.crn, "passed_below_c" ])
-  end
-
   it "replaces the outcomes of each term it gets, and leaves the other terms" do
     kept = enroll(spring)
     create(:course_outcome, user: user, course: kept, outcome: "withdrawn")

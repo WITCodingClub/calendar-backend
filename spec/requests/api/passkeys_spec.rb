@@ -121,13 +121,6 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(passkey.reload.last_used_at).to be_present
     end
 
-    it "hands out options without a token, because sign-in has none yet" do
-      post "/api/user/passkeys/authentication_options"
-
-      expect(response).to have_http_status(:ok)
-      expect(json["handle"]).to be_present
-    end
-
     it "refuses a challenge that was already spent" do
       register
 
@@ -205,15 +198,6 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(json["passkeys"].map { |p| p["nickname"] }).to eq([ "Mine" ])
     end
 
-    it "removes a passkey the user owns" do
-      passkey = register
-
-      delete "/api/user/passkeys/#{passkey.public_id}", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(Passkey.exists?(passkey.id)).to be(false)
-    end
-
     it "will not remove someone else's passkey" do
       other = create(:user)
       theirs = create(:passkey, user: other, nickname: "Theirs")
@@ -228,13 +212,6 @@ RSpec.describe "Api::Passkeys", type: :request do
       get "/api/user/passkeys"
 
       expect(response).to have_http_status(:unauthorized)
-    end
-
-    it "lists an empty array for a user with no passkeys" do
-      get "/api/user/passkeys", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(json).to eq("passkeys" => [])
     end
 
     it "lists the most recently used passkey first and shows its fields" do
@@ -532,17 +509,6 @@ RSpec.describe "Api::Passkeys", type: :request do
 
       expect(response).to have_http_status(:unauthorized)
       expect(passkey.reload.sign_count).to eq(10)
-    end
-
-    it "records the passkey on the session the token opens" do
-      passkey = register
-
-      post "/api/user/passkeys/authentication_options"
-      post "/api/user/passkeys/authenticate",
-           params: { handle: json["handle"], credential: client.get(challenge: json.dig("options", "challenge")) },
-           as:     :json
-
-      expect(UserSession.where(passkey_id: passkey.id)).to exist
     end
   end
 

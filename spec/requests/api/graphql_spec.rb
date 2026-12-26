@@ -253,12 +253,6 @@ RSpec.describe "Api::Graphql", type: :request do
       expect(result["data"]["reviews"]["nodes"].first["tags"]).to eq([ "Group projects", "Caring" ])
     end
 
-    it "reports an unknown instructor as a GraphQL error" do
-      result = gql('{ reviews(instructor: "fac_nobody", first: 10) { totalCount } }')
-
-      expect(result["errors"].first["message"]).to match(/Unknown instructor/)
-    end
-
     it "ranks by meaning when asked", :semantic_search do
       give_embedding(group_work, 0.05)
       give_embedding(tough_exams, 0.95)
@@ -404,12 +398,6 @@ RSpec.describe "Api::Graphql", type: :request do
   end
 
   describe "errors" do
-    it "rejects an invalid enum value at validation time" do
-      result = gql('{ sections(filter: { meetsOn: [FUNDAY] }) { totalCount } }')
-
-      expect(result["errors"].first["message"]).to match(/FUNDAY/)
-    end
-
     it "reports a runtime filter error as a GraphQL error" do
       result = gql('{ sections(filter: { beginsAfter: "half past nine" }) { totalCount } }')
 

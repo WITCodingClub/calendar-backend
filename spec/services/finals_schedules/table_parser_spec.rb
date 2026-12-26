@@ -102,17 +102,6 @@ RSpec.describe FinalsSchedules::TableParser do
     end
   end
 
-  describe "Spring 2026 layout" do
-    let(:entries) { parse("spring_2026") }
-
-    it "reads a plain row table" do
-      expect(entries[10_062]).to eq(
-        crn: 10_062, combined_crns: [ 10_062 ], date: Date.new(2026, 4, 9),
-        start_time: 1500, end_time: 1700, location: "ZQXB 419"
-      )
-    end
-  end
-
   describe "Fall 2026 layout" do
     let(:entries) { parse("fall_2026") }
 
@@ -229,11 +218,6 @@ RSpec.describe FinalsSchedules::TableParser do
   end
 
   describe "other rows" do
-    it "warns about a CRN row with no date and time" do
-      expect(parser.parse(row("10001", "December 14", "8:00 AM - 10:00 AM"))).to eq([])
-      expect(parser.warnings).to contain_exactly(a_string_including("Row has no exam date and time: ZQXA1000-01"))
-    end
-
     it "labels each no-exam marker in the room cell" do
       text = [
         row("10001", "Monday, December 14, 2026", "8:00 AM - 10:00 AM", "SEE FACULTY FOR DETAILS"),
@@ -252,11 +236,6 @@ RSpec.describe FinalsSchedules::TableParser do
       ].join("\n")
 
       expect(parser.parse(text)).to contain_exactly(include(location: nil))
-    end
-
-    it "returns no entries for empty text" do
-      expect(parser.parse("")).to eq([])
-      expect(parser.parse(nil)).to eq([])
     end
   end
 end

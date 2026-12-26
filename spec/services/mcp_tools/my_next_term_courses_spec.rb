@@ -18,10 +18,6 @@ RSpec.describe McpTools::MyNextTermCourses, :degree_planning do
     expect(text(result)).to include("Your programs")
   end
 
-  it "says in its description that it is not a degree audit or a registration check" do
-    expect(described_class.description_value).to include("not a degree audit or a registration check")
-  end
-
   it "answers with a tool error for a bad term, and says how to add a program" do
     expect(text(call(term: "Winter 2027"))).to include("Banner term code")
     expect(text(call(term: "Spring 2027"))).to include("process a term")

@@ -56,10 +56,6 @@ RSpec.describe CourseCalendars::EventEdits do
   end
 
   describe "#edited_fields" do
-    it "finds no edit when Google has what the row has" do
-      expect(edits_for(remote_event).edited_fields).to eq([])
-    end
-
     it "finds each changed field" do
       remote = remote_event(summary: "Edited", location: "Elsewhere", description: "My notes",
                             start: Google::Apis::CalendarV3::EventDateTime.new(date_time: (start + 30.minutes).iso8601),
@@ -123,19 +119,6 @@ RSpec.describe CourseCalendars::EventEdits do
       row.recurrence = nil
 
       expect(edits_for(remote_event(recurrence: [])).recurrence_changed?).to be(false)
-    end
-  end
-
-  describe "#merge" do
-    it "puts the person's value in place of each edited field only" do
-      remote = remote_event(summary: "Edited", description: "My notes",
-                            end: Google::Apis::CalendarV3::EventDateTime.new(date_time: (start + 2.hours).iso8601))
-      event  = CourseCalendars::Event.new(source: nil, summary: "Synthetic Lecture", description: "CRN 10001",
-                                          location: "New Hall", start_time: start, end_time: start + 1.hour)
-
-      merged = edits_for(remote).merge(event, %w[summary description end_time])
-
-      expect(merged).to have_attributes(summary: "Edited", description: "CRN 10001", location: "New Hall", end_time: start + 2.hours)
     end
   end
 

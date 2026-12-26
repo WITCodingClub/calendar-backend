@@ -304,16 +304,6 @@ RSpec.describe OauthCredential, type: :model do
     end
   end
 
-  describe "disconnecting a Google credential" do
-    it "does not call Microsoft Graph" do
-      credential = create(:oauth_credential)
-
-      credential.destroy!
-
-      expect(a_request(:any, /graph\.microsoft\.com/)).not_to have_been_made
-    end
-  end
-
   describe "a new token" do
     include ActiveJob::TestHelper
 

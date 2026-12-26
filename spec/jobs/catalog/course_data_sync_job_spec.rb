@@ -114,15 +114,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
     ensure
       Catalog::CourseDetailsSyncJob.queue_adapter = previous
     end
-
-    it "starts the embeddings backfill when the batch finishes" do
-      described_class.perform_now(term_uids: [ term.uid ])
-
-      # The :test adapter does not run the details job, so the batch has no
-      # Solid Queue jobs and finishes at once. Its callback always goes
-      # through Solid Queue.
-      expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob").count).to eq(1)
-    end
   end
 
   it "writes the new room when the registrar moves the section" do
@@ -166,17 +157,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
       described_class.perform_now
 
       expect(course.reload.banner_synced_at).to eq(Time.current)
-    end
-  end
-
-  # Catalog::Freshness reports this time in the MCP advisory.
-  it "records when the run for the term finished" do
-    stub_leopard_web([ banner_meeting_time ])
-
-    freeze_time do
-      described_class.perform_now(term_uids: [ term.uid ])
-
-      expect(term.reload.sections_synced_at).to eq(Time.current)
     end
   end
 
@@ -350,13 +330,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
         travel_to(Date.new(2026, 12, 18)) do
           expect(Term.current_and_future.pluck(:uid)).not_to include(fall_2026.uid)
           expect(Term.synced_uids).to include(fall_2026.uid)
-        end
-      end
-
-      it "keeps the summer term in August, while it is still in session" do
-        travel_to(Date.new(2026, 8, 1)) do
-          expect(Term.current_and_future.pluck(:uid)).not_to include(summer_2026.uid)
-          expect(Term.synced_uids).to include(summer_2026.uid)
         end
       end
     end

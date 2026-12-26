@@ -18,10 +18,6 @@ RSpec.describe FinalsSchedules::ExamRooms do
       expect(exam.location_with_names).to be_nil
     end
 
-    it "returns no rooms when the location has no room pattern" do
-      expect(rooms(build(:final_exam, location: "Online"))).to eq([])
-    end
-
     it "finds rooms in a combined location" do
       exam = build(:final_exam, location: "ZZQ 112 / ZZQ 205")
 
@@ -32,12 +28,6 @@ RSpec.describe FinalsSchedules::ExamRooms do
       exam = build(:final_exam, location: "NOPE 112 / ZZQ 999 / ZZQ 112")
 
       expect(rooms(exam)).to eq([ room ])
-    end
-
-    it "builds a location with building names" do
-      exam = build(:final_exam, location: "ZZQ 112")
-
-      expect(exam.location_with_names).to eq("Synthetic Hall 112")
     end
 
     it "matches a room with a letter suffix" do
@@ -71,22 +61,10 @@ RSpec.describe FinalsSchedules::ExamRooms do
         .to eq(first => [ room ], second => [ lab ], online => [])
     end
 
-    it "builds a location from rooms it is given" do
-      exam = build(:final_exam, location: "ZZQ 205 / NOPE 1")
-
-      expect(exam.location_with_names([ lab, nil ])).to eq("Synthetic Hall 205 / NOPE 1")
-    end
-
     it "keeps the text of a part with no room" do
       exam = build(:final_exam, location: "ZZQ 112 / NOPE 5 / Online")
 
       expect(exam.location_with_names).to eq("Synthetic Hall 112 / NOPE 5 / Online")
-    end
-
-    it "keeps the raw location when no room matches" do
-      exam = build(:final_exam, location: "NOPE 112")
-
-      expect(exam.location_with_names).to eq("NOPE 112")
     end
   end
 

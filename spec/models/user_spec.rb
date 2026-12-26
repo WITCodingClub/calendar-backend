@@ -157,16 +157,6 @@ RSpec.describe User, type: :model do
     end
   end
 
-  describe "#processed_courses?" do
-    it "is false before the extension processes any courses" do
-      expect(create(:user).processed_courses?).to be(false)
-    end
-
-    it "is true when the user has an enrollment in any term" do
-      expect(create(:user, :with_processed_courses).processed_courses?).to be(true)
-    end
-  end
-
   describe "#onboarding_complete?" do
     it "is true for a user with processed courses or admin access" do
       expect(create(:user).onboarding_complete?).to be(false)

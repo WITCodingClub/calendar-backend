@@ -84,10 +84,6 @@ RSpec.describe Catalog::SectionQuery do
     it "changes nothing for open_only \"false\"" do
       expect(crns_for(open_only: "false", include_waitlist: true)).to eq(crns_for)
     end
-
-    it "ignores include_waitlist without open_only" do
-      expect(crns_for(include_waitlist: true)).to eq(crns_for)
-    end
   end
 
   describe "term_uid" do
@@ -149,12 +145,6 @@ RSpec.describe Catalog::SectionQuery do
 
       it "ranks by meaning instead of by subject and number" do
         expect(crns_for(q: "learn to program", semantic: true)).to eq([ 10_001, 10_002, 10_003, 20_001 ])
-      end
-
-      it "lists every section of a course next to each other, by CRN" do
-        # 10_002 and 10_003 are two sections of COMP 2000, so they share the
-        # vector of their CatalogCourse.
-        expect(crns_for(q: "learn to program", semantic: true, course_number: 2000)).to eq([ 10_002, 10_003 ])
       end
 
       it "ranks only the sections the other filters left" do

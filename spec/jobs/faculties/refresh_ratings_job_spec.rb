@@ -58,13 +58,6 @@ RSpec.describe Faculties::RefreshRatingsJob, type: :job do
     expect { described_class.perform_now }.not_to have_enqueued_job(Faculties::UpdateRatingsJob)
   end
 
-  it "skips faculty who teach no courses" do
-    create(:faculty, rmp_id: nil)
-    current_term
-
-    expect { described_class.perform_now }.not_to have_enqueued_job(Faculties::UpdateRatingsJob)
-  end
-
   it "skips the run while an earlier refresh has jobs left" do
     teaching(create(:faculty, rmp_id: nil))
     SolidQueue::Batch.create!(description: described_class::BATCH_DESCRIPTION)

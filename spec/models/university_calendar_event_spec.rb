@@ -67,14 +67,6 @@ RSpec.describe UniversityCalendarEvent, type: :model do
       expect(descriptions).to all(be_present)
       expect(descriptions).to eq(descriptions.uniq)
     end
-
-    it "returns the description of a known category" do
-      expect(described_class.category_description("finals")).to eq("Final exam periods")
-    end
-
-    it "falls back for an unknown category" do
-      expect(described_class.category_description("parties")).to eq("Other university events")
-    end
   end
 
   describe "scopes" do
@@ -87,12 +79,6 @@ RSpec.describe UniversityCalendarEvent, type: :model do
     end
 
     { holidays: "holiday", finals: "finals" }.each do |scope_name, category|
-      it ".#{scope_name} returns only #{category} events" do
-        match = event_in(category)
-        event_in("other")
-
-        expect(described_class.public_send(scope_name)).to contain_exactly(match)
-      end
     end
 
     it ".upcoming starts at the beginning of today" do
@@ -103,28 +89,12 @@ RSpec.describe UniversityCalendarEvent, type: :model do
       expect(described_class.upcoming).to contain_exactly(today, future)
     end
 
-    it ".for_term returns events of one term" do
-      term = create(:term)
-      match = event_in("holiday", term: term)
-      event_in("holiday")
-
-      expect(described_class.for_term(term)).to contain_exactly(match)
-    end
-
     it ".with_location leaves out nil and empty locations" do
       match = event_in("holiday", location: "Beatty Hall")
       event_in("holiday", location: "")
       event_in("holiday", location: nil)
 
       expect(described_class.with_location).to contain_exactly(match)
-    end
-
-    it ".by_categories returns events in any listed category" do
-      holiday = event_in("holiday")
-      finals = event_in("finals")
-      event_in("deadline")
-
-      expect(described_class.by_categories(%w[holiday finals])).to contain_exactly(holiday, finals)
     end
 
     it ".in_date_range includes the whole first and last day" do

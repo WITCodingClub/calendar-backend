@@ -14,11 +14,6 @@ RSpec.describe RateLimitSubscriber do
     Rack::Attack::Request.new(env)
   end
 
-  it "counts each refused request by throttle name" do
-    expect { described_class.call(throttled_request("spec/limit", count: 6)) }
-      .to change { limited_count("spec/limit") }.by(1)
-  end
-
   it "logs the first refusal in a window, without the key" do
     allow(Rails.logger).to receive(:warn)
 

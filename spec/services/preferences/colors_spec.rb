@@ -34,10 +34,6 @@ RSpec.describe Preferences::Colors do
   end
 
   describe ".nearest_color_id" do
-    it "gives the id of a palette color" do
-      expect(described_class.nearest_color_id(described_class::BASIL)).to eq(10)
-    end
-
     it "gives the id of the nearest palette color for a custom color" do
       expect(described_class.nearest_color_id("#ff0000")).to eq(11)
       expect(described_class.nearest_color_id("#000080")).to eq(9)

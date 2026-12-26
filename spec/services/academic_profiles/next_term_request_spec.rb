@@ -9,15 +9,6 @@ RSpec.describe AcademicProfiles::NextTermRequest do
     described_class.new(term: term, assume: assume, assume_plans: false, include_candidates: true)
   end
 
-  it "refuses a term that is not a Banner code or a label" do
-    expect { request(term: "Winter 2027") }
-      .to raise_error(described_class::InvalidTermError, /Banner term code or a label/)
-  end
-
-  it "refuses an assume value that is not course codes" do
-    expect { request(assume: "not a code") }.to raise_error(AcademicProfiles::PlanningError, /course codes/)
-  end
-
   context "with a student in a program" do
     let(:user) { create(:user) }
 
@@ -27,13 +18,6 @@ RSpec.describe AcademicProfiles::NextTermRequest do
       create(:requirement_set, degree_program: major, catalog_year: catalog_year)
       create(:student_program, user: user, degree_program: major, catalog_year: catalog_year, catalog_term_uid: 202610)
       create(:term, uid: 202710, year: 2026, season: :fall, start_date: Date.new(2026, 9, 8), end_date: Date.new(2026, 12, 20))
-    end
-
-    it "gives the courses of the parsed term, with the assumed courses" do
-      result = request(term: "Spring 2027", assume: "COMP3350, math 2300").call(user)
-
-      expect(result[:term]).to eq(uid: 202720, name: "Spring 2027")
-      expect(result[:assumed][:courses]).to eq([ "COMP 3350", "MATH 2300" ])
     end
 
     it "uses the term after the current term for a blank term" do

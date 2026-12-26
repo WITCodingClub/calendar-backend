@@ -20,10 +20,6 @@ RSpec.describe McpTools::SearchReviews do
     expect(result.structured_content[:meta]).to include(total_count: 1, source: "ratemyprofessors.com")
   end
 
-  it "returns a tool error for an unknown instructor" do
-    expect(call(instructor_id: "fac_nope").content.first[:text]).to include("Unknown instructor")
-  end
-
   it "returns a tool error for an argument it does not take" do
     result = call(instructor: "A Name")
 

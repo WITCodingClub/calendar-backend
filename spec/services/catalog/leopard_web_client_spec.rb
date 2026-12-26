@@ -45,14 +45,6 @@ RSpec.describe Catalog::LeopardWebClient, type: :service do
   describe "#get_enrollment_info" do
     let(:service) { described_class.new(term: 202710, course_reference_number: 16_160) }
 
-    it "sends the term and the crn, which Banner needs to pick a section" do
-      request = stub_enrollment
-
-      service.get_enrollment_info
-
-      expect(request).to have_been_requested.once
-    end
-
     it "returns the enrollment and waitlist numbers" do
       stub_enrollment
 

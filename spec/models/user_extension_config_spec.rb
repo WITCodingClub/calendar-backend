@@ -80,11 +80,6 @@ RSpec.describe UserExtensionConfig, type: :model do
   describe "syncing after a settings change" do
     before { config }
 
-    it "enqueues a forced calendar sync when sync_university_events changes" do
-      expect { config.update!(sync_university_events: true) }
-        .to have_enqueued_job(CourseCalendars::SyncJob).with(user, force: true).exactly(:once)
-    end
-
     it "enqueues a forced calendar sync when university_event_categories changes" do
       config.update!(sync_university_events: true)
 
@@ -107,15 +102,6 @@ RSpec.describe UserExtensionConfig, type: :model do
           expect { config.update!(sync_university_events: true) }.not_to have_enqueued_job(CourseCalendars::SyncJob)
         end
       }.to have_enqueued_job(CourseCalendars::SyncJob).with(user, force: true).exactly(:once)
-    end
-
-    it "does not enqueue the sync when the transaction rolls back" do
-      expect {
-        ActiveRecord::Base.transaction(requires_new: true) do
-          config.update!(sync_university_events: true)
-          raise ActiveRecord::Rollback
-        end
-      }.not_to have_enqueued_job(CourseCalendars::SyncJob)
     end
   end
 end

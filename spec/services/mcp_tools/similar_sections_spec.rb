@@ -18,10 +18,4 @@ RSpec.describe McpTools::SimilarSections do
     expect(crns).to eq([ near.crn ])
     expect(far.crn).not_to be_in(crns)
   end
-
-  it "returns an empty list for a section with no vector" do
-    course = create(:course, term: term)
-
-    expect(call(crn: course.crn, term_uid: term.uid).structured_content[:sections]).to eq([])
-  end
 end

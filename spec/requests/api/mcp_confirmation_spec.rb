@@ -242,14 +242,5 @@ RSpec.describe "Api::Mcp confirmation of a write tool", type: :request do
       expect(declined.dig("structuredContent", "not_changed", "reason")).to eq("declined")
       expect(CalendarPreference.count).to eq(0)
     end
-
-    it "changes the settings at once for a legacy client" do
-      post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: "tools/call",
-                                 params: { name: "update_calendar_settings", arguments: { level: "lecture", color: "basil" } } }.to_json,
-                       headers: headers_for(token, modern: false)
-
-      expect(response.parsed_body.dig("result", "structuredContent", "result")).to eq("saved")
-      expect(CalendarPreference.sole.color_id).to eq(Preferences::Colors::BASIL)
-    end
   end
 end

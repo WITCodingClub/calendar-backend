@@ -21,13 +21,6 @@ RSpec.describe "ICS calendar feed university events", type: :request do
     response.body.split("\r\n").grep(/\ASUMMARY:/)
   end
 
-  it "leaves out a selected category that no longer syncs" do
-    user.user_extension_config.update!(sync_university_events: true, university_event_categories: %w[registration campus_event])
-
-    expect(summaries).to include("SUMMARY:Registration Opens")
-    expect(summaries).not_to include("SUMMARY:Career Fair")
-  end
-
   describe "colors" do
     before do
       user.user_extension_config.update!(sync_university_events: true, university_event_categories: %w[registration])

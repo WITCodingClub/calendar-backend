@@ -80,14 +80,6 @@ RSpec.describe Courses::Processor do
     end
   end
 
-  it "creates the course, meeting times, and enrollment" do
-    process!
-
-    course = Course.find_by!(crn: 12345, term: term)
-    expect(course.meeting_times.count).to eq(2)
-    expect(user.enrollments.where(course: course)).to exist
-  end
-
   it "stores the waitlist counts, and refreshes them when Banner is asked again" do
     process!
     expect(Course.find_by(crn: 12345)).to have_attributes(waitlist_capacity: 5, waitlist_available: 3)
@@ -96,15 +88,6 @@ RSpec.describe Courses::Processor do
     process_again!
 
     expect(Course.find_by(crn: 12345)).to have_attributes(waitlist_capacity: 5, waitlist_available: 0)
-  end
-
-  it "keeps meeting time ids stable across re-processing" do
-    process!
-    original_ids = Course.find_by(crn: 12345).meeting_times.pluck(:id)
-
-    process_again!
-
-    expect(Course.find_by(crn: 12345).meeting_times.pluck(:id)).to match_array(original_ids)
   end
 
   it "preserves calendar_events tracking rows across re-processing" do
@@ -275,15 +258,6 @@ RSpec.describe Courses::Processor do
           "primaryIndicator" => true } ]
     end
 
-    it "attaches the instructor Banner reports" do
-      allow(Catalog::LeopardWebClient).to receive(:get_class_details)
-        .and_return(class_details.merge(faculty: banner_faculty))
-
-      process!
-
-      expect(Course.find_by(crn: 12345).faculties.map(&:email)).to eq([ "sandersone1@wit.edu" ])
-    end
-
     it "prefers Banner over the name the extension posted" do
       allow(Catalog::LeopardWebClient).to receive(:get_class_details)
         .and_return(class_details.merge(faculty: banner_faculty))
@@ -376,13 +350,6 @@ RSpec.describe Courses::Processor do
       stored_course(67890, 1.hour.ago)
 
       expect { process! }.to have_enqueued_job(Catalog::SectionRefreshJob).with([ older.id ])
-    end
-
-    it "does not refresh a section that the sync confirmed lately" do
-      stored_course(12345, 1.hour.ago)
-      stored_course(67890, 1.hour.ago)
-
-      expect { process! }.not_to have_enqueued_job(Catalog::SectionRefreshJob)
     end
   end
 

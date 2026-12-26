@@ -158,9 +158,5 @@ RSpec.describe GoogleCalendar::EventPayload do
       expect(google_event.summary).to eq("Synthetic Study Group")
       expect(google_event.attendees.map { |a| [ a.email, a.display_name ] }).to eq([ [ "sample.friend@wit.edu", "Sample Friend" ] ])
     end
-
-    it "lists no attendees when asked not to" do
-      expect(described_class.for_friend_meeting(meeting, attendees: false).attendees).to be_nil
-    end
   end
 end

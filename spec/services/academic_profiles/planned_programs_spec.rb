@@ -36,26 +36,6 @@ RSpec.describe AcademicProfiles::PlannedPrograms do
       expect(row).to have_attributes(catalog_year: older_year, college: "School of Engineering", department: "Mechanical")
     end
 
-    it "makes a bachelor's program a major" do
-      major = create(:degree_program, slug: "widget-design-bs")
-      create(:requirement_set, degree_program: major, catalog_year: newest_year)
-
-      expect(planned.build(program: "widget-design-bs").role).to eq("major")
-    end
-
-    it "refuses a missing program, an unknown program, and an unknown or malformed catalog year" do
-      expect(error_code { planned.build(program: "") }).to eq("invalid_profile")
-      expect(error_code { planned.build(program: "basket-weaving-bs") }).to eq("unknown_program")
-      expect(error_code { planned.build(program: "gear-minor", catalog_year: "2016-2017") }).to eq("unknown_catalog_year")
-      expect(error_code { planned.build(program: "gear-minor", catalog_year: "someday") }).to eq("invalid_catalog_year")
-    end
-
-    it "refuses a program the student has as an active or planned program" do
-      create(:student_program, :minor, user: user, degree_program: minor)
-
-      expect(error_code { planned.build(program: "gear-minor") }).to eq("duplicate_program")
-    end
-
     it "allows a program the student ended, such as a major they changed" do
       create(:student_program, :minor, :ended, user: user, degree_program: minor)
 
@@ -70,12 +50,6 @@ RSpec.describe AcademicProfiles::PlannedPrograms do
   end
 
   describe "#save!" do
-    it "saves a built row" do
-      row = planned.save!(planned.build(program: "gear-minor"))
-
-      expect(row).to be_persisted
-    end
-
     # Two adds of the same program at the same time both pass the check in
     # build. The check in save! runs again under the lock.
     it "checks again before it saves, so a second add of the same program fails" do

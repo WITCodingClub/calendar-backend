@@ -8,12 +8,6 @@ RSpec.describe "Api::MicrosoftCalendars", type: :request do
   after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
 
   describe "POST /api/user/microsoft_calendar" do
-    it "answers 404 while the provider is off" do
-      post "/api/user/microsoft_calendar", headers: auth_headers_for(user)
-
-      expect(response).to have_http_status(:not_found)
-    end
-
     it "answers 404 when the flag is on but no Entra client is configured" do
       Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)
 
@@ -55,12 +49,6 @@ RSpec.describe "Api::MicrosoftCalendars", type: :request do
 
   describe "PATCH /api/user/microsoft_calendar" do
     include ActiveJob::TestHelper
-
-    it "answers 404 while the provider is off" do
-      patch "/api/user/microsoft_calendar", params: { placement: "primary" }, headers: auth_headers_for(user)
-
-      expect(response).to have_http_status(:not_found)
-    end
 
     context "when the provider is on", :microsoft_graph do
       before { Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user) }

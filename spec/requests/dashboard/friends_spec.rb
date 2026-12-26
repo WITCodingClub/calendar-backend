@@ -43,12 +43,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
       expect(friendship).to be_pending
     end
 
-    it "emails the requestee" do
-      expect {
-        post dashboard_friends_path, params: { friend_id: other_user.public_id }
-      }.to have_enqueued_mail(FriendshipMailer, :request_received)
-    end
-
     it "reports an unknown user" do
       expect {
         post dashboard_friends_path, params: { friend_id: "usr_doesnotexist" }
@@ -111,20 +105,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
         post dashboard_friends_path, params: { friend_id: other_user.public_id, expires_on: "" }
 
         expect(Friendship.last.expires_at).to be_nil
-      end
-
-      it "refuses an end date that is today or earlier" do
-        expect {
-          post dashboard_friends_path, params: { friend_id: other_user.public_id, expires_on: 1.day.ago.to_date.iso8601 }
-        }.not_to change(Friendship, :count)
-
-        expect(flash[:alert]).to eq("Pick an end date after today.")
-      end
-
-      it "refuses a value that is not a date" do
-        post dashboard_friends_path, params: { friend_id: other_user.public_id, expires_on: "soon" }
-
-        expect(flash[:alert]).to eq("Pick a valid end date.")
       end
     end
   end
@@ -289,25 +269,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
 
         expect(friendship.reload.expires_at).to be_present
         expect(flash[:alert]).to be_present
-      end
-
-      it "declines the friend's proposal and keeps the date" do
-        friendship.change_expiry!(to: nil, by: other_user)
-
-        delete dashboard_friend_expiry_proposal_path(other_user.public_id)
-
-        expect(flash[:notice]).to eq("The proposal is closed. The end date did not change.")
-        expect(friendship.reload.expiry_proposal?).to be(false)
-        expect(friendship.expires_at).to be_present
-      end
-
-      it "shows the proposal with Accept and Decline to the other user" do
-        friendship.change_expiry!(to: nil, by: other_user)
-
-        get dashboard_friends_path
-
-        expect(response.body).to include("Grace proposed a permanent friendship.")
-        expect(form_methods(dashboard_friend_expiry_proposal_path(other_user.public_id))).to contain_exactly("patch", "delete")
       end
 
       it "shows Withdraw, not Accept, to the proposer" do

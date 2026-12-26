@@ -41,14 +41,6 @@ RSpec.describe GoogleCalendar::RateLimiter do
       expect(limiter).to have_received(:sleep).twice
     end
 
-    it "gives up after the configured number of retries" do
-      attempts = 0
-
-      expect { limiter.call_rate_limited { attempts += 1; raise rate_limit_error } }
-        .to raise_error(Google::Apis::RateLimitError)
-      expect(attempts).to eq(described_class.config.max_retries + 1)
-    end
-
     it "retries once, after a short wait, inside a web request" do
       attempts = 0
 

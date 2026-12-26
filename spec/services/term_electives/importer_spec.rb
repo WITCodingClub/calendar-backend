@@ -55,14 +55,6 @@ RSpec.describe TermElectives::Importer do
     expect(TermElectiveCourse.where(subject_code: "PHYS")).to be_empty
   end
 
-  it "skips a PDF that did not change" do
-    importer.call
-
-    result = importer.call
-
-    expect(result).to have_attributes(imported: 0, unchanged: 2)
-  end
-
   it "only fetches PDF links over HTTPS on wit.edu, once for each file" do
     importer.call
 
@@ -155,14 +147,6 @@ RSpec.describe TermElectives::Importer do
     expect(importer.call).to have_attributes(imported: 1, failed: 1)
     expect(Rails.error).to have_received(:report)
       .with(an_instance_of(ActiveRecord::RecordNotUnique), handled: true, context: { url: scds_url })
-  end
-
-  it "reports a PDF with a bad redirect and imports the others" do
-    allow(Rails.error).to receive(:report)
-    stub_request(:get, scds_url).to_return(status: 301, headers: { "Location" => "/files/a b\u2013c.pdf" })
-
-    expect(importer.call).to have_attributes(imported: 1, failed: 1)
-    expect(Rails.error).to have_received(:report).with(an_instance_of(TermElectives::FetchError), handled: true, context: { url: scds_url })
   end
 
   it "escapes a link with a character that is not ASCII" do

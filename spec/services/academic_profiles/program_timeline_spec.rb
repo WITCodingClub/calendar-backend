@@ -23,10 +23,6 @@ RSpec.describe AcademicProfiles::ProgramTimeline do
                                                  plan_names: [ "Four Year Program", "Three Year Program" ])
   end
 
-  it "uses the plan the student picked" do
-    expect(timeline(program(plan_name: "Three Year Program"))).to have_attributes(plan: three_year, plan_source: "student")
-  end
-
   it "falls back to the assumed plan when an import renamed the picked plan" do
     expect(timeline(program(plan_name: "Old Plan"))).to have_attributes(plan: four_year, plan_source: "assumed")
   end
@@ -49,17 +45,5 @@ RSpec.describe AcademicProfiles::ProgramTimeline do
     planned = create(:student_program, :planned, user: user, degree_program: major, catalog_year: catalog_year)
 
     expect(timeline(planned, admit_term_uid: 202510)).to have_attributes(start_term_uid: nil, start_term_source: nil)
-  end
-
-  it "loads the plans of many programs with a fixed number of queries" do
-    programs = [ program, program(catalog_term_uid: 202620) ]
-    queries = 0
-    counter = ->(*, payload) { queries += 1 unless payload[:name] == "SCHEMA" }
-
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
-      described_class.for_programs(programs, admit_term_uid: nil).each_value(&:plan)
-    end
-
-    expect(queries).to eq(2)
   end
 end

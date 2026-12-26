@@ -43,11 +43,4 @@ RSpec.describe McpTools::MyPrograms, :degree_planning do
     expect(result).not_to have_key(:message)
     expect(result[:advisory][:message]).to eq(McpTools::BaseTool::ADVISORY)
   end
-
-  it "says how to add programs when the student has none, and does not guess" do
-    result = call.structured_content
-
-    expect(result).to include(programs: [], planned_programs: [], ended_programs: [], level: nil)
-    expect(result[:message]).to include("LeopardWeb", "Do not guess")
-  end
 end

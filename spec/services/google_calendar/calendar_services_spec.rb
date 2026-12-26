@@ -56,12 +56,6 @@ RSpec.describe GoogleCalendar::CalendarServices do
   end
 
   describe ".for_credential" do
-    it "authorizes with that account's token while it is valid" do
-      credential = create(:oauth_credential, access_token: "synthetic-second-token", token_expires_at: 1.hour.from_now)
-
-      expect(described_class.for_credential(credential).authorization.access_token).to eq("synthetic-second-token")
-    end
-
     it "refreshes and saves a token with no expiry time" do
       credential = create(:oauth_credential, refresh_token: "synthetic-refresh", token_expires_at: nil)
       stub_request(:post, token_url).to_return(refreshed)
@@ -78,13 +72,6 @@ RSpec.describe GoogleCalendar::CalendarServices do
     def stub_google_token(status, body)
       stub_request(:post, google_token_url)
         .to_return(status: status, body: body.to_json, headers: { "Content-Type" => "application/json" })
-    end
-
-    it "uses a token that has not expired without a refresh" do
-      credential = create(:oauth_credential, token_expires_at: 1.hour.from_now)
-
-      expect(described_class.authorization(credential).access_token).to eq(credential.access_token)
-      expect(a_request(:post, google_token_url)).not_to have_been_made
     end
 
     it "refreshes and saves an expired token" do

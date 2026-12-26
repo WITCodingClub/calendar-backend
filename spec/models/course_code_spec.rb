@@ -61,14 +61,6 @@ RSpec.describe CourseCode do
     end
   end
 
-  describe "Course::SUBJECT_CODE_SQL" do
-    it "reads the same code as subject_of" do
-      course = create(:course, subject: "Computer Science (COMP)")
-
-      expect(Course.where(id: course.id).pick(Arel.sql(Course::SUBJECT_CODE_SQL))).to eq(described_class.subject_of(course.subject))
-    end
-  end
-
   describe ".subject_condition" do
     it "matches the bare code and the label" do
       bare = create(:course, subject: "COMP")

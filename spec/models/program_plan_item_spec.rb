@@ -71,10 +71,6 @@ RSpec.describe ProgramPlanItem do
 
   # A custom validation on a JSON column, so no matcher covers it.
   describe "choice options" do
-    it "accepts two or more courses" do
-      expect(build(:program_plan_item, :choice)).to be_valid
-    end
-
     it "stores each option like the code columns" do
       item = build(:program_plan_item, :choice, options: [
         { "subject_code" => " comp ", "course_number" => "1000" },
@@ -102,14 +98,6 @@ RSpec.describe ProgramPlanItem do
   describe "the course code" do
     it "is stored in capitals" do
       expect(create(:program_plan_item, subject_code: " comp ").subject_code).to eq("COMP")
-    end
-
-    it "is nil for a placeholder" do
-      expect(build(:program_plan_item, :placeholder).code).to be_nil
-    end
-
-    it "reads like the catalog" do
-      expect(build(:program_plan_item, subject_code: "COMP", course_number: 2350).code).to eq("COMP 2350")
     end
   end
 

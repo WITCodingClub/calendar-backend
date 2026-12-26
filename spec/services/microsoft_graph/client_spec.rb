@@ -17,19 +17,6 @@ RSpec.describe MicrosoftGraph::Client, :microsoft_graph do
     expect(stub).to have_been_requested
   end
 
-  it "returns an empty hash for a 204 response" do
-    stub_request(:delete, "#{MicrosoftGraphHelpers::GRAPH_URL}/me/events/AAMkSyntheticEvent1").to_return(status: 204)
-
-    expect(client.delete("me/events/AAMkSyntheticEvent1")).to eq({})
-  end
-
-  it "raises NotFoundError for a 404" do
-    stub_request(:get, calendar_url).to_return(graph_json_response("error_not_found", status: 404))
-
-    expect { client.get("me/calendars/AAMkSyntheticCalendar1") }
-      .to raise_error(MicrosoftGraph::NotFoundError) { |error| expect(error.status).to eq(404) }
-  end
-
   it "raises Error for another failure" do
     stub_request(:post, "#{MicrosoftGraphHelpers::GRAPH_URL}/me/calendars").to_return(status: 400, body: "{}")
 

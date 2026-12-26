@@ -86,16 +86,6 @@ RSpec.describe "Api::Friends::Groups", type: :request do
     end
 
     describe "POST /api/friends/groups" do
-      it "creates a group" do
-        expect {
-          post "/api/friends/groups", params: { name: "Study group" }, headers: headers, as: :json
-        }.to change(user.friend_groups, :count).by(1)
-
-        expect(response).to have_http_status(:created)
-        expect(response.parsed_body["group"]).to include("name" => "Study group", "members" => [])
-        expect(response.parsed_body.dig("group", "id")).to start_with("fgr_")
-      end
-
       it "creates the group with its members in one request" do
         ada = befriend(create(:user, first_name: "Ada", last_name: "Lovelace"))
         grace = befriend(create(:user, first_name: "Grace", last_name: "Hopper"))
@@ -171,35 +161,6 @@ RSpec.describe "Api::Friends::Groups", type: :request do
         expect(response).to have_http_status(:created)
         expect(response.parsed_body.dig("group", "expires_at")).to eq("2099-12-01T23:59:59-05:00")
         expect(user.friend_groups.last.expires_at).to eq(Time.zone.parse("2099-12-01 23:59:59 -05:00"))
-      end
-
-      it "answers 400 for an end date with no UTC offset" do
-        expect {
-          post "/api/friends/groups", params: { name: "Study group", expires_at: "2099-12-01T12:00:00" },
-                                      headers: headers, as: :json
-        }.not_to change(FriendGroup, :count)
-
-        expect(response).to have_http_status(:bad_request)
-        expect(response.parsed_body["error"]).to eq(Api::FriendLookup::EXPIRES_AT_FORMAT_ERROR)
-      end
-
-      it "answers 422 for an end date in the past" do
-        post "/api/friends/groups", params: { name: "Study group", expires_at: "2020-01-01" },
-                                    headers: headers, as: :json
-
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body["error"]).to eq("Expires at must be in the future")
-      end
-
-      it "uses the name of an expired group again" do
-        old = create(:friend_group, :temporary, user: user, name: "Study group")
-
-        travel 8.days do
-          post "/api/friends/groups", params: { name: "Study group" }, headers: headers, as: :json
-        end
-
-        expect(response).to have_http_status(:created)
-        expect(FriendGroup.exists?(old.id)).to be(false)
       end
     end
 

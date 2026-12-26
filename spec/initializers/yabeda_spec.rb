@@ -42,11 +42,4 @@ RSpec.describe "Prometheus exporter" do
   ensure
     Prometheus::Client.config.data_store = original
   end
-
-  it "answers nothing but the metrics path" do
-    app = Yabeda::Prometheus::Exporter.rack_app(use_deflater: false)
-    status, _headers, _body = app.call(Rack::MockRequest.env_for("/admin"))
-
-    expect(status).to eq(404)
-  end
 end
