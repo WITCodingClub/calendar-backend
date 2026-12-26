@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# twenty_five_live_id sequences start well above TwentyFiveLive::EventCategory::EVENT_CATEGORIES'
-# highest seeded id (124), so factory rows never collide with real category ids.
+# twenty_five_live_id sequences start well above the highest real 25Live category
+# id (124), so factory rows never collide with real category ids.
 # == Schema Information
 #
 # Table name: twenty_five_live_event_categories

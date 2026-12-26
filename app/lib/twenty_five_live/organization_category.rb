@@ -2,23 +2,6 @@
 
 module TwentyFiveLive
   class OrganizationCategory
-    attr_reader :id, :name, :sort_order, :defn_state
-
-    def initialize(id:, name:, sort_order:, defn_state:)
-      @id         = id
-      @name       = name
-      @sort_order = sort_order
-      @defn_state = defn_state
-    end
-
-    def active?
-      defn_state == 1
-    end
-
-    def to_s
-      name
-    end
-
     ORGANIZATION_CATEGORIES = [
       { category_id: 126, category_name: "Student Club - Leopard In Training",                       sort_order: 1,  defn_state: 1 },
       { category_id: 36, category_name: "Academic Affairs",                                          sort_order: 2,  defn_state: 1 },
@@ -46,20 +29,5 @@ module TwentyFiveLive
       { category_id: 93, category_name: "WIT Graduate",                                               sort_order: 24, defn_state: 1 },
       { category_id: 94, category_name: "WIT Undergraduate Day",                                      sort_order: 25, defn_state: 1 }
     ].freeze
-
-    def self.find_by_id(id)
-      raw = ORGANIZATION_CATEGORIES.find { |c| c[:category_id] == id }
-      return nil unless raw
-
-      new(id: raw[:category_id], name: raw[:category_name],
-          sort_order: raw[:sort_order], defn_state: raw[:defn_state])
-    end
-
-    def self.all
-      ORGANIZATION_CATEGORIES.map do |c|
-        new(id: c[:category_id], name: c[:category_name],
-            sort_order: c[:sort_order], defn_state: c[:defn_state])
-      end
-    end
   end
 end
