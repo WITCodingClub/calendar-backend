@@ -264,6 +264,21 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         expect(result[:changed_categories]).to contain_exactly("academic", "finals")
       end
 
+      it "skips a new entry that matches another event's content exactly" do
+        create(:university_calendar_event,
+               ics_uid:    "other-source@example.test",
+               summary:    "Orientation Panel",
+               category:   "campus_event",
+               start_time: at(2026, 10, 20, 11),
+               end_time:   at(2026, 10, 20, 12))
+        stub_feed("feed.ics")
+
+        result = described_class.call
+
+        expect(result).to include(created: 10, unchanged: 1)
+        expect(UniversityCalendarEvent.where(summary: "Orientation Panel").count).to eq(1)
+      end
+
       it "skips a new entry that closely resembles another event on the same day" do
         create(:university_calendar_event,
                ics_uid:    "other-source@example.test",

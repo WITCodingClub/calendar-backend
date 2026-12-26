@@ -199,6 +199,13 @@ RSpec.describe Course, type: :model do
       expect(lecture.link_slot).to eq("A")
       expect(lecture.link_key).to eq("AB")
     end
+
+    it "returns nil when the section is not linked" do
+      lecture = course(section_number: "01")
+
+      expect(lecture.link_slot).to be_nil
+      expect(lecture.link_key).to be_nil
+    end
   end
 
   describe "#cross_listed_crns" do

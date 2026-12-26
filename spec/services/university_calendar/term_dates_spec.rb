@@ -123,6 +123,14 @@ RSpec.describe UniversityCalendar::TermDates do
       end
     end
 
+    it "ignores a LeopardWeb listing that comes before the term's window" do
+      allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_return([ { code: term.uid } ])
+
+      travel_to(Time.zone.local(2030, 7, 25, 12)) do
+        expect(described_class.detect(2031, :fall)[:start_date]).to be_nil
+      end
+    end
+
     # Summer 2027 got 2026-07-25 and 2026-08-11: LeopardWeb listed it in July
     # 2026, and the Summer 2026 finals event carried its term id.
     it "keeps a summer term's dates out of the year before" do

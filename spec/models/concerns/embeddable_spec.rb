@@ -55,6 +55,12 @@ RSpec.describe Embeddable do
     end
   end
 
+  describe ".nearest_to" do
+    it "returns nothing for a blank vector" do
+      expect(CatalogCourse.nearest_to(nil, limit: 10)).to be_empty
+    end
+  end
+
   describe ".nearest_ids" do
     # The behaviour itself (a filter that drops the 40 nearest rows still
     # fills the limit) depends on the HNSW graph, and dead index entries left
@@ -73,6 +79,10 @@ RSpec.describe Embeddable do
       set_at   = statements.index { |sql| sql.include?("hnsw.iterative_scan = strict_order") }
       query_at = statements.index { |sql| sql.include?("<=>") }
       expect(set_at).to be < query_at
+    end
+
+    it "returns nothing for a blank vector" do
+      expect(CatalogCourse.nearest_ids(nil, limit: 5)).to eq([])
     end
   end
 
