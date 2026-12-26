@@ -12,7 +12,8 @@ module Dashboard
       @credentials = credentials.select { |credential| credential.provider == "google" }
       # OauthCredential#removable? from the loaded rows, with no query for each row.
       @can_disconnect = @credentials.size > 1
-      @add_account_url = add_account_url
+      # No email: the person picks any Google account.
+      @add_account_url = GoogleCalendar::Provider.connect_path(current_user)
       @extension_install_url = Rails.configuration.x.extension_install_url
 
       # The Outlook section shows only while the Microsoft Graph provider is on
@@ -21,7 +22,7 @@ module Dashboard
       return unless @microsoft_enabled
 
       @microsoft_credentials = credentials.select { |credential| credential.provider == "microsoft" }
-      @microsoft_connect_url = microsoft_connect_url
+      @microsoft_connect_url = MicrosoftGraph::CalendarProvider.connect_path(current_user)
     end
 
     def destroy
@@ -60,17 +61,6 @@ module Dashboard
       MicrosoftGraph::CalendarPlacementJob.perform_later(current_user, placement)
       redirect_to dashboard_connected_accounts_path,
                   notice: "Your classes are moving. This can take a minute."
-    end
-
-    private
-
-    # No email: the person picks any Google account.
-    def add_account_url
-      GoogleCalendar::Provider.connect_path(current_user)
-    end
-
-    def microsoft_connect_url
-      MicrosoftGraph::CalendarProvider.connect_path(current_user)
     end
   end
 end

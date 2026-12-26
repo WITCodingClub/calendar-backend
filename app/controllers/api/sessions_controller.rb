@@ -14,7 +14,7 @@ module Api
     end
 
     def destroy
-      session = find_by_any_id(current_user.user_sessions, params[:session_id])
+      session = PublicIds.find(current_user.user_sessions, params[:session_id])
       return render_error("Session not found", status: :not_found) if session.nil?
 
       authorize session, :destroy?

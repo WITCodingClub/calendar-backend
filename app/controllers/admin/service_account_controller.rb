@@ -11,9 +11,6 @@ module Admin
 
     # Not named authorize: that would replace Pundit authorize in this controller.
     def start
-      require "signet/oauth_2/client"
-      require "google/apis/calendar_v3"
-
       session[:oauth_state] = SecureRandom.hex(32)
       session[:oauth_initiator_user_id] = current_user.id
 
@@ -55,8 +52,6 @@ module Admin
       end
 
       session.delete(:oauth_state)
-
-      require "signet/oauth_2/client"
 
       callback_url = "#{app_base_url}/admin/oauth/callback"
 

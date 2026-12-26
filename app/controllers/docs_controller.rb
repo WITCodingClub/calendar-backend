@@ -57,7 +57,6 @@ class DocsController < ActionController::Base
     raise ActionController::UnknownFormat unless params[:format].in?([ nil, "md" ])
 
     source = PAGES.fetch(key)
-    raise ActionController::RoutingError, "No #{key} docs page" unless source.exist?
 
     expires_in CACHE_AGE, public: true
     render plain: source.read, content_type: "text/markdown"

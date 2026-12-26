@@ -48,7 +48,7 @@ module Api
     end
 
     def destroy
-      passkey = find_by_any_id(current_user.passkeys, params[:passkey_id])
+      passkey = PublicIds.find(current_user.passkeys, params[:passkey_id])
 
       if passkey.nil?
         render_error "Passkey not found", status: :not_found
@@ -133,7 +133,7 @@ module Api
       @current_user = user
     end
 
-    # A spent handoff already says who this is, and the page has no token to
+    # A valid handoff already says who this is, and the page has no token to
     # send. Anything without one still goes through the usual check.
     def authenticate_user_from_token!
       return if @current_user

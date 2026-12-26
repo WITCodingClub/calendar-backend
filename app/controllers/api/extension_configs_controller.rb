@@ -18,7 +18,7 @@ module Api
         sync_university_events: config.sync_university_events,
         university_event_categories: config.university_event_categories || [],
         show_historic_terms: config.show_historic_terms,
-        enrolled_terms: config.enrolled_terms || [],
+        enrolled_terms: config.enrolled_terms,
         usage_stats_enabled: config.usage_stats_enabled,
         available_university_event_categories: UniversityCalendarEvent::SYNCABLE_CATEGORIES.map do |category|
           {

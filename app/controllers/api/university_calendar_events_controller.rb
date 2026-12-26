@@ -17,18 +17,9 @@ module Api
         @events    = @events.by_categories(categories)
       end
 
-      if params[:start_date].present? && params[:end_date].present?
-        start_date = parse_date_param(:start_date)
-        end_date   = parse_date_param(:end_date)
-        @events    = @events.in_date_range(start_date, end_date)
-      end
-
-      if params[:term_id].present?
-        term = find_term
-        return unless term
-
-        @events = @events.for_term(term)
-      end
+      @events = filter_by_dates(@events)
+      @events = filter_by_term(@events)
+      return if performed?
 
       @events = @events.page(params[:page]).per(params[:per_page] || 25)
 
@@ -58,18 +49,10 @@ module Api
       authorize UniversityCalendarEvent, :index?
       @holidays = UniversityCalendarEvent.holidays.includes(:term).upcoming.order(:start_time)
 
-      if params[:term_id].present?
-        term = find_term
-        return unless term
+      @holidays = filter_by_term(@holidays)
+      return if performed?
 
-        @holidays = @holidays.for_term(term)
-      end
-
-      if params[:start_date].present? && params[:end_date].present?
-        start_date = parse_date_param(:start_date)
-        end_date   = parse_date_param(:end_date)
-        @holidays  = @holidays.in_date_range(start_date, end_date)
-      end
+      @holidays = filter_by_dates(@holidays)
 
       render json: { holidays: @holidays.map { |h| UniversityCalendarEventSerializer.new(h).as_json } }
     end
@@ -88,10 +71,21 @@ module Api
       raise ActiveRecord::RecordNotFound, "UniversityCalendarEvent not found" unless @event
     end
 
-    def find_term
+    def filter_by_dates(events)
+      return events unless params[:start_date].present? && params[:end_date].present?
+
+      events.in_date_range(parse_date_param(:start_date), parse_date_param(:end_date))
+    end
+
+    # Renders 404 for an unknown term_id. Call "return if performed?" after it.
+    def filter_by_term(events)
+      return events if params[:term_id].blank?
+
       term = Term.find_by_public_id(params[:term_id].to_s)
-      render_error "Term not found", status: :not_found unless term
-      term
+      return events.for_term(term) if term
+
+      render_error "Term not found", status: :not_found
+      events
     end
 
     def parse_date_param(param_name)

@@ -32,11 +32,6 @@ module Dashboard
       Term.where(id: sections.reorder(nil).select(:term_id)).reverse_chronological.to_a
     end
 
-    # The terms for the term picker, newest first.
-    def term_options
-      Term.reverse_chronological
-    end
-
     def page_param
       [ params[:page].to_s.to_i, 1 ].max
     end

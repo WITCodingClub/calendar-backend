@@ -10,12 +10,9 @@ module Dashboard
       authorize current_user, :show?
 
       preferences        = policy_scope(current_user.calendar_preferences)
-      @global_pref       = preferences.find_by(scope: :global)
-      @uni_cal_pref      = preferences.find_by(scope: :uni_cal_global)
+      @global_pref       = preferences.find_or_initialize_by(scope: :global)
+      @uni_cal_pref      = preferences.find_or_initialize_by(scope: :uni_cal_global)
       @event_type_prefs  = preferences.where(scope: :event_type)
-      @uni_cal_prefs     = preferences.where(scope: :uni_cal_category)
-      @global_pref     ||= current_user.calendar_preferences.build(scope: :global)
-      @uni_cal_pref    ||= current_user.calendar_preferences.build(scope: :uni_cal_global)
       @extension_config  = current_user.user_extension_config || current_user.build_user_extension_config
     end
 

@@ -55,7 +55,7 @@ module Api
     end
 
     def destroy
-      removal = Friendships::Removal.new(current_user, find_by_any_id!(User, params[:friend_id]))
+      removal = Friendships::Removal.new(current_user, PublicIds.find!(User, params[:friend_id]))
       return render_error("Friendship not found", status: :not_found) unless removal.found?
 
       authorize removal.friendship, :destroy?
@@ -75,7 +75,7 @@ module Api
     end
 
     def find_unexpired_friendship_or_request
-      friend_user = find_by_any_id!(User, params[:friend_id])
+      friend_user = PublicIds.find!(User, params[:friend_id])
       friendship  = Friendship.unexpired_between(current_user, friend_user)
       return friendship if friendship
 

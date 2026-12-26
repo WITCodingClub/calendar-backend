@@ -9,7 +9,6 @@ module Api
       flags = {}
       FeatureFlags::ALL_FLAGS.each do |flag_name|
         flipper_key = FeatureFlags::MAP[flag_name]
-        next if flipper_key.nil?
         flags[flag_name] = Flipper[flipper_key].enabled?(current_user)
       end
       render json: { feature_flags: flags }, status: :ok

@@ -27,7 +27,7 @@ module Api
 
       status, headers, body = transport.handle_request(request)
       headers.each { |name, value| response.headers[name] = value }
-      render body: read_body(body), status: status, content_type: headers["Content-Type"] || "application/json"
+      render body: body.join, status: status, content_type: "application/json"
     end
 
     # GET and DELETE /api/mcp. A stateless server has no event stream and no
@@ -91,17 +91,6 @@ module Api
       parts << %(error="#{error}") if error
       parts << %(error_description="#{description}") if description
       response.headers["WWW-Authenticate"] = "Bearer #{parts.join(', ')}"
-    end
-
-    # The transport answers with a list of strings, or with a stream body
-    # when it sends server events. Stateless JSON mode should not stream, but
-    # a stream body is read to the end so no answer is lost.
-    def read_body(body)
-      return body.join if body.respond_to?(:join)
-
-      buffer = StringIO.new
-      body.call(buffer)
-      buffer.string
     end
   end
 end

@@ -24,7 +24,7 @@ module Api
     end
 
     def find_accepted_friendship!
-      friend_user = find_by_any_id!(User, params[:friend_id])
+      friend_user = PublicIds.find!(User, params[:friend_id])
       friendship  = Friendship.accepted_between(current_user, friend_user)
       return friendship if friendship
 

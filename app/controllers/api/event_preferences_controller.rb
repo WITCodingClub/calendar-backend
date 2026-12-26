@@ -112,29 +112,14 @@ module Api
       if params[:meeting_time_id]
         id    = params[:meeting_time_id]
         scope = Course::MeetingTime.eager_load(course: :faculties)
-        @preferenceable = find_by_any_id!(scope, id)
-      elsif calendar_event_param
-        id    = calendar_event_param
+        @preferenceable = PublicIds.find!(scope, id)
+      else
+        id    = params[:calendar_event_id]
         scope = CalendarEvent.eager_load(meeting_time: { course: :faculties })
-        @preferenceable = find_by_any_id!(scope, id)
+        @preferenceable = PublicIds.find!(scope, id)
         # A CalendarEvent belongs to a specific user's calendar; enforce
         # ownership here so another user's event id can't leak preference data.
         authorize @preferenceable, :show?
-      else
-        render_error "Preferenceable not specified", status: :bad_request
-      end
-    end
-
-    # calendar_event_id comes from /calendar_events/:id.
-    def calendar_event_param
-      params[:calendar_event_id]
-    end
-
-    def transform_reminder_settings(settings)
-      return settings unless settings.is_a?(Array)
-
-      settings.map do |r|
-        r.is_a?(Hash) ? r.merge("method" => Preferences::Reminders.client_method(r["method"])) : r
       end
     end
   end

@@ -12,7 +12,7 @@ module Dashboard
 
       @query = params[:q].to_s.strip
       @term  = selected_term
-      @terms = term_options
+      @terms = Term.reverse_chronological
       people = Catalog::InstructorQuery.new.call(term_uid: @term&.uid, q: @query.presence)
                                        .page(page_param).per(CatalogPages::PER_PAGE)
       @page        = people

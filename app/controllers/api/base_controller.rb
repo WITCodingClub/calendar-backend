@@ -11,7 +11,6 @@ module Api
     include Api::DomainErrors
     include Api::LegacyRouteCounting
     include Api::TokenAuthentication
-    include Api::PublicIdLookupable
     include FeatureGate
 
     private

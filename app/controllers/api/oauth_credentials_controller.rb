@@ -32,7 +32,7 @@ module Api
         return
       end
 
-      credential = find_by_any_id(current_user.oauth_credentials, params[:credential_id])
+      credential = PublicIds.find(current_user.oauth_credentials, params[:credential_id])
       return render_error("OAuth credential not found", status: :not_found) if credential.nil?
 
       authorize credential, :destroy?

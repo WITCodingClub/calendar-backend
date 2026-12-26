@@ -155,7 +155,7 @@ module Api
 
       # A pending request or a stranger is not a friend, so both answer 404.
       def friendship_with!(friend_id)
-        friendship = Friendship.accepted_between(current_user, find_by_any_id(User, friend_id))
+        friendship = Friendship.accepted_between(current_user, PublicIds.find(User, friend_id))
         raise ActiveRecord::RecordNotFound, "Friend not found" if friendship.nil?
 
         friendship

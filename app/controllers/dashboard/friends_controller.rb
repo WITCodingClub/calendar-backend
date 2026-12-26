@@ -11,8 +11,7 @@ module Dashboard
                                    .sort_by { |f| f.friend_for(current_user).then { |u| [ u.first_name.to_s, u.last_name.to_s ] } }
       @friends = @friendships.map { |f| f.friend_for(current_user) }
       @friend_expiry_enabled = Friendships::Features.expiry?(current_user)
-      @incoming = current_user.incoming_friend_requests.includes(:requester).pending
-      @outgoing = current_user.outgoing_friend_requests.includes(:addressee).pending
+      @incoming = current_user.incoming_friend_requests.pending
 
       load_friend_groups
     end

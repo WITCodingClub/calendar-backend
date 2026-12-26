@@ -31,7 +31,6 @@ module Api
       case variables
       when String                       then variables.present? ? JSON.parse(variables) : {}
       when ActionController::Parameters then variables.to_unsafe_h
-      when Hash                         then variables
       when nil                          then {}
       else raise ArgumentError, "Unexpected variables: #{variables.class}"
       end
