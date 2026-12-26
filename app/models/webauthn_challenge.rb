@@ -52,7 +52,7 @@ class WebauthnChallenge < ApplicationRecord
     )
   end
 
-  # Returns the challenge string and removes the row, so the same handle can
+  # Returns the record and removes the row, so the same handle can
   # never be replayed. Returns nil for an unknown, expired, or mismatched row.
   def self.consume(handle:, purpose:)
     return nil if handle.blank?
