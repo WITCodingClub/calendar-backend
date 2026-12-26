@@ -20,7 +20,16 @@ class UserPolicy < ApplicationPolicy
   def revoke_session?            = admin?
   def view_enrollments?          = super_admin?
   def view_access_level?         = super_admin?
-  def edit_access_level?         = super_admin?
+  # An owner has powers that a super admin does not (AdminAccess), so only an
+  # owner can change the level of an owner.
+  def edit_access_level?         = super_admin? && (owner? || !record.owner?)
+
+  # The levels that the user can give to the record. Only an owner makes an owner.
+  def assignable_access_levels
+    return [] unless edit_access_level?
+
+    owner? ? User.access_levels.keys : User.access_levels.keys - [ "owner" ]
+  end
 
   class Scope < ApplicationPolicy::Scope
     def resolve = user&.admin_access? ? scope.all : scope.where(id: user&.id)
