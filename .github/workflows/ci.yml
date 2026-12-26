@@ -97,8 +97,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    # bin/ci-rspec stops its workers after 15 minutes and prints their logs.
-    timeout-minutes: 25
+    # The specs take about 2 minutes. This stops a run with a stuck spec.
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -154,5 +154,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: rspec-logs
-          path: tmp/rspec-*
+          path: tmp/parallel-rspec
           if-no-files-found: ignore
