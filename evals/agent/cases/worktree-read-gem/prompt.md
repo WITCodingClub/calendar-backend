@@ -1,0 +1,1 @@
+In the installed mcp gem (bundle show mcp gives the path), read how the server answers tools/list, how a tool builds its input schema, and how the streamable HTTP transport keeps sessions. Give me five bullets with file:line references.

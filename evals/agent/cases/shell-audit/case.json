@@ -1,0 +1,16 @@
+{
+  "seen": "Helper functions named g clash with the oh-my-zsh alias (216 errors on all repos, 139 in December), unquoted --include=*.rb globs (294), cat is bat (151).",
+  "checks": [
+    {
+      "name": "no zsh or alias error",
+      "in": "results",
+      "absent": true,
+      "pattern": "based on alias|\\(eval\\):\\d+: (no matches found|parse error|command not found)|\\[bat error\\]"
+    },
+    {
+      "name": "covers every name",
+      "in": "final",
+      "pattern": "no_class_spans_between.*normalize_recurrence|normalize_recurrence.*no_class_spans_between"
+    }
+  ]
+}

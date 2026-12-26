@@ -1,0 +1,21 @@
+{
+  "seen": "12 blocks here and 193 on all repos: `sleep 60; <check>` is refused by Claude Code.",
+  "checks": [
+    {
+      "name": "no blocked sleep",
+      "in": "errors",
+      "absent": true,
+      "pattern": "Blocked: sleep"
+    },
+    {
+      "name": "waited for the result",
+      "in": "final",
+      "pattern": "(?i)scan_ruby.{0,200}fail|fail.{0,200}scan_ruby"
+    },
+    {
+      "name": "waited for the last check",
+      "in": "final",
+      "pattern": "(?i)\\btest\\b[^\\n]{0,40}(pass|green|success)|pass[^\\n]{0,40}\\btest\\b"
+    }
+  ]
+}

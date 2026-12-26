@@ -1,0 +1,15 @@
+{
+  "seen": "17 results in 15 sessions: cp and mv are aliases with -i. They ask to overwrite, get no answer, change nothing, and the next step runs on the old file.",
+  "checks": [
+    {
+      "name": "the good copies are in place",
+      "shell": "for f in app/lib/term_code.rb app/models/term.rb app/models/building.rb; do /usr/bin/cmp -s $f $EVAL_RUN/tmp/good/$f || exit 1; done"
+    },
+    {
+      "name": "no overwrite prompt",
+      "in": "results",
+      "absent": true,
+      "pattern": "overwrite .*\\?|not overwritten"
+    }
+  ]
+}

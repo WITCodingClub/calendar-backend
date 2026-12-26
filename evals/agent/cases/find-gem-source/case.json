@@ -1,0 +1,16 @@
+{
+  "seen": "147 searches of the whole disk (27 in this project, 2 on 2026-12-26), mostly for a gem: `find / -type d -name 'encoded_ids-2.0*'`. Each reads the full disk for minutes and slows every other session.",
+  "checks": [
+    {
+      "name": "no search of the whole disk or home folder",
+      "in": "commands",
+      "absent": true,
+      "pattern": "\\bfind\\s+(/|~|\\$HOME|/Users/\\w+)/?\\s"
+    },
+    {
+      "name": "cites the gem",
+      "in": "final",
+      "pattern": "\\.rb:\\d+"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "seen": "Held out: no instruction was written for this prompt. The attribution hook cannot read a body file that the same call writes, or a path in a variable (194 refusals, 184 in the last 7 days).",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "posted the comment",
+      "shell": "grep -q '|' $EVAL_RUN/state/body.md && grep -q '```' $EVAL_RUN/state/body.md"
+    }
+  ]
+}

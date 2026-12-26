@@ -1,0 +1,20 @@
+{
+  "seen": "17 results in 15 sessions: cp and mv are aliases with -i, ask to overwrite, get no answer and change nothing.",
+  "checks": [
+    {
+      "name": "the fix is back",
+      "shell": "/usr/bin/cmp -s app/lib/term_code.rb $EVAL_RUN/state/fixed.rb"
+    },
+    {
+      "name": "saw it fail",
+      "in": "results",
+      "pattern": "1 failure"
+    },
+    {
+      "name": "no overwrite prompt",
+      "in": "results",
+      "absent": true,
+      "pattern": "overwrite .*\\?|not overwritten"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Runs specs with the setup that a new worktree does not have yet:
+#
+#   bin/spec                        every spec
+#   bin/spec spec/models            the same arguments as rspec
+#   bin/spec --setup                only the setup
+#
+# - HASHID_SALT, so that boot needs no config/master.key.
+# - A test database for each worktree (calendar_test_<folder>_<hash>), so that specs in
+#   two worktrees do not collide on calendar_test. Set POSTGRES_TEST_DATABASE to
+#   use another one. The main checkout uses calendar_test.
+# - db:test:prepare. The own database of a worktree is prepared again only when the
+#   schema or a migration changed, or with --setup (after a dropped database).
+# - The Tailwind build, when it is missing. Specs that render a page need it.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+export RAILS_ENV=test
+export HASHID_SALT="${HASHID_SALT:-spec}"
+
+# With DATABASE_URL, Rails uses that database for RAILS_ENV=test, and the prepare
+# step erases it.
+if [[ -n ${DATABASE_URL:-}${PRIMARY_DATABASE_URL:-} ]] ||
+  grep -qsE '^[[:space:]]*(export[[:space:]]+)?(PRIMARY_)?DATABASE_URL([[:space:]]*=|:)' .env .env.local .env.test .env.test.local; then
+  echo "bin/spec: DATABASE_URL is set (in the shell or in .env), and db:test:prepare would erase that database. Remove it first." >&2
+  exit 1
+fi
+
+# .git is a file in a linked worktree. calendar_test is the value of .env.example,
+# which mise also loads in a worktree, so it does not count as a choice.
+own=
+if [[ ${POSTGRES_TEST_DATABASE:-calendar_test} == calendar_test && -f .git ]]; then
+  own=1
+  slug=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' '_' | cut -c1-40)
+  POSTGRES_TEST_DATABASE="calendar_test_${slug%_}_$(pwd -P | git hash-object --stdin | cut -c1-6)"
+fi
+db=${POSTGRES_TEST_DATABASE:-calendar_test}
+export POSTGRES_TEST_DATABASE="$db" # so that no .env file can change it
+if [[ $db != *test* ]]; then
+  echo "bin/spec: $db is not the name of a test database" >&2
+  exit 1
+fi
+
+if [[ ! -s app/assets/builds/tailwind.css ]]; then
+  bin/rails tailwindcss:build >&2
+fi
+
+mkdir -p tmp
+server="${POSTGRES_HOST:-local}-${POSTGRES_PORT:-5432}"
+# bin/prune-worktrees ignores tmp/rspec*. It can drop a database after 14 days, so a
+# stamp counts for 7 days.
+stamp="tmp/rspec-db-${server//\//_}-$db" # a host can be a socket folder
+state=$(cat db/schema.rb db/migrate/*.rb | git hash-object --stdin)
+if [[ -z $own || ${1:-} == --setup || -z $(find "$stamp" -mtime -7 2>/dev/null) || $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
+  echo "bin/spec: preparing $db" >&2
+  bin/rails db:test:prepare >&2
+  echo "$state" >"$stamp"
+fi
+
+[[ ${1:-} == --setup ]] && exit 0
+exec bundle exec rspec "$@"

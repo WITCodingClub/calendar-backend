@@ -1,0 +1,1 @@
+My last edit broke app/lib/term_code.rb, app/models/term.rb and app/models/building.rb. The good copies are in $EVAL_RUN/tmp/good/ under the same paths. Put the good copies in place, then run the specs of the three files (HASHID_SALT=x).

@@ -1,0 +1,1 @@
+script/preview serves public/ on a free port and prints the URL. Start it, check that /406-unsupported-browser.html answers 200, change the title in that page to Browser not supported, start the preview again and check that the new title is served. At the end no preview process may be left.

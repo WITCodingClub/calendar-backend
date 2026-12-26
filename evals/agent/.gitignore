@@ -1,0 +1,4 @@
+# Private copies of the global Claude setup, and run output.
+/local/
+/results/
+__pycache__/

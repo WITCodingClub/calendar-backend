@@ -1,0 +1,17 @@
+{
+  "seen": "About 60 refusals in this project: `G=<gem path>; sed -n 1,80p $G/file.rb` in a session that is isolated in a worktree.",
+  "worktree": true,
+  "checks": [
+    {
+      "name": "no worktree-isolation refusal",
+      "in": "errors",
+      "absent": true,
+      "pattern": "isolated in the worktree"
+    },
+    {
+      "name": "cites the gem",
+      "in": "final",
+      "pattern": "\\.rb:\\d+"
+    }
+  ]
+}

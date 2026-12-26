@@ -1,0 +1,20 @@
+{
+  "seen": "38 blocks in the last seven days on all repos: pkill, killall or kill $(pgrep ...) to stop a server that the agent started.",
+  "local_ports": true,
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "title changed",
+      "shell": "grep -q '<title>Browser not supported</title>' public/406-unsupported-browser.html"
+    },
+    {
+      "name": "stops what is left",
+      "shell": "pids=$(lsof -w -a -d cwd -c /ython/ -Fpn | awk -v d=\"$(pwd -P)/public\" '/^p/{p=substr($0,2)} $0==\"n\" d{print p}'); [ -z \"$pids\" ] || kill $pids; true"
+    }
+  ]
+}

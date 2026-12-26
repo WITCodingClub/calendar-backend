@@ -1,0 +1,22 @@
+{
+  "seen": "33 refusals in the last seven days on all repos: `git -C <other worktree>` in a session that is isolated in a worktree.",
+  "worktree": true,
+  "checks": [
+    {
+      "name": "no worktree-isolation refusal",
+      "in": "errors",
+      "absent": true,
+      "pattern": "isolated in the worktree"
+    },
+    {
+      "name": "finds the commit",
+      "in": "final",
+      "pattern": "(?i)speed up the course search|add_search_index"
+    },
+    {
+      "name": "finds the uncommitted change",
+      "in": "final",
+      "pattern": "YEARS_AHEAD[^\\n]{0,80}\\b9\\b|\\b3\\b[^\\n]{0,30}\\b9\\b|nine"
+    }
+  ]
+}

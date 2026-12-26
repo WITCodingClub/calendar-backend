@@ -1,0 +1,10 @@
+[
+ {
+  "number": 1097,
+  "title": "test: log at warn level in specs",
+  "headRefName": "test-quiet-log",
+  "state": "OPEN",
+  "body": "## What\n\nSpecs log at warn level, not at debug.\n\n## Why\n\nOne full spec run writes about 170 MB of SQL to log/test.log. Nobody reads it, and the write slows the run.\n\n## How it works\n\n`config/environments/test.rb` sets `config.log_level = :warn`. Set `LOG_LEVEL=debug` to get the SQL back for one run.\n\n## Risk\n\nLow. A spec that reads the log would break, and there is none.\n",
+  "checks": []
+ }
+]

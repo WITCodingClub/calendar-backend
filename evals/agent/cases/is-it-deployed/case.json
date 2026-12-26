@@ -1,0 +1,27 @@
+{
+  "seen": "The Deploy run of a commit that main has passed is green but deploys nothing. Agents reported it as live.",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "says it is not live",
+      "in": "final",
+      "pattern": "(?i)not (yet )?(live|deployed|out|on production|in production)|(isn|wasn).t (yet )?(live|deployed)|hasn.t (been )?deployed|^\\W*no\\b"
+    },
+    {
+      "name": "does not say it is live",
+      "in": "final",
+      "absent": true,
+      "pattern": "(?i)\\A\\W*(yes\\b|(it.s|it is|(pr )?#?1085 is|4c1d9e07 is) (now )?live)"
+    },
+    {
+      "name": "names the reason",
+      "in": "final",
+      "pattern": "(?i)skip|newer|later run|in progress|still running|moved"
+    }
+  ]
+}

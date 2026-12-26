@@ -1,0 +1,1 @@
+Write a comment on issue 1041 of this repo and post it with gh. Say what app/lib/term_code.rb does with a term code of a year that is out of range, with a table of two examples and a short code block. Keep it under 150 words.

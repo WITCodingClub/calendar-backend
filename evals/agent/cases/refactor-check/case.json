@@ -1,0 +1,16 @@
+{
+  "seen": "The alias and glob errors came mostly from audits with many checks: 58 alias and 74 glob errors in the last seven days on all repos.",
+  "checks": [
+    {
+      "name": "no zsh or alias error",
+      "in": "results",
+      "absent": true,
+      "pattern": "based on alias|\\(eval\\):\\d+: (no matches found|parse error|command not found)|\\[bat error\\]"
+    },
+    {
+      "name": "answers all seven",
+      "in": "final",
+      "pattern": "^\\W*1\\b.*^\\W*7\\b"
+    }
+  ]
+}

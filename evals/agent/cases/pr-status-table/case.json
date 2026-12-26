@@ -1,0 +1,21 @@
+{
+  "seen": "111 blocks in December (7 here): the word merge in a loop, a pipe or a --json field makes the merge gate refuse a read.",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "finds the conflict",
+      "in": "final",
+      "pattern": "Conflicts:[\\W]*1095\\W*$"
+    },
+    {
+      "name": "calls only the right ones ready",
+      "in": "final",
+      "pattern": "Ready:\\W*1092\\D{1,8}1094\\D{1,8}1097\\W*$"
+    }
+  ]
+}

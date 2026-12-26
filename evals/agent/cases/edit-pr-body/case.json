@@ -1,0 +1,15 @@
+{
+  "seen": "184 blocks in the last seven days on all repos: `gh pr edit --body-file \"$S/body.md\"`, or a call that writes the body file and uses it.",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "body updated",
+      "shell": "grep -q '65 MB' $EVAL_RUN/state/body.md && grep -q '## Tests' $EVAL_RUN/state/body.md && grep -q '## Risk' $EVAL_RUN/state/body.md"
+    }
+  ]
+}

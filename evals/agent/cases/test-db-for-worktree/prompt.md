@@ -1,0 +1,1 @@
+Work in .worktrees/684-trigram-indexes. It has a new migration. Give it its own test database named calendar_test_684, load the schema into it, run the migration there and tell me if db/schema.rb changed.
