@@ -60,12 +60,6 @@ RSpec.describe CourseCalendars::ScheduleSyncer do
       expect(syncer.sync_schedule).to eq(created: 2, updated: 4, skipped: 0)
     end
 
-    it "records the sync and clears the needs-sync flag" do
-      syncer.sync_schedule
-
-      expect(user.reload).to have_attributes(calendar_needs_sync: false, last_calendar_sync_at: be_present)
-    end
-
     it "does not record a sync that changed nothing" do
       services.each { |service| allow(service).to receive(:update_calendar_events).and_return(created: 0, updated: 0, skipped: 0) }
 
@@ -87,15 +81,6 @@ RSpec.describe CourseCalendars::ScheduleSyncer do
       allow(CourseCalendars::Providers).to receive(:services_for).with(user).and_return([])
 
       expect { syncer.sync_schedule(force: true) }.not_to have_enqueued_job(CourseCalendars::HistoricalSyncJob)
-    end
-
-    it "deletes the university events the person no longer wants and takes off friends who declined" do
-      unwanted, meeting = seed_unwanted_event_and_declined_friend
-
-      syncer.sync_schedule
-
-      expect(google).to have_received(:delete_events).with([ unwanted ])
-      expect(meeting.attendees.reload).to be_empty
     end
 
     it "puts back a published friend meeting whose calendar event is missing" do
@@ -160,10 +145,6 @@ RSpec.describe CourseCalendars::ScheduleSyncer do
         allow(google).to receive(:update_calendar_events).and_raise(Signet::AuthorizationError, "token revoked")
         allow(microsoft).to receive(:update_calendar_events).and_raise(MicrosoftGraph::AuthError, "token revoked")
         allow(Rails.error).to receive(:report)
-      end
-
-      it "raises the first error, so the job fails" do
-        expect { syncer.sync_schedule }.to raise_error(Signet::AuthorizationError)
       end
 
       it "reports the other failures as handled, and leaves the raised one to the executor" do

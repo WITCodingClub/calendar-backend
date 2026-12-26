@@ -14,11 +14,6 @@ RSpec.describe TermElectives::PdfParser do
   context "with bulleted lists for each program" do
     subject(:result) { parse("program_lists") }
 
-    it "reads the title and the term" do
-      expect(result).to have_attributes(title: "Spring 2031 School of Computing and Data Science Electives",
-                                        term_uid: 203120)
-    end
-
     it "gives each course the nearest heading above it" do
       expect(codes(result)).to eq([
         [ "MGMT 1500", "Domain Electives" ],

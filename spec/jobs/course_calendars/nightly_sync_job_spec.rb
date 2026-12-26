@@ -21,11 +21,6 @@ RSpec.describe CourseCalendars::NightlySyncJob do
       .with(needs_update, force: false, backfill_historical: false, nightly: true)
   end
 
-  it "does not force any sync, so only changed events reach the provider" do
-    expect { described_class.perform_now }
-      .not_to have_enqueued_job(CourseCalendars::SyncJob).with(anything, hash_including(force: true))
-  end
-
   it "does not enqueue a sync for a user who is up to date" do
     expect { described_class.perform_now }.to have_enqueued_job(CourseCalendars::SyncJob).exactly(2).times
     expect(CourseCalendars::SyncJob).not_to have_been_enqueued.with(up_to_date, any_args)

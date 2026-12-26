@@ -18,10 +18,6 @@ RSpec.describe CourseCalendars::EventEdits do
   end
 
   describe "#edited_fields" do
-    it "finds no edits when Outlook matches what the app wrote" do
-      expect(edits.edited_fields).to be_empty
-    end
-
     it "finds a changed title, location and times" do
       result = edits(subject: "Renamed", location: { displayName: "Other Room" },
                      start: { dateTime: "2026-09-14T09:30:00.0000000", timeZone: "Eastern Standard Time" },

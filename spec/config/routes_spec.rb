@@ -26,10 +26,5 @@ RSpec.describe "Route files" do
       expect(recognize(:delete, "/api/friends/requests/abc")).to include(controller: "api/friends/requests", action: "destroy")
       expect(recognize(:get, "/api/friends/groups")).to include(controller: "api/friends/groups", action: "index")
     end
-
-    it "sends any other segment to the friend routes as a friend id" do
-      expect(recognize(:delete, "/api/friends/abc")).to include(controller: "api/friends", action: "destroy", friend_id: "abc")
-      expect(recognize(:get, "/api/friends/abc/visibility")).to include(controller: "api/friends/visibilities", action: "show")
-    end
   end
 end

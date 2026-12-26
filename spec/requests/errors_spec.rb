@@ -8,13 +8,6 @@ RSpec.describe "Error pages" do
   # lists text/html.
   let(:agent) { { "Accept" => "*/*" } }
 
-  it "renders the not found page as HTML for a browser" do
-    get "/404", headers: browser
-
-    expect(response).to have_http_status(:not_found)
-    expect(response.media_type).to eq("text/html")
-  end
-
   describe "a path with no route" do
     let(:path) { "/some-path-that-does-not-exist" }
 

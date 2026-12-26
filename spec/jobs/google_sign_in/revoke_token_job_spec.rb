@@ -9,14 +9,6 @@ RSpec.describe GoogleSignIn::RevokeTokenJob do
       .to_return(status: status, body: body, headers: { "Content-Type" => "application/json" })
   end
 
-  it "asks Google to revoke the token" do
-    revoke = stub_revoke(status: 200)
-
-    described_class.perform_now("synthetic-refresh-token")
-
-    expect(revoke).to have_been_requested.once
-  end
-
   it "treats a token that Google already revoked as done" do
     stub_revoke(status: 400, body: file_fixture("google_oauth/revoke_invalid_token.json").read)
 

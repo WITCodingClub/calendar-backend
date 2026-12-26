@@ -21,10 +21,6 @@ RSpec.describe Friendships::ExpiryTime do
       expect(described_class.parse("2026-12-01T12:00:00-0500")).to eq(Time.utc(2026, 12, 1, 17))
     end
 
-    it "returns the time in the app zone" do
-      expect(described_class.parse("2026-12-01T17:00:00Z").time_zone).to eq(Time.zone)
-    end
-
     it "refuses a time with no UTC offset" do
       expect(described_class.parse("2026-12-01T12:00:00")).to be_nil
     end

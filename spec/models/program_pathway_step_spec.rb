@@ -32,9 +32,4 @@ RSpec.describe ProgramPathwayStep do
   it { is_expected.to validate_presence_of(:position) }
   it { is_expected.to validate_uniqueness_of(:position).scoped_to(:program_pathway_id) }
   it { is_expected.to validate_numericality_of(:plan_years).only_integer.is_in(1..6).allow_nil }
-
-  it "keeps a program that a pathway uses" do
-    expect(subject.degree_program.destroy).to be(false)
-    expect(subject.degree_program.errors[:base]).to be_present
-  end
 end

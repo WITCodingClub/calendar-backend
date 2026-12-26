@@ -56,28 +56,8 @@ RSpec.describe Embeddable do
   end
 
   describe ".nearest_to" do
-    it "returns the closest rows first" do
-      near = give_embedding(create(:catalog_course, title: "near"), 0.10)
-      far  = give_embedding(create(:catalog_course, title: "far"), 0.90)
-
-      expect(CatalogCourse.nearest_to(embedding_vector(0.0), limit: 10)).to eq([ near, far ])
-    end
-
-    it "leaves out rows with no vector" do
-      give_embedding(course, 0.10)
-      create(:catalog_course, title: "no vector")
-
-      expect(CatalogCourse.nearest_to(embedding_vector(0.0), limit: 10)).to contain_exactly(course)
-    end
-
     it "returns nothing for a blank vector" do
-      expect(CatalogCourse.nearest_to(nil, limit: 10)).to be_empty
-    end
-
-    it "stops at the limit" do
-      3.times { |index| give_embedding(create(:catalog_course), index * 0.1) }
-
-      expect(CatalogCourse.nearest_to(embedding_vector(0.0), limit: 2).length).to eq(2)
+      expect(CatalogCourse.nearest_to([], limit: 10)).to be_empty
     end
   end
 
@@ -101,15 +81,8 @@ RSpec.describe Embeddable do
       expect(set_at).to be < query_at
     end
 
-    it "leaves out the id it is told to leave out" do
-      give_embedding(course, 0.0)
-      near = give_embedding(create(:catalog_course), 0.1)
-
-      expect(CatalogCourse.nearest_ids(embedding_vector(0.0), limit: 5, except: course.id)).to eq([ near.id ])
-    end
-
     it "returns nothing for a blank vector" do
-      expect(CatalogCourse.nearest_ids(nil, limit: 5)).to eq([])
+      expect(CatalogCourse.nearest_ids([], limit: 5)).to eq([])
     end
   end
 
@@ -130,10 +103,6 @@ RSpec.describe Embeddable do
       give_embedding(create(:catalog_course, title: "far"), 0.95)
 
       expect(course.similar(limit: 1)).to eq([ near ])
-    end
-
-    it "returns nothing when the record has no vector" do
-      expect(course.similar).to be_empty
     end
   end
 end

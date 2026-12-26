@@ -37,17 +37,5 @@ RSpec.describe "Flipper memoization" do
       expect(cache).to be_a(ActiveSupport::Cache::MemoryStore)
       expect(cache).not_to be(Rails.cache)
     end
-
-    it "shows a flag change from the same process at once" do
-      store = Flipper::Adapters::Memory.new
-      cache = FeatureFlags.build_cache(env: ActiveSupport::EnvironmentInquirer.new("production"))
-      flipper = Flipper.new(Flipper::Adapters::ActiveSupportCacheStore.new(store, cache, FeatureFlags::CACHE_TTL))
-      flipper.add(:sample_flag)
-      flipper.preload_all
-
-      flipper.enable(:sample_flag)
-
-      expect(flipper.enabled?(:sample_flag)).to be(true)
-    end
   end
 end

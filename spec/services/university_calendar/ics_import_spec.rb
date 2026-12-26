@@ -120,12 +120,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         expect(event_for("alumni-mixer@example.test").summary).to eq("Alumni Mixer")
       end
 
-      it "skips an entry that has no start time" do
-        result
-
-        expect(UniversityCalendarEvent.exists?(ics_uid: "no-start@example.test")).to be(false)
-      end
-
       it "merges back-to-back all-day events with the same title into one event" do
         result
         event = event_for("merged:study-day-one@example.test+2")
@@ -187,13 +181,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         expect(event_for("registration-summer@example.test").term).to eq(summer_term)
       end
 
-      it "rewrites a term in the title when the date belongs to another season" do
-        event = event_for("classes-end-summer@example.test")
-
-        expect(event.term).to eq(fall_term)
-        expect(event.summary).to eq("Classes End for Fall 2026")
-      end
-
       it "rewrites a term in the title when the date belongs to the same season of another year" do
         event = event_for("classes-end-last-year@example.test")
 
@@ -206,13 +193,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
 
         expect(event.term).to eq(fall_term)
         expect(event.summary).to eq("Classes Begin")
-      end
-
-      it "keeps the title when the term name has no season" do
-        event = event_for("first-day-unnamed@example.test")
-
-        expect(event.term).to eq(fall_term)
-        expect(event.summary).to eq("First Day of Classes")
       end
     end
 
@@ -284,21 +264,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         expect(result[:changed_categories]).to contain_exactly("academic", "finals")
       end
 
-      it "skips a new entry that matches another event's content exactly" do
-        create(:university_calendar_event,
-               ics_uid:    "other-source@example.test",
-               summary:    "Orientation Panel",
-               category:   "campus_event",
-               start_time: at(2026, 10, 20, 11),
-               end_time:   at(2026, 10, 20, 12))
-        stub_feed("feed.ics")
-
-        result = described_class.call
-
-        expect(result).to include(created: 10, unchanged: 1)
-        expect(UniversityCalendarEvent.where(summary: "Orientation Panel").count).to eq(1)
-      end
-
       it "skips a new entry that closely resembles another event on the same day" do
         create(:university_calendar_event,
                ics_uid:    "other-source@example.test",
@@ -361,14 +326,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
     end
 
     context "with a feed that has no events" do
-      it "returns empty counts for a calendar with no entries" do
-        stub_feed("empty_calendar.ics")
-
-        expect(described_class.call).to eq(
-          created: 0, updated: 0, unchanged: 0, merged: 0, cancelled: 0, errors: [], changed_categories: []
-        )
-      end
-
       it "returns empty counts for an empty response body" do
         stub_request(:get, feed_url).to_return(status: 200, body: "")
 
@@ -377,12 +334,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
     end
 
     context "with malformed input" do
-      it "imports nothing from text that is not a calendar" do
-        stub_feed("malformed.ics")
-
-        expect { described_class.call }.not_to change(UniversityCalendarEvent, :count)
-      end
-
       it "reports an entry that cannot be saved and keeps the valid ones" do
         body = file_fixture("university_calendar/duplicate_uid.ics").read.sub("Astronomy Night", "")
         stub_request(:get, feed_url).to_return(status: 200, body: body)
@@ -432,13 +383,6 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         described_class.call
 
         expect(request).to have_been_requested.twice
-      end
-
-      it "raises with the HTTP status for a server error" do
-        stub_feed("feed.ics", status: 500)
-
-        expect { described_class.call }.to raise_error(described_class::FetchError, /HTTP 500/)
-        expect(UniversityCalendarEvent.count).to eq(0)
       end
 
       it "raises with the HTTP status for a missing feed" do

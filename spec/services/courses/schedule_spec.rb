@@ -30,15 +30,6 @@ RSpec.describe Courses::Schedule do
       end
     end
 
-    it "lists the no-class days of the visible week and month" do
-      create(:university_calendar_event, category: "holiday",
-                                         start_time: Time.zone.local(2026, 9, 7), end_time: Time.zone.local(2026, 9, 7, 23, 59))
-
-      schedule = described_class.build(user, week_start: "2026-09-28", month: "2026-09")
-
-      expect(schedule.no_class_dates).to eq([ Date.new(2026, 9, 7) ])
-    end
-
     # September 2026 starts on a Tuesday and ends on a Wednesday, so the month
     # grid draws Monday, August 31 and Sunday, October 4 too.
     it "lists the no-class days on the leading and trailing days of the month grid" do

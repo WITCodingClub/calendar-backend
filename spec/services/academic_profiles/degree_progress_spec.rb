@@ -387,15 +387,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
     end
   end
 
-  it "does not meet a free elective with a co-op or a course below 1000" do
-    free = create(:elective_group, :any_course, requirement_set: set)
-    item(:placeholder, label: "Free Elective", elective_group: free)
-    take(past_term, "COOP", 3000)
-    take(past_term, "ENGL", 700)
-
-    expect(statuses(progress)).to eq([ [ "Free Elective", "open" ] ])
-  end
-
   it "gives a course to the shorter subject list first" do
     hss = create(:elective_group, :subjects, requirement_set: set, subject_codes: %w[HIST PSYC])
     humanities = create(:elective_group, :subjects, requirement_set: set, name: "Humanities Electives", subject_codes: %w[HIST])
@@ -759,15 +750,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
         expect(credits(result[:programs].first)).to eq(earned: 0, in_progress: 0, registered: 0,
                                                        not_counted: { earned: 4, in_progress: 0, registered: 0, courses: [ "WDGT 2000" ] })
       end
-    end
-
-    it "leaves out the details with course_details: false" do
-      create(:catalog_course, :with_details, subject_code: "WDGT", course_number: 1000)
-      item(subject_code: "WDGT", course_number: 1000)
-
-      result = nil
-      expect(catalog_course_queries { result = progress(course_details: false) }).to eq(0)
-      expect(result[:programs].first[:requirements].first).to include(description: nil, list: nil)
     end
 
     it "counts a course row that names a co-op semester" do

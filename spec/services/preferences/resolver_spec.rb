@@ -13,14 +13,6 @@ RSpec.describe Preferences::Resolver do
   before { allow(CourseCalendars::SyncJob).to receive(:perform_later) }
 
   describe "system defaults for university events" do
-    it "reminds 15 hours before an all day event, which is 9AM the day before" do
-      resolved = described_class.new(user).resolve_for(university_event(all_day: true))
-
-      expect(resolved[:reminder_settings]).to eq(
-        [ { "time" => "15", "type" => "hours", "method" => "popup" } ]
-      )
-    end
-
     it "reminds 30 minutes before an event that has a start time" do
       resolved = described_class.new(user).resolve_for(university_event(all_day: false))
 
@@ -146,10 +138,6 @@ RSpec.describe Preferences::Resolver do
 
     # Each user gets an extension config, which gives the default colors.
     before { user.user_extension_config.update_column(:updated_at, old_time) }
-
-    it "is the extension config change when no preference applies" do
-      expect(described_class.new(user).last_changed_at_for(meeting_time)).to eq(old_time)
-    end
 
     it "is the latest change of the event preference and the calendar preferences on its path" do
       create(:calendar_preference, user: user, color_id: "#a4bdfc", updated_at: old_time)

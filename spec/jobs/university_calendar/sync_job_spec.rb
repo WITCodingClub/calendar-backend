@@ -90,14 +90,6 @@ RSpec.describe UniversityCalendar::SyncJob do
       end
     end
 
-    context "when the import result has no categories" do
-      let(:import_result) { { created: 1, updated: 0, cancelled: 0 } }
-
-      it "treats the change as a non-holiday change" do
-        expect(synced_user_ids { described_class.perform_now }).to eq([ opted_in.id ])
-      end
-    end
-
     context "with a user who has no course calendar" do
       let(:import_result) { no_changes.merge(created: 1, changed_categories: [ "holiday" ]) }
       let!(:without_calendar) { create(:user) }

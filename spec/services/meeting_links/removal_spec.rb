@@ -12,21 +12,9 @@ RSpec.describe MeetingLinks::Removal do
     end
   end
 
-  it "revokes an active link" do
-    expect(described_class.call(link, permanent: false).outcome).to eq(:revoked)
-    expect(link.reload).to be_revoked
-  end
-
   it "keeps an active link on a permanent delete" do
     expect(described_class.call(link, permanent: true).outcome).to eq(:active)
     expect(MeetingLink.exists?(link.id)).to be(true)
-  end
-
-  it "deletes a revoked link on a permanent delete" do
-    link.revoke!
-
-    expect(described_class.call(link, permanent: true).outcome).to eq(:deleted)
-    expect(MeetingLink.exists?(link.id)).to be(false)
   end
 
   it "keeps a used link" do

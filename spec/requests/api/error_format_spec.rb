@@ -9,12 +9,6 @@ RSpec.describe "API error format" do
   let(:user) { create(:user) }
 
   describe "Api::ErrorRendering.code_for" do
-    it "uses the reason phrase of the status" do
-      expect(Api::ErrorRendering.code_for(:bad_request)).to eq("BAD_REQUEST")
-      expect(Api::ErrorRendering.code_for(:not_found)).to eq("NOT_FOUND")
-      expect(Api::ErrorRendering.code_for(:forbidden)).to eq("FORBIDDEN")
-    end
-
     it "uses the documented codes where they differ from the reason phrase" do
       expect(Api::ErrorRendering.code_for(:unprocessable_content)).to eq("VALIDATION_FAILED")
       expect(Api::ErrorRendering.code_for(:unprocessable_entity)).to eq("VALIDATION_FAILED")

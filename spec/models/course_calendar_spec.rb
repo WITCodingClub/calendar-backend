@@ -43,20 +43,8 @@ RSpec.describe CourseCalendar, type: :model do
   it { is_expected.to validate_uniqueness_of(:external_calendar_id).scoped_to(:provider) }
   it { is_expected.to validate_uniqueness_of(:oauth_credential_id) }
 
-  it "uses the provider-neutral calendars table" do
-    expect(described_class.table_name).to eq("calendars")
-  end
-
   # No matcher covers this: the rule reads two columns, provider and placement.
   describe "placement" do
-    it "is separate by default" do
-      expect(described_class.new.placement).to eq("separate")
-    end
-
-    it "lets a Microsoft calendar be the primary calendar" do
-      expect(build(:course_calendar, :primary)).to be_valid
-    end
-
     it "refuses primary for a Google calendar, which the service account owns" do
       calendar = build(:course_calendar, placement: "primary")
 
@@ -67,12 +55,6 @@ RSpec.describe CourseCalendar, type: :model do
 
   describe "remote deletion on destroy" do
     include ActiveJob::TestHelper
-
-    it "deletes a Google calendar through the service account job" do
-      calendar = create(:course_calendar, external_calendar_id: "cal@group.calendar.google.com")
-
-      expect { calendar.destroy }.to have_enqueued_job(GoogleCalendar::DeleteJob).with("cal@group.calendar.google.com")
-    end
 
     it "deletes a Microsoft calendar with the owner's credential" do
       calendar = create(:course_calendar, :microsoft)

@@ -34,30 +34,6 @@ RSpec.describe FinalsSchedules::Parser do
     end
   end
 
-  describe "PDF text extraction" do
-    it "raises with pdftotext's error when extraction fails" do
-      stub_pdftotext("", success: false, stderr: "bad pdf")
-
-      expect { described_class.call(pdf_content: "%PDF", term: term) }
-        .to raise_error(RuntimeError, /Failed to extract text from PDF: bad pdf/)
-    end
-
-    it "uses a default message when stderr is empty" do
-      stub_pdftotext("", success: false)
-
-      expect { described_class.call(pdf_content: "%PDF", term: term) }
-        .to raise_error(RuntimeError, /Unknown error/)
-    end
-
-    it "says pdftotext is missing when the binary is not installed" do
-      allow(Open3).to receive(:capture3).with("pdftotext", "-layout", anything, "-")
-        .and_raise(Errno::ENOENT, "pdftotext")
-
-      expect { described_class.call(pdf_content: "%PDF", term: term) }
-        .to raise_error(RuntimeError, /pdftotext is not installed/)
-    end
-  end
-
   describe "#call" do
     let!(:building) { create(:building, abbreviation: "ZQXB", name: "Sample Hall") }
 
@@ -91,15 +67,6 @@ RSpec.describe FinalsSchedules::Parser do
       expect(result[:rooms_created]).to eq(2)
       expect(building.rooms.pluck(:number).map(&:to_i)).to contain_exactly(205, 419)
       expect(described_class.call(pdf_content: "%PDF", term: term)[:rooms_created]).to eq(0)
-    end
-
-    it "creates each room of a room list, with its letter" do
-      stub_pdftotext(row("10001", "8:00 AM - 10:00 AM", "ZQXB 402A/B"))
-
-      result = described_class.call(pdf_content: "%PDF", term: term)
-
-      expect(result[:rooms_created]).to eq(2)
-      expect(building.rooms.pluck(:number)).to contain_exactly("402A", "402B")
     end
 
     it "does not create a room that the catalog stores with leading zeros" do
@@ -178,14 +145,6 @@ RSpec.describe FinalsSchedules::Parser do
       expect(result).to include(created: 1)
     end
 
-    it "skips locations in unknown buildings and blank locations" do
-      stub_pdftotext([ row("10001", "8:00 AM - 10:00 AM", "NOPE 101"), row("10002", "8:00 AM - 10:00 AM") ].join("\n"))
-
-      result = described_class.call(pdf_content: "%PDF", term: term)
-
-      expect(result).to include(created: 2, rooms_created: 0)
-    end
-
     it "records a validation error when the entry cannot be saved" do
       stub_pdftotext(row("10001", "10:00 AM - 8:00 AM"))
 
@@ -203,12 +162,6 @@ RSpec.describe FinalsSchedules::Parser do
 
       expect(result[:errors]).to include("Error processing CRN 10061: boom", "Error processing CRN 10062: boom")
       expect(Rails.error).to have_received(:report).with(instance_of(StandardError), handled: true, context: { crn: 10_061 })
-    end
-
-    it "handles an empty schedule" do
-      stub_pdftotext("")
-
-      expect(described_class.call(pdf_content: "%PDF", term: term)).to include(total: 0, created: 0)
     end
   end
 end

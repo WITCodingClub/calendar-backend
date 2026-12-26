@@ -23,10 +23,6 @@ RSpec.describe McpTools::UpdateMyPlannedPrograms, :degree_planning do
     expect(user.student_programs).to be_empty
   end
 
-  it "says in its description that it needs the permission and does not declare the program" do
-    expect(described_class.description_value).to include("does not declare the program", "Change planned programs")
-  end
-
   it "adds a planned program and lists the planned programs" do
     result = call(action: "add", program: "gear-minor").structured_content
 

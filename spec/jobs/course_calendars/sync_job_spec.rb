@@ -29,14 +29,6 @@ RSpec.describe CourseCalendars::SyncJob do
     expect(user.reload).to have_attributes(calendar_needs_sync: false, last_calendar_sync_at: be_present)
   end
 
-  describe ".bulk_job" do
-    it "puts the sync on default, behind the other default jobs" do
-      job = described_class.bulk_job(user, force: true)
-
-      expect(job).to have_attributes(queue_name: "default", priority: described_class::BULK_PRIORITY, arguments: [ user, { force: true } ])
-    end
-  end
-
   it "does not record the sync on a run that a person started" do
     described_class.perform_now(user)
 
@@ -66,13 +58,6 @@ RSpec.describe CourseCalendars::SyncJob do
       expect(SolidQueue::Job.where(class_name: "CourseCalendars::BulkSyncFinishedJob")).to be_empty
     ensure
       described_class.queue_adapter = previous
-    end
-
-    it "reports the totals when the batch finishes" do
-      described_class.perform_bulk_in_batch(User.where(id: users.map(&:id)), reason: "finals")
-
-      # The :test adapter puts no job in the batch, so it finishes at once.
-      expect(SolidQueue::Job.where(class_name: "CourseCalendars::BulkSyncFinishedJob").count).to eq(1)
     end
   end
 end

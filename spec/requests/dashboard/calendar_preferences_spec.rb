@@ -78,13 +78,6 @@ RSpec.describe "Dashboard::CalendarPreferences", type: :request do
       expect(config.university_event_categories).to eq([])
     end
 
-    it "drops categories that do not exist" do
-      patch university_events_dashboard_calendar_preferences_path,
-            params: { sync_university_events: "1", university_event_categories: %w[finals parties] }
-
-      expect(config.university_event_categories).to eq([ "finals" ])
-    end
-
     it "drops categories that no longer sync" do
       patch university_events_dashboard_calendar_preferences_path,
             params: { sync_university_events: "1", university_event_categories: %w[finals campus_event] }

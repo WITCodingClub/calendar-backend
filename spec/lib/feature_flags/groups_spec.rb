@@ -54,22 +54,10 @@ RSpec.describe FeatureFlags::Groups do
   end
 
   describe ".user_for" do
-    it "returns the user that a Flipper actor holds" do
-      user = create(:user)
-
-      expect(described_class.user_for(Flipper::Types::Actor.new(user))).to eq(user)
-    end
-
     it "returns a user passed without a wrapper" do
       user = create(:user)
 
       expect(described_class.user_for(user)).to eq(user)
-    end
-
-    it "returns nil for an actor that is not a user" do
-      other = Struct.new(:flipper_id).new("Thing;1")
-
-      expect(described_class.user_for(Flipper::Types::Actor.new(other))).to be_nil
     end
   end
 

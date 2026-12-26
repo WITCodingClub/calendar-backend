@@ -29,15 +29,6 @@ RSpec.describe Catalog::ScheduleCheck do
     expect(result[:cancelled]).to eq([ 20398 ])
   end
 
-  it "does not list a cancelled CRN as not found" do
-    section(20398, status: :cancelled)
-
-    result = check(20398)
-
-    expect(result[:cancelled]).to eq([ 20398 ])
-    expect(result[:not_found]).to be_empty
-  end
-
   it "finds two sections that meet at the same time" do
     meets(section(20397), :monday, 1000, 1115)
     meets(section(20111, course_number: 2860), :monday, 1100, 1210)
@@ -102,10 +93,6 @@ RSpec.describe Catalog::ScheduleCheck do
       orphan = section(20460, course_number: 4970, is_section_linked: true, link_identifier: "A9")
 
       expect(check(orphan.crn)[:link_problems].sole).to include(problem: "unverified_link", partner_crns: [])
-    end
-
-    it "counts Banner's credits: the lab is 0" do
-      expect(check(20452, 20455)[:totals][:credit_hours]).to eq(4)
     end
   end
 

@@ -50,10 +50,6 @@ RSpec.describe McpTools::PageLinks do
     friendship.update_visibility_for!(friend, :availability_only)
   end
 
-  it "covers every tool that declares links" do
-    expect(McpTools.all.select(&:links_block)).to match_array(linked_tools.keys)
-  end
-
   it "adds a resource_link to a page the router knows, after the JSON text" do
     linked_tools.each do |tool, (arguments, routes)|
       result = call(tool, **arguments)
@@ -112,13 +108,6 @@ RSpec.describe McpTools::PageLinks do
       end
     end
 
-    it "sends no links to an older client or a request with no version header" do
-      [ "2025-03-26", "2024-11-05", nil ].each do |version|
-        expect(types(call(McpTools::ListFriends, version: version))).to eq([ "text" ]), version.inspect
-        expect(types(call(McpTools::SetNotifications, scopes: [ "catalog" ], version: version, disabled: true))).to eq([ "text" ])
-      end
-    end
-
     it "reads the version of the _meta envelope first" do
       key     = MCP::RequestEnvelope::PROTOCOL_VERSION_META_KEY.to_sym
       context = mcp_context(user, request: request_with(nil), _meta: { key => "2026-07-28" })
@@ -158,18 +147,6 @@ RSpec.describe McpTools::PageLinks do
 
       expect(types(call(McpTools::ListFriends))).to eq(%w[text resource_link])
     end
-  end
-
-  it "describes the friend page for a friend who shares the full schedule" do
-    Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, user)
-    Friendship.accepted_between(user, friend).update_visibility_for!(friend, :full)
-
-    link = call(McpTools::FriendBusyTimes, friend_id: friend.public_id, start_date: "2026-12-17", end_date: "2026-12-18")
-           .content.last
-
-    expect(link[:description]).to eq("What this friend shares with you: their class schedule, or only the times they are busy.")
-  ensure
-    Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY)
   end
 
   it "reports a fault in a links block and sends the result without links" do

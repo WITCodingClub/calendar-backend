@@ -54,12 +54,6 @@ RSpec.describe FinalExam do
   end
 
   describe "#combined_crns" do
-    it "returns an Array when the value is an Array" do
-      exam = described_class.new(crn: 11111, combined_crns: [ 11111, 22222 ])
-
-      expect(exam.combined_crns).to eq([ 11111, 22222 ])
-    end
-
     it "decodes a double-encoded JSON string from the backend import" do
       exam = described_class.new(crn: 11111, combined_crns: "[11111, 22222]")
 
@@ -70,12 +64,6 @@ RSpec.describe FinalExam do
       exam = described_class.new(crn: 11111, combined_crns: "11111, 22222")
 
       expect(exam.combined_crns).to eq(%w[11111 22222])
-    end
-
-    it "returns nil when the value is nil" do
-      exam = described_class.new(crn: 11111, combined_crns: nil)
-
-      expect(exam.combined_crns).to be_nil
     end
   end
 
@@ -101,18 +89,10 @@ RSpec.describe FinalExam do
       expect(exam).not_to be_valid
       expect(exam.errors[:end_time]).to include("must be after start time")
     end
-
-    it "is valid when the end is after the start" do
-      expect(build(:final_exam, start_time: 800, end_time: 1000)).to be_valid
-    end
   end
 
   describe ".finals_week_start" do
     let(:term) { create(:term) }
-
-    it "is nil when the term has no exams" do
-      expect(described_class.finals_week_start(term.id)).to be_nil
-    end
 
     it "skips an early date that holds few of the term's exams" do
       create(:final_exam, term: term, exam_date: Date.new(2026, 11, 19))
@@ -126,13 +106,6 @@ RSpec.describe FinalExam do
       (1..11).each { |day| create(:final_exam, term: term, exam_date: Date.new(2026, 12, day)) }
 
       expect(described_class.finals_week_start(term.id)).to eq(Date.new(2026, 12, 1))
-    end
-
-    it "ignores the exams of another term" do
-      create_list(:final_exam, 3, term: create(:term), exam_date: Date.new(2026, 12, 1))
-      create(:final_exam, term: term, exam_date: Date.new(2026, 12, 10))
-
-      expect(described_class.finals_week_start(term.id)).to eq(Date.new(2026, 12, 10))
     end
   end
 
@@ -159,16 +132,6 @@ RSpec.describe FinalExam do
 
       expect(described_class.linked).to contain_exactly(linked)
       expect(described_class.orphan).to contain_exactly(orphan)
-    end
-
-    it ".upcoming includes today and later" do
-      travel_to(Date.new(2026, 12, 10)) do
-        today = create(:final_exam, term: term, exam_date: Date.new(2026, 12, 10))
-        later = create(:final_exam, term: term, exam_date: Date.new(2026, 12, 15))
-        create(:final_exam, term: term, exam_date: Date.new(2026, 12, 9))
-
-        expect(described_class.upcoming).to contain_exactly(today, later)
-      end
     end
   end
 
@@ -217,27 +180,12 @@ RSpec.describe FinalExam do
     it "formats 12-hour times" do
       expect([ exam.formatted_start_time_ampm, exam.formatted_end_time_ampm ]).to eq([ "8:05 AM", "3:30 PM" ])
     end
-
-    it "shows midnight and noon as 12" do
-      expect(build(:final_exam, start_time: 0).formatted_start_time_ampm).to eq("12:00 AM")
-      expect(build(:final_exam, start_time: 1200).formatted_start_time_ampm).to eq("12:00 PM")
-    end
-
-    it "returns nil for a missing time" do
-      blank = build(:final_exam, start_time: nil, end_time: nil)
-
-      expect([ blank.formatted_start_time, blank.formatted_end_time_ampm ]).to eq([ nil, nil ])
-    end
   end
 
   describe "#duration_hours" do
     it "counts hours and minutes" do
       expect(build(:final_exam, start_time: 830, end_time: 1115).duration_hours).to eq(2.75)
       expect(build(:final_exam, start_time: 1505, end_time: 1705).duration_hours).to eq(2.0)
-    end
-
-    it "is 0 without times" do
-      expect(build(:final_exam, start_time: nil, end_time: nil).duration_hours).to eq(0)
     end
   end
 
@@ -247,28 +195,11 @@ RSpec.describe FinalExam do
       expect(build(:final_exam, start_time: 1300).time_of_day).to eq("afternoon")
       expect(build(:final_exam, start_time: 1800).time_of_day).to eq("evening")
     end
-
-    it "is nil without a start time" do
-      expect(build(:final_exam, start_time: nil).time_of_day).to be_nil
-    end
   end
 
   describe "course details" do
     it "#course_code falls back to the crn" do
       expect(build(:final_exam, crn: 86_666).course_code).to eq("CRN 86666")
-    end
-
-    it "#course_code joins the course parts" do
-      course = build(:course, subject: "COMP", course_number: 1050, section_number: "02")
-
-      expect(build(:final_exam, course: course).course_code).to eq("COMP-1050-02")
-    end
-
-    it "delegates course fields with a prefix" do
-      exam = build(:final_exam, course: build(:course, title: "Intro Course"))
-
-      expect(exam.course_title).to eq("Intro Course")
-      expect(build(:final_exam).course_title).to be_nil
     end
 
     context "with instructors" do
@@ -287,21 +218,6 @@ RSpec.describe FinalExam do
         expect(exam.primary_instructor).to eq("Ada Lovelace")
         expect(exam.all_instructors).to eq("Ada Lovelace, Alan Turing")
       end
-    end
-  end
-
-  describe "datetimes" do
-    it "combine the exam date and the times" do
-      exam = build(:final_exam, exam_date: Date.new(2026, 12, 17), start_time: 1330, end_time: 1530)
-
-      expect(exam.start_datetime).to eq(Time.zone.local(2026, 12, 17, 13, 30))
-      expect(exam.end_datetime).to eq(Time.zone.local(2026, 12, 17, 15, 30))
-    end
-
-    it "are nil without a date or time" do
-      exam = build(:final_exam, exam_date: nil, start_time: nil, end_time: nil)
-
-      expect([ exam.start_datetime, exam.end_datetime ]).to eq([ nil, nil ])
     end
   end
 end

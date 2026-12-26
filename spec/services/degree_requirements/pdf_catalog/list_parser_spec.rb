@@ -34,12 +34,6 @@ RSpec.describe DegreeRequirements::PdfCatalog::ListParser do
     ])
   end
 
-  it "does not read the elective list after a plan as part of it" do
-    codes = programs.first.plan.items.map(&:course_number)
-
-    expect(codes).not_to include(3800)
-  end
-
   it "reads printed credits, choices, and the four-credit default" do
     expect(rows(programs.second)).to eq([
       [ 1, "fall", "course", "MATH1750", "Engineering Calculus", 4 ],

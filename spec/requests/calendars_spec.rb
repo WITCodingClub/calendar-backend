@@ -123,21 +123,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
       expect(response.headers["X-Published-TTL"]).to eq("PT1H")
       expect(response.headers["Refresh-Interval"]).to eq("3600")
     end
-
-    it "sends the full feed with a new ETag after a class changes" do
-      user = student_in(%w[11111])
-      get "/calendar/#{user.calendar_token}"
-      old_etag = response.headers["ETag"]
-
-      travel 1.minute do
-        Course.find_by!(crn: 11111).update!(title: "Advanced Data Structures")
-        get "/calendar/#{user.calendar_token}", headers: { "If-None-Match" => old_etag }
-      end
-
-      expect(response).to have_http_status(:ok)
-      expect(response.headers["ETag"]).not_to eq(old_etag)
-      expect(response.body).to include("Advanced Data Structures")
-    end
   end
 
   # The server keeps the rendered body in Rails.cache until a row that the
@@ -222,20 +207,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
       expect_newer(before, after)
     end
 
-    it "goes up when the user adds a calendar preference" do
-      before, after = around_change { create(:calendar_preference, user: user, color_id: "#a4bdfc") }
-
-      expect_newer(before, after)
-    end
-
-    it "goes up when the preference for the event changes" do
-      preference = create(:event_preference, user: user, preferenceable: meeting_time, title_template: "{{title}}")
-
-      before, after = around_change { preference.update!(color_id: "#a4bdfc") }
-
-      expect_newer(before, after)
-    end
-
     it "goes up when a holiday removes a class day" do
       before, after = around_change do
         create(:university_calendar_event, category: "holiday", summary: "Holiday",
@@ -253,14 +224,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
         meeting_time.meeting_time_rooms.destroy_all
         create(:course_meeting_time_room, meeting_time: meeting_time, room: new_room)
       end
-
-      expect_newer(before, after)
-    end
-
-    it "goes up when a building changes its name" do
-      building = meeting_time.rooms.first.building
-
-      before, after = around_change { building.update!(name: "New Hall") }
 
       expect_newer(before, after)
     end

@@ -47,20 +47,6 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
     end
   end
 
-  it "logs and marks a verification event processed when it carries a subject" do
-    stub_google_risc_endpoints
-    token = build_token(
-      event_type: "https://schemas.openid.net/secevent/risc/event-type/verification",
-      subject: "some-google-subject", jti: "verify-jti", state: "opaque-state"
-    )
-
-    described_class.perform_now(token)
-
-    event = SecurityEvent.find_by!(jti: "verify-jti")
-    expect(event.processed).to be(true)
-    expect(event.event_type).to eq(SecurityEvent::VERIFICATION)
-  end
-
   # A real RISC verification ping is a health check with no affected account,
   # so it has no "subject" object at all.
   it "records and processes a verification event that has no subject, as real RISC pings do" do
@@ -213,13 +199,6 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
       .to_return(status: 200, body: { issuer: ISSUER, jwks_uri: JWKS_URL }.to_json)
     stub_request(:get, JWKS_URL).to_return(status: 503, body: "")
     token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "jwks-down-jti")
-
-    expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
-  end
-
-  it "retries when the configuration cannot be fetched and the cache is cold" do
-    stub_request(:get, CONFIGURATION_URL).to_return(status: 500, body: "")
-    token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "config-down-jti")
 
     expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
   end

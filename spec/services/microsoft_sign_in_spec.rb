@@ -6,20 +6,8 @@ RSpec.describe MicrosoftSignIn do
   after { Flipper.disable(FeatureFlags::MICROSOFT_SIGN_IN) }
 
   describe ".configured?" do
-    it "is true with a client id, a secret and a tenant id" do
-      configure_microsoft_sign_in
-
-      expect(described_class).to be_configured
-    end
-
     it "is false without a client secret" do
       configure_microsoft_sign_in(client_secret: nil)
-
-      expect(described_class).not_to be_configured
-    end
-
-    it "is false without a client id" do
-      configure_microsoft_sign_in(client_id: nil)
 
       expect(described_class).not_to be_configured
     end

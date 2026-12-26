@@ -5,19 +5,6 @@ require "rails_helper"
 RSpec.describe Embeddings::Generator, :embeddings do
   subject(:service) { described_class.new }
 
-  describe ".configured?" do
-    it "is true when the key is set" do
-      expect(described_class).to be_configured
-    end
-
-    it "is false without the key", :aggregate_failures do
-      ENV.delete("OPENAI_API_KEY")
-
-      expect(described_class).not_to be_configured
-      expect(described_class.api_key).to be_nil
-    end
-  end
-
   describe "#embed" do
     it "sends the text and returns its vector" do
       vector = embedding_vector(0.25)

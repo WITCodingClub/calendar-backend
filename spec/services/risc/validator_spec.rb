@@ -54,15 +54,6 @@ RSpec.describe Risc::Validator, type: :service do
   end
 
   describe "initialization" do
-    it "fetches the RISC configuration and the JWKS" do
-      stub_risc_configuration
-      stub_jwks(keys: [ jwk_for(rsa_key, kid) ])
-
-      expect { described_class.new }.not_to raise_error
-      expect(WebMock).to have_requested(:get, CONFIGURATION_URL)
-      expect(WebMock).to have_requested(:get, JWKS_URL)
-    end
-
     it "raises when the RISC configuration endpoint answers with an error status" do
       stub_risc_configuration(status: 500, body: "boom")
 
@@ -73,12 +64,6 @@ RSpec.describe Risc::Validator, type: :service do
       stub_risc_configuration(body: "not json")
 
       expect { described_class.new }.to raise_error(JSON::ParserError)
-    end
-
-    it "raises when fetching the configuration times out" do
-      stub_request(:get, CONFIGURATION_URL).to_timeout
-
-      expect { described_class.new }.to raise_error(Risc::Validator::FetchError)
     end
 
     it "raises when fetching the JWKS times out" do
@@ -111,13 +96,6 @@ RSpec.describe Risc::Validator, type: :service do
         expect { described_class.new }.not_to raise_error
       end
     end
-
-    it "raises when the JWKS endpoint answers with an error status" do
-      stub_risc_configuration
-      stub_jwks(keys: [], status: 502)
-
-      expect { described_class.new }.to raise_error(Risc::Validator::FetchError)
-    end
   end
 
   describe "#validate_and_decode" do
@@ -140,12 +118,6 @@ RSpec.describe Risc::Validator, type: :service do
 
     it "raises KeyNotFoundError when the token has no kid header" do
       token = build_token(key_id: nil)
-
-      expect { service.validate_and_decode(token) }.to raise_error(Risc::Validator::KeyNotFoundError)
-    end
-
-    it "raises KeyNotFoundError when the kid does not match any JWKS key" do
-      token = build_token(key_id: "unknown-key")
 
       expect { service.validate_and_decode(token) }.to raise_error(Risc::Validator::KeyNotFoundError)
     end

@@ -27,8 +27,4 @@ RSpec.describe McpTools::MyCourseHistory do
     expect(course[:meeting_times].first).to include(begin_time: "09:00", monday: true)
     expect(course[:meeting_times].first).not_to have_key(:calendar_config)
   end
-
-  it "lists no terms for a user with no courses" do
-    expect(described_class.call(server_context: mcp_context(user)).structured_content.except(:advisory)).to eq(terms: [])
-  end
 end

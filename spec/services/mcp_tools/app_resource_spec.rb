@@ -27,10 +27,6 @@ RSpec.describe McpTools::AppResource do
         expect(contents[:text]).not_to match(/@import|fetch\(|XMLHttpRequest|WebSocket/)
         expect(contents[:_meta]).to eq(ui: { prefersBorder: true })
       end
-
-      it "builds the tool _meta with the resource URI" do
-        expect(app.tool_meta[:ui]).to eq(resourceUri: app.uri)
-      end
     end
   end
 

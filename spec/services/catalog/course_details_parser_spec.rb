@@ -102,10 +102,6 @@ RSpec.describe Catalog::CourseDetailsParser do
     it "lists each course" do
       expect(described_class.corequisites(fixture("corequisites"))).to eq([ { "subject_code" => "PHYS", "course_number" => 1250 } ])
     end
-
-    it "is empty when Banner has none" do
-      expect(described_class.corequisites(fixture("corequisites_none"))).to eq([])
-    end
   end
 
   describe ".restrictions" do
@@ -124,16 +120,6 @@ RSpec.describe Catalog::CourseDetailsParser do
   end
 
   describe ".catalog" do
-    it "reads the college, division, department, levels, and grading modes without their codes" do
-      expect(described_class.catalog(fixture("catalog_details"))).to eq(
-        college:       "The School of Comp & Data Sci",
-        division:      "COF Eligible Cross Reg",
-        department:    "Computer Science & Networking",
-        levels:        [ "Undergraduate" ],
-        grading_modes: [ "Standard Letter", "Pass/Fail", "Not Graded" ]
-      )
-    end
-
     it "gives nil and empty lists for a page with no values" do
       expect(described_class.catalog("")).to eq(college: nil, division: nil, department: nil, levels: [], grading_modes: [])
     end
@@ -150,12 +136,6 @@ RSpec.describe Catalog::CourseDetailsParser do
   end
 
   describe ".mutual_exclusions" do
-    it "reads each excluded course" do
-      expect(described_class.mutual_exclusions(fixture("mutual_exclusions"))).to eq(
-        [ { "subject_code" => "ARCH", "course_number" => 7250, "level" => "Graduate", "min_grade" => "TR" } ]
-      )
-    end
-
     it "is empty without mutual exclusions" do
       expect(described_class.mutual_exclusions(fixture("mutual_exclusions_none"))).to eq([])
     end

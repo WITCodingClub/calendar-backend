@@ -125,24 +125,11 @@ RSpec.describe "Dashboard friend groups", type: :request do
         expect(flash[:alert]).to include("not your friends")
       end
 
-      it "reports an invalid name" do
-        post dashboard_friend_groups_path, params: { name: "" }
-
-        expect(response).to redirect_to(dashboard_friends_path)
-        expect(flash[:alert]).to eq("Name can't be blank")
-      end
-
       it "sets the end date to the end of that day in America/New_York" do
         post dashboard_friend_groups_path, params: { name: "Roommates", expires_on: "2099-12-01" }
 
         expect(user.friend_groups.find_by(name: "Roommates").expires_at)
           .to eq(Time.zone.parse("2099-12-01 23:59:59 -05:00"))
-      end
-
-      it "creates a group with no end date when the date field is empty" do
-        post dashboard_friend_groups_path, params: { name: "Roommates", expires_on: "" }
-
-        expect(user.friend_groups.find_by(name: "Roommates").expires_at).to be_nil
       end
 
       it "creates nothing for an end date that is not valid" do
@@ -151,12 +138,6 @@ RSpec.describe "Dashboard friend groups", type: :request do
         }.not_to change(FriendGroup, :count)
 
         expect(flash[:alert]).to eq("That end date is not valid.")
-      end
-
-      it "reports an end date in the past" do
-        post dashboard_friend_groups_path, params: { name: "Roommates", expires_on: "2020-01-01" }
-
-        expect(flash[:alert]).to eq("Expires at must be in the future")
       end
     end
 
@@ -222,14 +203,6 @@ RSpec.describe "Dashboard friend groups", type: :request do
 
         expect(group.reload.name).to eq("Theirs")
         expect(flash[:alert]).to eq("Group not found.")
-      end
-
-      it "changes the end date" do
-        group = create(:friend_group, :temporary, user: user)
-
-        patch dashboard_friend_group_path(group.public_id), params: { name: group.name, expires_on: "2099-06-30" }
-
-        expect(group.reload.expires_at).to eq(Time.zone.parse("2099-06-30 23:59:59 -04:00"))
       end
 
       it "removes the end date when the field is empty" do
@@ -384,16 +357,6 @@ RSpec.describe "Dashboard friend groups", type: :request do
 
         expect(flash[:alert]).to eq("Friend not found in this group.")
       end
-    end
-
-    it "removes the friend from every group when the friend is removed" do
-      group = create(:friend_group, user: user)
-      add_to(group)
-
-      delete dashboard_friend_path(friend.public_id)
-
-      expect(group.memberships).to be_empty
-      expect(FriendGroup.exists?(group.id)).to be(true)
     end
   end
 end

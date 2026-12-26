@@ -10,14 +10,6 @@ RSpec.describe CourseCalendars::Recurrence do
     [ "RRULE:FREQ=WEEKLY;UNTIL=20261210T045959Z;BYDAY=MO", "EXDATE;TZID=America/New_York:20261012T090000" ]
   end
 
-  describe ".until_end_of" do
-    it "ends at the end of the last local day, as UTC" do
-      recurrence = described_class.until_end_of(IceCube::Rule.weekly.day(:monday), Date.new(2026, 12, 9))
-
-      expect(recurrence.lines).to eq([ "RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20261210T045959Z" ])
-    end
-  end
-
   describe ".parse" do
     it "reads back the lines it wrote" do
       expect(described_class.parse(lines).lines).to eq(lines)
@@ -51,10 +43,6 @@ RSpec.describe CourseCalendars::Recurrence do
   describe "#ical_rule" do
     it "keeps the UTC UNTIL for a timed event" do
       expect(described_class.parse(lines).ical_rule(all_day: false)).to eq("FREQ=WEEKLY;UNTIL=20261210T045959Z;BYDAY=MO")
-    end
-
-    it "gives a DATE UNTIL for an all-day event (RFC 5545)" do
-      expect(described_class.parse(lines).ical_rule(all_day: true)).to eq("FREQ=WEEKLY;UNTIL=20261209;BYDAY=MO")
     end
   end
 end

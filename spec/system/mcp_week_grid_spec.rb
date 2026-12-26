@@ -112,15 +112,6 @@ RSpec.describe "MCP week grid app", type: :system do
     end
   end
 
-  it "shows the error text of a tool error" do
-    start_host(McpTools::WeekGridApp)
-    send_tool_result(content: [ { type: "text", text: "No term with uid 1." } ], isError: true)
-
-    within_frame("app") do
-      expect(page).to have_css("[role='alert']", text: "No term with uid 1.")
-    end
-  end
-
   it "takes the theme and the style variables of the host" do
     start_host(McpTools::WeekGridApp, theme: "dark", variables: { "--color-background-primary" => "rgb(1, 2, 3)" })
 

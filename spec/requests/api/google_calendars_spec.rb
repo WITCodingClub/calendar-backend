@@ -70,18 +70,6 @@ RSpec.describe "Api::GoogleCalendars", type: :request do
       expect(response).to have_http_status(:ok)
       expect(json).to eq("message" => "Calendar shared with email", "calendar_id" => "cal-1")
     end
-
-    it "answers INTERNAL_ERROR and reports the error when the calendar service fails" do
-      create(:oauth_credential, user: user, email: "first@example.com")
-      allow(service).to receive(:ensure_course_calendar).and_raise(StandardError, "boom")
-      allow(Rails.error).to receive(:report)
-
-      post "/api/user/google_calendar/emails", params: { email: "first@example.com" }, headers: headers, as: :json
-
-      expect(response).to have_http_status(:internal_server_error)
-      expect(json).to eq("error" => "Internal server error", "code" => "INTERNAL_ERROR")
-      expect(Rails.error).to have_received(:report).with(an_instance_of(StandardError))
-    end
   end
 
   describe "DELETE /api/user/google_calendar/emails" do

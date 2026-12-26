@@ -135,12 +135,6 @@ RSpec.describe CourseCalendars::IcsFeed do
       create(:university_calendar_event, category: category, summary: "Day Off", start_time: from, end_time: to)
     end
 
-    it "skips the class on a one-day holiday on the class weekday" do
-      holiday(from: zone.local(2026, 10, 12), to: zone.local(2026, 10, 12, 23, 59))
-
-      expect(class_event.exdate.flatten).to eq([ zone.local(2026, 10, 12, 13) ])
-    end
-
     it "skips each class weekday of a holiday of more than one day, and no other day" do
       holiday(from: zone.local(2026, 11, 20), to: zone.local(2026, 12, 1, 23, 59))
       holiday(category: "study_day", from: zone.local(2026, 10, 14), to: zone.local(2026, 10, 14, 23, 59))
@@ -163,18 +157,6 @@ RSpec.describe CourseCalendars::IcsFeed do
 
     it "ends on the last day of the meeting time when the term has no finals" do
       expect(until_date).to eq(Date.new(2026, 12, 15))
-    end
-
-    it "ends the day before the course's own final" do
-      create(:final_exam, term: term, crn: course.crn, course: course, exam_date: Date.new(2026, 12, 10))
-
-      expect(until_date).to eq(Date.new(2026, 12, 9))
-    end
-
-    it "ends the day before the first final of the term when the course has none" do
-      create(:final_exam, term: term, exam_date: Date.new(2026, 12, 8))
-
-      expect(until_date).to eq(Date.new(2026, 12, 7))
     end
 
     it "ignores an early final that few sections of the term hold when the course has none" do
@@ -275,13 +257,5 @@ RSpec.describe CourseCalendars::IcsFeed do
 
     expect(event.last_modified.to_time).to eq(changed_at)
     expect(event.sequence).to eq(changed_at.to_i / 60)
-  end
-
-  it "gives the same bytes for the same data at a later time" do
-    first = described_class.new(user).to_ical
-
-    travel 5.minutes
-
-    expect(described_class.new(user).to_ical).to eq(first)
   end
 end

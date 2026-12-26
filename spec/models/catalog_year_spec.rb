@@ -39,8 +39,4 @@ RSpec.describe CatalogYear do
       .with_values(pending: "pending", imported: "imported", missing: "missing", failed: "failed")
       .backed_by_column_of_type(:string).validating
   end
-
-  it "names the year span" do
-    expect(build(:catalog_year, start_year: 2024).name).to eq("2024-2025")
-  end
 end

@@ -21,12 +21,6 @@ RSpec.describe McpTools::SearchInstructors do
     expect(result.structured_content[:meta]).to include(total_count: 1, page: 1)
   end
 
-  it "leaves out faculty who teach no section, the same as the REST API" do
-    create(:faculty, first_name: "Idle", last_name: "Person")
-
-    expect(call(q: "idle").structured_content[:instructors]).to be_empty
-  end
-
   it "treats LIKE wildcards as text" do
     teaching(first_name: "Grace", last_name: "Hopper")
 

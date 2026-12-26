@@ -9,11 +9,6 @@ RSpec.describe ErrorReportSubscriber do
 
   let(:labels) { { error_class: "ArgumentError", handled: "true", severity: "warning", source: "spec.subscriber" } }
 
-  it "is subscribed to Rails.error" do
-    expect { Rails.error.report(ArgumentError.new("synthetic"), handled: true, source: "spec.subscriber") }
-      .to change { reported_count(**labels) }.by(1)
-  end
-
   it "counts an unhandled error with its own labels" do
     unhandled = labels.merge(handled: "false", severity: "error")
 

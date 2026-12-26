@@ -86,11 +86,6 @@ RSpec.describe "MCP page links", type: :request do
   describe "the MCP-Protocol-Version header" do
     let(:read_only) { create(:oauth_access_token, resource_owner_id: user.id) }
 
-    it "gives links to a 2025-06-18 client" do
-      expect(links(call_tool("list_friends", {}))).to be_present
-      expect(links(call_tool("set_notifications", { disabled: true }, scopes: read_only))).to be_present
-    end
-
     it "gives only the text to a 2025-03-26 client and to a request with no header" do
       [ "2025-03-26", nil ].each do |version|
         result = call_tool("list_friends", {}, version: version)

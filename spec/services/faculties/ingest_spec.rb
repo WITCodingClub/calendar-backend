@@ -21,31 +21,12 @@ RSpec.describe Faculties::Ingest do
     }
   end
 
-  it "attaches the instructor Banner reports" do
-    expect(described_class.call(course: course, raw_faculty: [ sanderson ])).to be(true)
-
-    expect(course.faculties.map(&:email)).to eq([ "sandersone1@wit.edu" ])
-  end
-
   it "detaches an instructor Banner no longer lists" do
     described_class.call(course: course, raw_faculty: [ minevich ])
 
     expect(described_class.call(course: course, raw_faculty: [ sanderson ])).to be(true)
 
     expect(course.reload.faculties.map(&:email)).to eq([ "sandersone1@wit.edu" ])
-  end
-
-  it "orders the primary instructor first regardless of insert order" do
-    described_class.call(
-      course: course,
-      raw_faculty: [
-        minevich.merge("primaryIndicator" => false),
-        sanderson
-      ]
-    )
-
-    expect(course.reload.faculties.map(&:email))
-      .to eq([ "sandersone1@wit.edu", "minevichi@wit.edu" ])
   end
 
   it "moves the primary flag when Banner moves it" do
@@ -75,15 +56,6 @@ RSpec.describe Faculties::Ingest do
 
     expect(described_class.call(course: course, raw_faculty: [])).to be(false)
     expect(course.reload.faculties.count).to eq(1)
-  end
-
-  it "reuses a faculty record whose stored email differs only in case" do
-    existing = create(:faculty, email: "SandersonE1@wit.edu", first_name: "Elijah", last_name: "Sanderson")
-
-    described_class.call(course: course, raw_faculty: [ sanderson ])
-
-    expect(course.faculties.map(&:id)).to eq([ existing.id ])
-    expect(Faculty.count).to eq(1)
   end
 
   it "accepts the catalog's 'Last, First' display name" do

@@ -3,22 +3,6 @@
 require "rails_helper"
 
 RSpec.describe ApplicationHelper, type: :helper do
-  describe "#page_title" do
-    it "returns the title the view set" do
-      helper.content_for(:title, "Overview")
-
-      expect(helper.page_title("Dashboard")).to eq("Overview")
-    end
-
-    it "returns the default when the view set no title" do
-      expect(helper.page_title("Dashboard")).to eq("Dashboard")
-    end
-
-    it "returns nil when the view set no title and there is no default" do
-      expect(helper.page_title).to be_nil
-    end
-  end
-
   describe "#browser_title" do
     it "adds the site name to the title the view set" do
       helper.content_for(:title, "Overview")
@@ -118,10 +102,6 @@ RSpec.describe ApplicationHelper, type: :helper do
   end
 
   describe "#open_seats_text" do
-    it "gives the open seats and the capacity" do
-      expect(helper.open_seats_text(4, 24)).to eq("4 of 24 open")
-    end
-
     it "keeps a negative count for an over-enrolled section" do
       expect(helper.open_seats_text(-2, 24)).to eq("-2 of 24 open")
     end

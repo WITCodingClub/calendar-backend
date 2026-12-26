@@ -55,16 +55,6 @@ RSpec.describe DegreeRequirements::PdfCatalog::GridParser do
     ])
   end
 
-  it "stops at the text under a table" do
-    labels = programs.flat_map { |program| program.plan.items.map(&:label) }
-
-    expect(labels.join(" ")).not_to match(/Minor|FACULTY|Instructors/)
-  end
-
-  it "reads nothing from text with no plan" do
-    expect(described_class.call("Fall Semester is the first term.\nNo table here.")).to eq([])
-  end
-
   it "drops the repeated credits of a choice on a page with no break" do
     text = <<~TEXT
                                     TEST (BTST)

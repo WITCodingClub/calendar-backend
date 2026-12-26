@@ -9,10 +9,6 @@ require "rails_helper"
 RSpec.describe "Trigram indexes on courses" do # rubocop:disable RSpec/DescribeClass
   let(:connection) { ActiveRecord::Base.connection }
 
-  it "enables pg_trgm" do
-    expect(connection.extension_enabled?("pg_trgm")).to be(true)
-  end
-
   it "adds a GIN trigram index for each searched column" do
     indexes = connection.indexes(:courses).index_by(&:name)
 

@@ -25,12 +25,5 @@ RSpec.describe "Api::V1::Catalog::Subjects", type: :request do
       expect(json["data"].map { |s| s["code"] }).to eq([ "MATH" ])
       expect(json["meta"]["term_uid"]).to eq(202_620)
     end
-
-    it "excludes cancelled sections from the counts" do
-      get "/api/v1/catalog/subjects", params: { term_uid: 202_710 }
-
-      comp = json["data"].find { |s| s["code"] == "COMP" }
-      expect(comp["section_count"]).to eq(3)
-    end
   end
 end

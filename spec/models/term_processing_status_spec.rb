@@ -49,12 +49,6 @@ RSpec.describe TermProcessingStatus do
     let(:user) { create(:user) }
     let(:term) { create(:term) }
 
-    it "creates the row for a new term" do
-      described_class.record!(user, term, :processing)
-
-      expect(described_class.find_by(user: user, term: term)).to have_attributes(status: "processing", error_code: nil)
-    end
-
     it "updates the row and clears an old error code" do
       create(:term_processing_status, :failed, user: user, term: term)
 

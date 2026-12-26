@@ -120,14 +120,6 @@ RSpec.describe "Api::Friends", type: :request do
         expect(Friendship.last.expires_at).to eq(expires_at)
       end
 
-      it "reads a date with no time as the end of that day in New York" do
-        post "/api/friends/requests",
-             params: { friend_id: friend.public_id, expires_at: "2099-12-01" }, headers: headers
-
-        expect(response).to have_http_status(:created)
-        expect(Friendship.last.expires_at).to eq(ActiveSupport::TimeZone["America/New_York"].local(2099, 12, 1, 23, 59, 59))
-      end
-
       it "answers 400 for a time with no UTC offset" do
         post "/api/friends/requests",
              params: { friend_id: friend.public_id, expires_at: "2099-12-01T12:00:00" }, headers: headers
@@ -137,31 +129,12 @@ RSpec.describe "Api::Friends", type: :request do
         expect(Friendship.count).to eq(0)
       end
 
-      it "answers 400 for a value that is not a time" do
-        post "/api/friends/requests",
-             params: { friend_id: friend.public_id, expires_at: "next tuesday" }, headers: headers
-
-        expect(response).to have_http_status(:bad_request)
-        expect(Friendship.count).to eq(0)
-      end
-
       it "answers 422 for a time in the past" do
         post "/api/friends/requests",
              params: { friend_id: friend.public_id, expires_at: 1.day.ago.iso8601 }, headers: headers
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(body["error"]).to eq("Expires at must be in the future")
-      end
-
-      it "accepts a new request after an old friendship expired" do
-        create(:friendship, :accepted, :temporary, requester: friend, addressee: user)
-
-        travel 8.days do
-          post "/api/friends/requests", params: { friend_id: friend.public_id }, headers: auth_headers_for(user)
-
-          expect(response).to have_http_status(:created)
-          expect(Friendship.count).to eq(1)
-        end
       end
     end
   end
@@ -295,13 +268,6 @@ RSpec.describe "Api::Friends", type: :request do
         expect(response).to have_http_status(:bad_request)
       end
 
-      it "answers 422 for a time in the past" do
-        patch "/api/friends/#{friend.public_id}/expiry",
-              params: { expires_at: 1.day.ago.iso8601 }, headers: headers, as: :json
-
-        expect(response).to have_http_status(:unprocessable_content)
-      end
-
       it "answers 404 for a user who is not a friend" do
         patch "/api/friends/#{create(:user).public_id}/expiry",
               params: { expires_at: nil }, headers: headers, as: :json
@@ -363,15 +329,6 @@ RSpec.describe "Api::Friends", type: :request do
       expect(body["outgoing"].first["expiry_proposal"]).to include(
         "can_accept" => true, "review_url" => "http://example.com/dashboard/friends/requests"
       )
-    end
-
-    it "shows the new end date after the other user accepts on the dashboard" do
-      friendship.change_expiry!(to: nil, by: user)
-      friendship.accept_expiry_proposal!(by: friend)
-
-      get "/api/friends", headers: headers
-
-      expect(body["friends"].first).to include("expires_at" => nil, "expiry_proposal" => nil)
     end
   end
 

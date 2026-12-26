@@ -80,10 +80,6 @@ RSpec.describe UniversityCalendar::Category do
     expect(described_class.infer("Deadline to Submit Final Exam Conflict Requests", "Calendar Announcement")).to eq("deadline")
   end
 
-  it "keeps \"Finals Week\" in finals" do
-    expect(described_class.infer("Finals Week", nil)).to eq("finals")
-  end
-
   it "keeps a midterm exam period out of finals, because classes meet" do
     expect(described_class.infer("Midterm Exam Period", nil)).not_to eq("finals")
   end

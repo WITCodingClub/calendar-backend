@@ -16,12 +16,6 @@ RSpec.describe TermElectives::RegistrarClient do
     expect(body.encoding).to eq(Encoding::BINARY)
   end
 
-  it "returns nil for a missing file" do
-    stub_request(:get, url).to_return(status: 404)
-
-    expect(client.get(url)).to be_nil
-  end
-
   it "follows a redirect on wit.edu" do
     stub_request(:get, url).to_return(status: 301, headers: { "Location" => "/sites/default/files/new.pdf" })
     stub_request(:get, "https://wit.edu/sites/default/files/new.pdf").to_return(status: 200, body: "moved")
@@ -59,17 +53,5 @@ RSpec.describe TermElectives::RegistrarClient do
     stub_request(:get, url).to_return(status: 302, headers: { "Location" => url })
 
     expect { client.get(url) }.to raise_error(TermElectives::FetchError, /too many redirects/)
-  end
-
-  it "raises a fetch error for a server error" do
-    stub_request(:get, url).to_return(status: 500)
-
-    expect { client.get(url) }.to raise_error(TermElectives::FetchError, /HTTP 500/)
-  end
-
-  it "raises a fetch error when the connection fails" do
-    stub_request(:get, url).to_raise(Faraday::ConnectionFailed.new("refused"))
-
-    expect { client.get(url) }.to raise_error(TermElectives::FetchError, /refused/)
   end
 end

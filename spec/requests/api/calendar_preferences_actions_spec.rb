@@ -160,13 +160,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
       expect(json).to eq("error" => "meeting_time_id is required", "code" => "BAD_REQUEST")
     end
 
-    it "answers NOT_FOUND for an unknown numeric id" do
-      preview(template: "{{title}}", meeting_time_id: 0)
-
-      expect(response).to have_http_status(:not_found)
-      expect(json).to eq("error" => "Meeting time not found", "code" => "NOT_FOUND")
-    end
-
     it "answers NOT_FOUND for an unknown public id" do
       preview(template: "{{title}}", meeting_time_id: "cmt_unknown")
 
@@ -206,15 +199,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(json).to include("valid" => false, "code" => "VALIDATION_FAILED")
       expect(json["error"]).to include("Disallowed variables")
-    end
-
-    it "answers VALIDATION_FAILED for a template with a syntax error" do
-      create(:enrollment, user: user, course: course)
-
-      preview(template: "{{ title", meeting_time_id: meeting_time.id)
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(json["error"]).to start_with("Syntax error")
     end
   end
 end

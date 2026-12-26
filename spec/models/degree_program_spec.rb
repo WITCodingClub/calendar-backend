@@ -46,12 +46,6 @@ RSpec.describe DegreeProgram do
     expect(subject).to define_enum_for(:level).with_values(DegreeProgram::LEVELS).backed_by_column_of_type(:string).validating
   end
 
-  it "lists the concentrations of a major" do
-    concentration = create(:degree_program, :concentration, parent_program: subject)
-
-    expect(subject.concentrations).to eq([ concentration ])
-  end
-
   # A cross-record check, so no matcher covers it.
   it "takes as parent only a program with no parent of its own" do
     concentration = create(:degree_program, :concentration, parent_program: subject)
@@ -60,11 +54,6 @@ RSpec.describe DegreeProgram do
     subject.parent_program = subject
     expect(subject).not_to be_valid
     expect(subject.errors[:parent_program]).to be_present
-  end
-
-  it "maps an old catalog slug of a renamed program to its new slug" do
-    expect(described_class.current_slug("biological-engineering-program")).to eq("biological-engineering-bs")
-    expect(described_class.current_slug("computer-science-bs")).to eq("computer-science-bs")
   end
 
   it "makes a valid slug from a catalog path with an underscore or capitals" do

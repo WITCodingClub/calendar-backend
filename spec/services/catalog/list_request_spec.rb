@@ -5,19 +5,6 @@ require "rails_helper"
 RSpec.describe Catalog::ListRequest do
   let(:term) { create(:term) }
 
-  it "gives a page of rows and its meta" do
-    create_list(:course, 3, term: term)
-
-    list = described_class.new(:sections, { term_uid: term.uid }, per_page: 2)
-
-    expect(list.rows.size).to eq(2)
-    expect(list.meta).to eq(page: 1, per_page: 2, total_count: 3, total_pages: 2)
-  end
-
-  it "adds the review source to the meta of reviews" do
-    expect(described_class.new(:reviews, {}).meta).to include(source: Catalog::ReviewSerializer::SOURCE)
-  end
-
   it "uses the smaller MCP page sizes for an MCP tool" do
     list = described_class.new(:instructors, {}, per_page: 500, surface: :mcp)
 

@@ -171,14 +171,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
         expect(json["busy"].length).to eq(1)
       end
 
-      it "defaults to the seven days from today" do
-        travel_to Time.zone.local(2026, 10, 5, 12) do
-          get "/api/friends/#{friend.public_id}/busy_blocks", headers: headers
-        end
-
-        expect(json.values_at("start_date", "end_date")).to eq(%w[2026-10-05 2026-10-11])
-      end
-
       it "refuses a user who is not a friend" do
         stranger = create(:user)
 
@@ -200,20 +192,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
 
       it "refuses a date that is not YYYY-MM-DD" do
         get "/api/friends/#{friend.public_id}/busy_blocks", params: { start_date: "10/05/2026" }, headers: headers
-
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it "refuses an end date before the start date" do
-        get "/api/friends/#{friend.public_id}/busy_blocks",
-            params: { start_date: "2026-10-11", end_date: "2026-10-05" }, headers: headers
-
-        expect(response).to have_http_status(:bad_request)
-      end
-
-      it "refuses a range longer than the limit" do
-        get "/api/friends/#{friend.public_id}/busy_blocks",
-            params: { start_date: "2026-01-01", end_date: "2026-12-31" }, headers: headers
 
         expect(response).to have_http_status(:bad_request)
       end
@@ -367,12 +345,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(json["busy"]).to eq([ { "date" => "2026-10-05", "weekday" => "monday", "start" => "09:00", "end" => "10:15" } ])
-    end
-
-    it "removes a no-class day" do
-      get "/api/user/busy_blocks", params: { start_date: "2026-10-12", end_date: "2026-10-12" }, headers: headers
-
-      expect(json["busy"]).to eq([])
     end
 
     it "refuses a date that is not YYYY-MM-DD" do

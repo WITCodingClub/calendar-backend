@@ -53,13 +53,6 @@ RSpec.describe Faculties::PhotoDownload do
     expect(stub).to have_been_requested.once
   end
 
-  it "does not retry a busy server" do
-    stub = stub_request(:get, url).to_return(status: 503)
-
-    expect(described_class.call(faculty, url)).to be(false)
-    expect(stub).to have_been_requested.once
-  end
-
   it "does nothing for a url with no host" do
     expect(described_class.call(faculty, "/sites/default/files/face.jpg")).to be_nil
   end

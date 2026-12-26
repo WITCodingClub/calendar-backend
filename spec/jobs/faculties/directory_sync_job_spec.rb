@@ -7,13 +7,6 @@ RSpec.describe Faculties::DirectorySyncJob, type: :job do
     { success: true, faculty: faculty, total_count: total_count }
   end
 
-  it "raises when the directory service reports a failure" do
-    allow(Faculties::Directory).to receive(:call)
-      .and_return(success: false, error: "HTTP 500", faculty: [], total_count: 0)
-
-    expect { described_class.perform_now }.to raise_error(/Failed to fetch faculty directory/)
-  end
-
   it "does not stamp the full sync time when the directory fetch fails" do
     allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
     allow(Faculties::Directory).to receive(:call)

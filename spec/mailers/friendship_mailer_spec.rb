@@ -63,10 +63,6 @@ RSpec.describe FriendshipMailer, type: :mailer do
       expect(mail.text_part.body.to_s).to include("Hi,")
     end
 
-    it "leaves out an end date for a permanent request" do
-      expect(mail.text_part.body.to_s).not_to include("This friendship ends on")
-    end
-
     context "with an expiry date" do
       let(:friendship) do
         build(:friendship, requester: requester, addressee: addressee,

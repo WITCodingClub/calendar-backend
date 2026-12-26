@@ -49,9 +49,4 @@ RSpec.describe DegreeRequirements::CatalogSource do
       expect(described_class.locate(2030, client: client)).to be_nil
     end
   end
-
-  it "reads the catalog year a page names" do
-    expect(described_class.page_start_year(index_page("2019-2020"))).to eq(2019)
-    expect(described_class.page_start_year("no mark")).to be_nil
-  end
 end

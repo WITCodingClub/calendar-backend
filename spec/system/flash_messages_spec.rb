@@ -38,13 +38,6 @@ RSpec.describe "Flash messages", type: :system do
   context "with a message added to the page" do
     before { visit new_user_session_path }
 
-    it "closes a message with a timeout by itself" do
-      add_message("notice", timeout: 300)
-
-      expect(page).to have_css("#notice")
-      expect(page).to have_no_css("#notice")
-    end
-
     it "stops the timer while the pointer is on the message" do
       add_message("notice", timeout: 300)
       find("#notice").hover

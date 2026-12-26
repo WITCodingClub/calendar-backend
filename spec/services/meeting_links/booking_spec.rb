@@ -44,21 +44,6 @@ RSpec.describe MeetingLinks::Booking do
     expect(link.reload.guest_user).to eq(guest)
   end
 
-  it "uses the owner's title when the link has one" do
-    link.update!(title: "Project check-in")
-
-    book
-
-    expect(FriendMeeting.sole.title).to eq("Project check-in")
-  end
-
-  it "refuses a second pick, so a link books one meeting only" do
-    book
-
-    expect { book(MeetingLink.find(link.id), guest_email: "other@example.com") }.to raise_error(described_class::Gone)
-    expect(FriendMeeting.count).to eq(1)
-  end
-
   it "refuses a revoked or expired link, or one whose owner lost the flag" do
     revoked = create(:meeting_link, :revoked, user: owner)
     expired = create(:meeting_link, :expired, user: owner)

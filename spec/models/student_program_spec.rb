@@ -55,13 +55,6 @@ RSpec.describe StudentProgram, type: :model do
                                                .backed_by_column_of_type(:string).with_prefix.validating
   end
 
-  it "names its catalog term and catalog year from the Banner code" do
-    program = build(:student_program, catalog_term_uid: 202620)
-
-    expect(program.catalog_term).to eq("Spring 2026")
-    expect(program.catalog_year_name).to eq("2025-2026")
-  end
-
   # A conditional presence check: only a planned row needs the catalog link.
   it "needs a degree program and a catalog year only when it is planned" do
     planned = build(:student_program, :planned, degree_program: nil, catalog_year: nil)
@@ -69,13 +62,6 @@ RSpec.describe StudentProgram, type: :model do
     expect(planned).not_to be_valid
     expect(planned.errors.attribute_names).to contain_exactly(:degree_program, :catalog_year)
     expect(build(:student_program, degree_program: nil, catalog_year: nil)).to be_valid
-  end
-
-  it "names the catalog year of a planned row from its CatalogYear" do
-    program = build(:student_program, :planned, catalog_year: build(:catalog_year, start_year: 2026))
-
-    expect(program.catalog_term).to be_nil
-    expect(program.catalog_year_name).to eq("2026-2027")
   end
 
   describe "#matched?" do

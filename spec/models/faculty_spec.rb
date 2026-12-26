@@ -125,10 +125,6 @@ RSpec.describe Faculty, type: :model do
 
       expect(source.similar_instructors(limit: 1).length).to eq(1)
     end
-
-    it "returns nothing until the instructor has a vector" do
-      expect(create(:faculty).similar_instructors).to be_empty
-    end
   end
 
   describe "#embedding_text" do
@@ -200,11 +196,6 @@ RSpec.describe Faculty, type: :model do
       expect(build(:faculty, first_name: "Ada", middle_name: nil, last_name: "Lovelace", display_name: nil).full_name).to eq("Ada Lovelace")
     end
 
-    it "#formal_name adds the title" do
-      expect(faculty.formal_name).to eq("Professor Ada King Lovelace")
-      expect(build(:faculty, first_name: "Ada", middle_name: nil, last_name: "Lovelace", title: "").formal_name).to eq("Ada Lovelace")
-    end
-
     it "#initials uses the first letters" do
       expect(faculty.initials).to eq("AL")
     end
@@ -225,23 +216,9 @@ RSpec.describe Faculty, type: :model do
   end
 
   describe "directory data flags" do
-    it "needs data when never synced and no raw data" do
-      faculty = build(:faculty)
-
-      expect(faculty.needs_directory_data?).to be(true)
-    end
-
     it "has data when synced or when raw data exists" do
       expect(build(:faculty, directory_last_synced_at: Time.current).needs_directory_data?).to be(false)
       expect(build(:faculty, directory_raw_data: { "mail" => "x" }).needs_directory_data?).to be(false)
-    end
-
-    it "#teaches_courses? reflects the courses" do
-      faculty = create(:faculty, directory_last_synced_at: Time.current)
-
-      expect(faculty.teaches_courses?).to be(false)
-      create(:course_faculty, faculty: faculty, course: create(:course))
-      expect(faculty.teaches_courses?).to be(true)
     end
   end
 

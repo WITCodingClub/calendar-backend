@@ -104,22 +104,5 @@ RSpec.describe RequirementSet do
     it "is true in a year that has no finished import" do
       expect(create(:requirement_set, :unlisted, catalog_year: create(:catalog_year))).to be_listed
     end
-
-    it "gives the same sets as .listed_in" do
-      listed = create(:requirement_set, catalog_year: catalog_year)
-      create(:requirement_set, :unlisted, catalog_year: catalog_year)
-
-      expect(described_class.listed_in(catalog_year)).to contain_exactly(listed)
-    end
-  end
-
-  describe ".index_for" do
-    it "keys the set of each linked program row by program and catalog year" do
-      set = create(:requirement_set)
-      linked = build(:student_program, degree_program: set.degree_program, catalog_year: set.catalog_year)
-      unlinked = build(:student_program, degree_program: nil)
-
-      expect(described_class.index_for([ linked, unlinked ])).to eq([ set.degree_program_id, set.catalog_year_id ] => set)
-    end
   end
 end

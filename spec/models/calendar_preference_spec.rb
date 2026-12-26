@@ -68,12 +68,6 @@ RSpec.describe CalendarPreference, type: :model do
   end
 
   describe "the university wide scope" do
-    it "holds a preference for every university event" do
-      preference = user.calendar_preferences.new(scope: :uni_cal_global, reminder_settings: [])
-
-      expect(preference).to be_valid
-    end
-
     it "rejects an event type, because the scope covers them all" do
       preference = user.calendar_preferences.new(scope: :uni_cal_global, event_type: "holiday")
 

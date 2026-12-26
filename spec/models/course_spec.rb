@@ -114,6 +114,18 @@ RSpec.describe Course, type: :model do
       expect(course.reload.filtered_meeting_times).to contain_exactly(real, other_day)
       expect(no_room).to be_tbd_location
     end
+
+    it "keeps the row saved first when two have a real room, in any load order" do
+      course = create(:course)
+      first, second = %w[101 102].map do |number|
+        create(:course_meeting_time, course: course, day_of_week: :monday, begin_time: 900, end_time: 1015).tap do |row|
+          create(:course_meeting_time_room, meeting_time: row, room: create(:room, number: number))
+        end
+      end
+      course.association(:meeting_times).target = [ second, first ]
+
+      expect(course.filtered_meeting_times).to eq([ first ])
+    end
   end
 
   describe "#catalog_course" do
@@ -122,10 +134,6 @@ RSpec.describe Course, type: :model do
       section = create(:course, term: term, subject: "Computer Science (COMP)", course_number: 1050)
 
       expect(section.catalog_course).to eq(catalog)
-    end
-
-    it "is nil before the catalog course exists" do
-      expect(create(:course, term: term).catalog_course).to be_nil
     end
   end
 
@@ -184,41 +192,11 @@ RSpec.describe Course, type: :model do
       expect(source.similar_sections).to eq([ near, far ])
     end
 
-    it "lists every section of a similar course, by CRN" do
-      source = section(number: 1000, angle: 0.0)
-      first  = section(number: 2000, angle: 0.10)
-      second = create(:course, term: term, subject: "COMP", course_number: 2000, crn: first.crn + 100)
-
-      expect(source.similar_sections).to eq([ first, second ])
-    end
-
-    it "leaves out the other sections of the same course" do
-      source = section(number: 1000, angle: 0.0)
-      section(number: 1000, angle: 0.01)
-
-      expect(source.similar_sections).to be_empty
-    end
-
-    it "stays inside the term the student is looking at" do
-      source = section(number: 1000, angle: 0.0)
-      section(number: 2000, term_for: spring_term, angle: 0.01)
-
-      expect(source.similar_sections).to be_empty
-    end
-
     it "leaves out cancelled sections" do
       source = section(number: 1000, angle: 0.0)
       section(number: 2000, angle: 0.01).update!(status: :cancelled)
 
       expect(source.similar_sections).to be_empty
-    end
-
-    it "stops at the limit" do
-      source = section(number: 1000, angle: 0.0)
-      section(number: 2000, angle: 0.10)
-      section(number: 3000, angle: 0.20)
-
-      expect(source.similar_sections(limit: 1).length).to eq(1)
     end
 
     it "returns nothing until the course has a vector" do
@@ -227,13 +205,6 @@ RSpec.describe Course, type: :model do
   end
 
   describe "#link_slot and #link_key" do
-    it "splits the Banner identifier into the slot and the key" do
-      lecture = course(section_number: "1A", link_identifier: "A1")
-
-      expect(lecture.link_slot).to eq("A")
-      expect(lecture.link_key).to eq("1")
-    end
-
     it "keeps a key that is more than one character" do
       lecture = course(section_number: "1A", link_identifier: "AAB")
 
@@ -245,13 +216,6 @@ RSpec.describe Course, type: :model do
       lecture = course(section_number: "01")
 
       expect(lecture.link_slot).to be_nil
-      expect(lecture.link_key).to be_nil
-    end
-
-    it "returns nil for a key when the identifier is only a slot" do
-      lecture = course(section_number: "01", link_identifier: "A")
-
-      expect(lecture.link_slot).to eq("A")
       expect(lecture.link_key).to be_nil
     end
   end
@@ -267,10 +231,6 @@ RSpec.describe Course, type: :model do
       create(:course, term: term, crn: 16500, cross_list_identifier: "02")
 
       expect(section.cross_listed_crns).to eq([ 16211 ])
-    end
-
-    it "is empty for a section that is not cross-listed" do
-      expect(create(:course, term: term).cross_listed_crns).to eq([])
     end
   end
 

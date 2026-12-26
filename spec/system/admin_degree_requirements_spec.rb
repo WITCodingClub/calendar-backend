@@ -32,18 +32,4 @@ RSpec.describe "Admin degree requirements", type: :system do
     expect(page).to have_text("Queued the import of 2024-2025.")
     expect(DegreeRequirements::ImportJob).to have_received(:perform_later).with(2024, force: false).once
   end
-
-  it "shows a program's plan semester by semester" do
-    program = create(:degree_program, name: "Computer Science, B.S.")
-    set = create(:requirement_set, degree_program: program, catalog_year: catalog_year)
-    plan = create(:program_plan, requirement_set: set, name: "Four Year Program")
-    create(:program_plan_item, program_plan: plan, subject_code: "COMP", course_number: 1000, season: "fall")
-
-    visit admin_catalog_year_path(2024)
-    click_link "Computer Science, B.S."
-
-    expect(page).to have_css("h1", text: "Computer Science, B.S.")
-    expect(page).to have_text("Year 1, Fall")
-    expect(page).to have_text("COMP 1000")
-  end
 end

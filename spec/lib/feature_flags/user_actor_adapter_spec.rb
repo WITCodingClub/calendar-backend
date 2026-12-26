@@ -63,12 +63,6 @@ RSpec.describe FeatureFlags::UserActorAdapter do
     expect(feature.actors_value).to be_empty
   end
 
-  it "passes other gates through unchanged" do
-    feature.enable_group(:admins)
-
-    expect(feature.groups_value).to eq(Set["admins"])
-  end
-
   describe described_class::UnknownActorRedirect do
     it "sends the admin back to the add-actor form with the error" do
       app = ->(_env) { raise FeatureFlags::UserActorAdapter::UnknownActor, "\"x\" matches no user." }

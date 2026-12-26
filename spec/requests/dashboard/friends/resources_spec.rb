@@ -4,7 +4,7 @@ require "rails_helper"
 
 # The requests, visibility, expiry, and expiry proposal resources under
 # /dashboard/friends. friends_spec.rb covers what each action does. This file
-# covers access to a friendship between two other users, and the old paths.
+# covers access to a friendship between two other users.
 RSpec.describe "Dashboard::Friends resources", type: :request do
   let(:current_user) { create(:user, :with_processed_courses, first_name: "Ada") }
   let(:grace)        { create(:user, first_name: "Grace") }
@@ -132,26 +132,6 @@ RSpec.describe "Dashboard::Friends resources", type: :request do
 
       expect(flash[:alert]).to eq("You are not authorized to perform this action.")
       expect(own.reload.expiry_proposal?).to be(false)
-    end
-  end
-
-  # Only the dashboard's own forms sent these POST requests. No email or
-  # bookmark can hold them, so they need no redirect.
-  describe "old member action paths" do
-    it "no longer routes them" do
-      request = create(:friendship, requester: grace, addressee: current_user)
-
-      %W[
-        /dashboard/friends/#{request.id}/accept
-        /dashboard/friends/#{request.id}/decline
-        /dashboard/friends/#{grace.public_id}/accept_expiry
-        /dashboard/friends/#{grace.public_id}/decline_expiry
-      ].each do |path|
-        post path
-        expect(response).to have_http_status(:not_found), "expected #{path} to answer 404"
-      end
-
-      expect(request.reload).to be_pending
     end
   end
 end

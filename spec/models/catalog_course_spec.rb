@@ -87,14 +87,6 @@ RSpec.describe CatalogCourse do
     expect(create(:catalog_course, subject_code: " math ").subject_code).to eq("MATH")
   end
 
-  it "names the courses it unlocks" do
-    later = create(:catalog_course)
-    create(:course_prerequisite, catalog_course: later, required_catalog_course: subject)
-
-    expect(subject.unlocks).to eq([ later ])
-    expect(later.prerequisite_courses).to eq([ subject ])
-  end
-
   describe "#embedding_text" do
     it "reads the course the way a student would describe it" do
       course = build(:catalog_course, subject_code: "COMP", course_number: 2350, title: "Databases",

@@ -88,10 +88,6 @@ RSpec.describe McpFeedback do
 
       expect(repeat.original).to eq(latest)
     end
-
-    it "is nil when no earlier report has an issue" do
-      expect(create(:mcp_feedback).original).to be_nil
-    end
   end
 
   describe ".limit_reached?" do

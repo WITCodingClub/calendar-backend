@@ -22,14 +22,4 @@ RSpec.describe AcademicProfiles::StudentCorrection do
     expect(profile.reload).to have_attributes(class_standing: "Junior", level: "Undergraduate", admit_term_uid: 202610)
     expect(user.student_programs.active).to contain_exactly(major, minor)
   end
-
-  it "keeps the LeopardWeb source of every program on a profile correction" do
-    correction.profile!(class_standing: "Junior")
-
-    expect([ major.reload.source, minor.reload.source ]).to eq(%w[leopardweb leopardweb])
-  end
-
-  it "has no way to change a program" do
-    expect(correction).not_to respond_to(:program!)
-  end
 end

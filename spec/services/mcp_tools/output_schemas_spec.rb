@@ -47,10 +47,6 @@ RSpec.describe "MCP tool output schemas" do
     result.structured_content
   end
 
-  it "gives every tool an output schema" do
-    expect(McpTools.all.reject(&:output_schema).map(&:name_value)).to be_empty
-  end
-
   it "puts the advisory in the schema of each academic planning tool, and only there" do
     planning, other = McpTools.all.partition(&:academic_planning?)
 

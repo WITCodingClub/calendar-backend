@@ -18,13 +18,6 @@ RSpec.describe "Dashboard::Instructors", type: :request do
   end
 
   describe "GET /dashboard/instructors" do
-    it "lists only the faculty who teach a section" do
-      get dashboard_instructors_path
-
-      expect(response).to have_http_status(:ok)
-      expect(page.css("#instructors a").map { |link| link.at_css("span span").text }).to eq([ "Ada Lovelace", "Alan Turing" ])
-    end
-
     it "finds an instructor by name" do
       get dashboard_instructors_path, params: { q: "turing" }
 

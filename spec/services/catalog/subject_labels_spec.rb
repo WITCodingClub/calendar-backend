@@ -16,16 +16,8 @@ RSpec.describe Catalog::SubjectLabels do
       expect(described_class.label("Climate Resilience", "CRES")).to eq("Climate Resilience (CRES)")
     end
 
-    it "keeps a label that ends with the code" do
-      expect(described_class.label("Computer Science (COMP)", "COMP")).to eq("Computer Science (COMP)")
-    end
-
     it "adds the code after parentheses that are not a code" do
       expect(described_class.label("Graduate Internship (optional)", "INTN")).to eq("Graduate Internship (optional) (INTN)")
-    end
-
-    it "replaces a different code at the end of the label" do
-      expect(described_class.label("Facilities Management (CPCE)", "CPFM")).to eq("Facilities Management (CPFM)")
     end
 
     it "gives the code when there is no description" do

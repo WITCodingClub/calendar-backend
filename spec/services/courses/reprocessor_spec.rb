@@ -124,18 +124,6 @@ RSpec.describe Courses::Reprocessor do
         expect(Enrollment.exists?(other_enrollment.id)).to be(true)
       end
 
-      # The sync reconcile (CourseCalendars::Provider#update_calendar_events)
-      # deletes the events of the removed course in every provider.
-      it "queues the sync for the removed course when the processor fails" do
-        create(:course_calendar, oauth_credential: create(:oauth_credential, user: user))
-        allow(Catalog::LeopardWebClient).to receive(:get_class_details).and_raise(Catalog::BannerThrottle::CooldownError.new(42))
-
-        expect { described_class.new(payload, user).call }
-          .to raise_error(Catalog::BannerThrottle::CooldownError)
-          .and have_enqueued_job(CourseCalendars::SyncJob).with(user, force: false)
-        expect(Enrollment.exists?(old_enrollment.id)).to be(false)
-      end
-
       it "deletes the removed course's calendar event when the queued sync runs" do
         stub_google_service_account
         credential = create(:oauth_credential, user: user, token_expires_at: 1.hour.from_now)

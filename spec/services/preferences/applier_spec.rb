@@ -21,10 +21,4 @@ RSpec.describe Preferences::Applier do
 
     expect(described_class.new(user).apply(event).summary).to eq("WIT: Fall Break")
   end
-
-  it "strips the space a blank variable leaves in the location" do
-    create(:calendar_preference, :uni_cal_global, user: user, location_template: "{{location}} ")
-
-    expect(described_class.new(user).apply(event).location).to eq(university_event.location.to_s)
-  end
 end

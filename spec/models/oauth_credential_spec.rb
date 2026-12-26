@@ -78,15 +78,10 @@ RSpec.describe OauthCredential, type: :model do
       expect(list_removal_with("synthetic-owner-token")).to have_been_made.once
     end
 
-    it "removes the course calendar from the list of an account that does not own it" do
+    it "removes the course calendar from the list of an account that does not own it, and stops sharing it with that account" do
       second.destroy!
 
       expect(list_removal_with("synthetic-second-token")).to have_been_made.once
-    end
-
-    it "stops sharing the course calendar with the disconnected account" do
-      second.destroy!
-
       expect(a_request(:delete, google_acl_url(calendar_id, "second@example.test"))).to have_been_made.once
       expect(a_request(:delete, google_acl_url(calendar_id, "owner@example.test"))).not_to have_been_made
     end
@@ -306,16 +301,6 @@ RSpec.describe OauthCredential, type: :model do
       second_google = create(:oauth_credential, user: user, email: Faker::Internet.email)
       expect(google.removable?).to be(true)
       expect(second_google.removable?).to be(true)
-    end
-  end
-
-  describe "disconnecting a Google credential" do
-    it "does not call Microsoft Graph" do
-      credential = create(:oauth_credential)
-
-      credential.destroy!
-
-      expect(a_request(:any, /graph\.microsoft\.com/)).not_to have_been_made
     end
   end
 

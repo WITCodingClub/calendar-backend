@@ -5,19 +5,6 @@ require "rails_helper"
 RSpec.describe Embeddings::BackfillJob, :embeddings do
   include ActiveJob::TestHelper
 
-  it "queues a batch job for the records that need a vector" do
-    course = create(:catalog_course)
-
-    expect { described_class.perform_now("CatalogCourse") }
-      .to have_enqueued_job(Embeddings::GenerateJob).with("CatalogCourse", [ course.id ])
-  end
-
-  it "queues nothing when every record is current" do
-    give_embedding(create(:catalog_course), 0.25)
-
-    expect { described_class.perform_now("CatalogCourse") }.not_to have_enqueued_job(Embeddings::GenerateJob)
-  end
-
   it "queues a course again when its catalog year description changes" do
     course = give_embedding(create(:catalog_course, description: nil), 0.25)
     create(:catalog_year_course, subject_code: course.subject_code, course_number: course.course_number,

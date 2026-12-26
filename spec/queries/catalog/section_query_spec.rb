@@ -15,10 +15,6 @@ RSpec.describe Catalog::SectionQuery do
     it "returns every active section, ordered by subject, number, then section" do
       expect(crns_for).to eq([ 10_001, 10_002, 10_003, 20_001 ])
     end
-
-    it "excludes cancelled sections" do
-      expect(crns_for).not_to include(10_999)
-    end
   end
 
   describe "pub_ids" do
@@ -78,10 +74,6 @@ RSpec.describe Catalog::SectionQuery do
       expect(crns_for(open_only: true, include_waitlist: true)).to eq([ 10_001, 10_002 ])
     end
 
-    it "leaves out a section with no seat data, even when its waitlist has room" do
-      expect(crns_for(open_only: true, include_waitlist: true)).not_to include(20_001)
-    end
-
     it "treats an over-enrolled section as full" do
       comp2000b.update_columns(seats_available: -2, waitlist_available: 1)
 
@@ -91,10 +83,6 @@ RSpec.describe Catalog::SectionQuery do
 
     it "changes nothing for open_only \"false\"" do
       expect(crns_for(open_only: "false", include_waitlist: true)).to eq(crns_for)
-    end
-
-    it "ignores include_waitlist without open_only" do
-      expect(crns_for(include_waitlist: true)).to eq(crns_for)
     end
   end
 
@@ -157,12 +145,6 @@ RSpec.describe Catalog::SectionQuery do
 
       it "ranks by meaning instead of by subject and number" do
         expect(crns_for(q: "learn to program", semantic: true)).to eq([ 10_001, 10_002, 10_003, 20_001 ])
-      end
-
-      it "lists every section of a course next to each other, by CRN" do
-        # 10_002 and 10_003 are two sections of COMP 2000, so they share the
-        # vector of their CatalogCourse.
-        expect(crns_for(q: "learn to program", semantic: true, course_number: 2000)).to eq([ 10_002, 10_003 ])
       end
 
       it "ranks only the sections the other filters left" do

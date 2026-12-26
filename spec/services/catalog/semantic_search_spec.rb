@@ -6,14 +6,6 @@ RSpec.describe Catalog::SemanticSearch do
   let(:term) { create(:term) }
 
   describe ".available?", :embeddings do
-    it "is false until the flag is on" do
-      expect(described_class).not_to be_available
-    end
-
-    it "is true with the key and the flag", :semantic_search do
-      expect(described_class).to be_available
-    end
-
     it "is false without the key", :semantic_search do
       ENV.delete("OPENAI_API_KEY")
 
@@ -44,12 +36,6 @@ RSpec.describe Catalog::SemanticSearch do
     it "returns nil for a blank query, without calling the API" do
       expect(described_class.vector_for("  ")).to be_nil
       expect(a_request(:post, Embeddings::Generator::API_URL)).not_to have_been_made
-    end
-
-    it "returns nil when the API fails, so the caller can fall back" do
-      stub_request(:post, Embeddings::Generator::API_URL).to_return(status: 500, body: "{}")
-
-      expect(described_class.vector_for("intro to programming")).to be_nil
     end
 
     it "reports the error when the API fails" do

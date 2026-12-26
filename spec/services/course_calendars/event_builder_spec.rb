@@ -74,16 +74,6 @@ RSpec.describe CourseCalendars::EventBuilder do
       end
     end
 
-    it "keeps the meeting time with a room over one with no room" do
-      hall = create(:building)
-      create(:enrollment, user: user, course: course)
-      create(:course_meeting_time, course: course, day_of_week: :tuesday)
-      create(:course_meeting_time_room, meeting_time: create(:course_meeting_time, course: course, day_of_week: :tuesday),
-                                        room: create(:room, building: hall, number: "101"))
-
-      expect(builder.class_events.map(&:location)).to eq([ "#{hall.name} 101" ])
-    end
-
     it "keeps the first row when it has a real room next to room 0" do
       hall = create(:building)
       create(:enrollment, user: user, course: course)

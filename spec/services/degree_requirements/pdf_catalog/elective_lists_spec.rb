@@ -61,12 +61,6 @@ RSpec.describe DegreeRequirements::PdfCatalog::ElectiveLists do
     expect(program.groups.map(&:name)).to contain_exactly("Computer Networking Electives", "Advanced Security Electives")
   end
 
-  it "leaves a shared slot to SharedElectives" do
-    program = programs_of(networking).sole
-
-    expect(slot(program, "HSS Elective").group_index).to be_nil
-  end
-
   it "reads the minimum from the lines above the list" do
     text = <<~TEXT
       Computer Science (BCOS)

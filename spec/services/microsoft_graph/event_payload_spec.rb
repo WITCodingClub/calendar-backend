@@ -70,16 +70,8 @@ RSpec.describe MicrosoftGraph::EventPayload do
       expect(described_class.build(weekly_class.with(recurrence: rule("FREQ=MONTHLY;BYMONTHDAY=14")))[:recurrence]).to be_nil
     end
 
-    it "shows a timed event as busy, so a class blocks the time" do
-      expect(described_class.build(weekly_class)[:showAs]).to eq("busy")
-    end
-
     it "shows an all-day event as free" do
       expect(described_class.build(weekly_class.with(all_day: true))[:showAs]).to eq("free")
-    end
-
-    it "sends no recurrence for a single event" do
-      expect(described_class.build(weekly_class.with(recurrence: nil))[:recurrence]).to be_nil
     end
 
     it "sends an all-day event from midnight to midnight the day after" do

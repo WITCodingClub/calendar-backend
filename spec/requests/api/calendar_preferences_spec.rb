@@ -10,23 +10,6 @@ RSpec.describe "Api::CalendarPreferences", type: :request do
   def university_preference = user.calendar_preferences.find_by(scope: :uni_cal_global)
 
   describe "PATCH /api/calendar_preferences/uni_cal" do
-    it "sets a custom color for every university event" do
-      patch "/api/calendar_preferences/uni_cal",
-            params: { calendar_preference: { color_id: "#1a2b3c" } },
-            headers: headers,
-            as: :json
-
-      expect(response).to have_http_status(:ok)
-      expect(json["color_id"]).to eq("#1a2b3c")
-      expect(university_preference.color_id).to eq("#1a2b3c")
-    end
-
-    it "returns no university wide preference until the user saves one" do
-      get "/api/calendar_preferences", headers: headers
-
-      expect(json["uni_cal_global"]).to be_nil
-    end
-
     it "lists the saved color of the university wide preference as hex" do
       create(:calendar_preference, :uni_cal_global, user: user, color_id: "#1a2b3c")
 

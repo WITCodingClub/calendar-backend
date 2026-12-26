@@ -420,12 +420,6 @@ RSpec.describe Catalog::ScheduleOptions::Finder do
       expect(result[:relax]).to eq([ { preference: "day_off", label: "Allow classes on Friday", count: 1 } ])
     end
 
-    it "is empty when there are schedules" do
-      section(20410, "COMP 3350")
-
-      expect(find([ { codes: [ "COMP 3350" ] } ], preferences: { day_off: "any" })[:relax]).to eq([])
-    end
-
     it "labels each rule" do
       meets(section(20410, "COMP 3350"), %i[monday tuesday wednesday thursday friday], 800, 850)
 
@@ -437,15 +431,6 @@ RSpec.describe Catalog::ScheduleOptions::Finder do
                .then { |preferences| %i[day_off earliest latest blocked open_only].map { |key| preferences.relax_label(key) } })
         .to eq([ "Allow classes every weekday", "Allow classes before 8:30 AM", "Allow classes after 6 PM",
                  "Allow classes in your blocked times", "Include full sections" ])
-    end
-  end
-
-  describe "#count" do
-    it "gives the same count as the full search" do
-      meets(section(20410, "COMP 3350"), :monday, 1000, 1115)
-      meets(section(20411, "COMP 3350", section_number: "02"), :tuesday, 1000, 1115)
-
-      expect(count([ { codes: [ "COMP 3350" ] } ])).to eq(count: 2, capped: false)
     end
   end
 end

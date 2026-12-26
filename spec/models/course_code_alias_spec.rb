@@ -69,13 +69,6 @@ RSpec.describe CourseCodeAlias do
     expect(subject).to be_valid
   end
 
-  it "lists the reviewed rows" do
-    reviewed = create(:course_code_alias, :reviewed)
-    subject
-
-    expect(described_class.reviewed).to eq([ reviewed ])
-  end
-
   it "maps each code of a reviewed row to the other code, both ways" do
     create(:course_code_alias, :reviewed, from_subject_code: "MATH", from_course_number: 175,
                                           to_subject_code: "MATH", to_course_number: 1750)

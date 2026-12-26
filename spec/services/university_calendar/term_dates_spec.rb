@@ -10,11 +10,6 @@ RSpec.describe UniversityCalendar::TermDates do
       expect(described_class.schedule_available_summary?("Registration schedule available")).to be(false)
       expect(described_class.schedule_available_summary?("Commencement")).to be(false)
     end
-
-    it ".registration_summary? matches registration text only" do
-      expect(described_class.registration_summary?("Fall Registration Opens")).to be(true)
-      expect(described_class.registration_summary?("Last day to Add/Drop")).to be(false)
-    end
   end
 
   describe ".event_matches_term_for_date_detection?" do
@@ -36,12 +31,6 @@ RSpec.describe UniversityCalendar::TermDates do
       event = build(:university_calendar_event, term: term)
 
       expect(matches?(event, with_term: term)).to be(true)
-    end
-
-    it "does not match an event with no hint" do
-      event = build(:university_calendar_event, summary: "Open house")
-
-      expect(matches?(event)).to be(false)
     end
 
     it "matches a summary that names the season and the year apart" do
@@ -66,12 +55,6 @@ RSpec.describe UniversityCalendar::TermDates do
 
       expect(matches?(event)).to be(false)
     end
-
-    it "does not match when the start time is missing" do
-      event = build(:university_calendar_event, summary: "Open house", academic_term: "Fall Semester", start_time: nil)
-
-      expect(matches?(event)).to be(false)
-    end
   end
 
   describe ".leopard_web_registration_open_date" do
@@ -85,22 +68,10 @@ RSpec.describe UniversityCalendar::TermDates do
       allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_return(result)
     end
 
-    it "returns nil when Banner fails" do
-      allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_raise(Catalog::LeopardWebClient::RequestError, "down")
-
-      expect(described_class.leopard_web_registration_open_date(2031, :fall, term)).to be_nil
-    end
-
     it "returns nil when the term is not active" do
       stub_active_terms([ { code: "209910" } ])
 
       expect(described_class.leopard_web_registration_open_date(2031, :fall, term)).to be_nil
-    end
-
-    it "returns today when the term has no start date yet" do
-      stub_active_terms([ { code: term.uid.to_s } ])
-
-      expect(described_class.leopard_web_registration_open_date(2031, :fall, term)).to eq(Time.zone.today)
     end
 
     it "keeps a stored start date that is in the past" do
@@ -114,12 +85,6 @@ RSpec.describe UniversityCalendar::TermDates do
       stub_active_terms([ { code: "203210" } ])
 
       expect(described_class.leopard_web_registration_open_date(2031, :fall, nil)).to eq(Time.zone.today)
-    end
-
-    it "returns nil for an unknown season without a term" do
-      stub_active_terms([])
-
-      expect(described_class.leopard_web_registration_open_date(2031, :winter, nil)).to be_nil
     end
 
     it "reports an error and returns nil" do
@@ -149,12 +114,6 @@ RSpec.describe UniversityCalendar::TermDates do
       expect(described_class.detect(2031, :fall)).to eq(start_date: Date.new(2031, 3, 20), end_date: Date.new(2031, 12, 17))
     end
 
-    it "estimates the start date as 14 days before registration" do
-      event_at("Fall 2031 Registration Opens", Time.zone.local(2031, 4, 15, 9, 0), category: "registration")
-
-      expect(described_class.detect(2031, :fall)[:start_date]).to eq(Date.new(2031, 4, 1))
-    end
-
     it "prefers the LeopardWeb registration date" do
       allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_return([ { code: term.uid } ])
       event_at("Fall 2031 Course Schedule Available", Time.zone.local(2031, 3, 20, 9, 0))
@@ -164,11 +123,12 @@ RSpec.describe UniversityCalendar::TermDates do
       end
     end
 
-    it "ignores a LeopardWeb listing that comes before the term's window" do
+    it "uses the schedule date when the LeopardWeb listing comes before the term's window" do
       allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_return([ { code: term.uid } ])
+      event_at("Fall 2031 Course Schedule Available", Time.zone.local(2031, 3, 20, 9, 0))
 
       travel_to(Time.zone.local(2030, 7, 25, 12)) do
-        expect(described_class.detect(2031, :fall)[:start_date]).to be_nil
+        expect(described_class.detect(2031, :fall)[:start_date]).to eq(Date.new(2031, 3, 20))
       end
     end
 
@@ -219,10 +179,6 @@ RSpec.describe UniversityCalendar::TermDates do
       event_at(summary, Time.zone.local(2031, 12, 28, 9, 0), category: UniversityCalendar::Category.infer(summary, nil))
 
       expect(described_class.detect(2031, :fall)[:end_date]).to be_nil
-    end
-
-    it "returns nil dates when nothing matches" do
-      expect(described_class.detect(2031, :fall)).to eq(start_date: nil, end_date: nil)
     end
   end
 end

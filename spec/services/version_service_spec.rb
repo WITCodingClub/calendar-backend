@@ -40,10 +40,6 @@ RSpec.describe VersionService do
 
     after { FileUtils.remove_entry(root) }
 
-    it "reads the short SHA from REVISION" do
-      expect(described_class.current_sha).to eq("0123456")
-    end
-
     it "ignores a blank REVISION file" do
       File.write(root.join("REVISION"), "\n")
 

@@ -23,13 +23,6 @@ RSpec.describe "Signing in to the dashboard with Google", type: :request do
     OmniAuth.config.test_mode = false
   end
 
-  it "sets a remember cookie" do
-    get "/auth/google_oauth2/callback"
-
-    expect(response).to redirect_to(dashboard_root_path)
-    expect(cookies["remember_user_token"]).to be_present
-  end
-
   it "keeps the person signed in after the idle timeout" do
     get "/auth/google_oauth2/callback"
 

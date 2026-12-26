@@ -97,6 +97,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # bin/ci-rspec stops its workers after 15 minutes and prints their logs.
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -136,7 +138,7 @@ jobs:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           HASHID_SALT: ci_test_salt
-        run: bin/rails db:test:prepare && bundle exec rspec
+        run: bin/rails db:test:prepare && bin/ci-rspec
 
       # A failing system spec saves a screenshot of the page.
       - name: Upload system spec screenshots
@@ -145,4 +147,12 @@ jobs:
         with:
           name: capybara-screenshots
           path: tmp/capybara
+          if-no-files-found: ignore
+
+      - name: Upload the spec logs
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rspec-logs
+          path: tmp/rspec-*
           if-no-files-found: ignore

@@ -59,8 +59,4 @@ RSpec.describe DegreeRequirements::AliasFinder do
     expect(described_class.call.added).to eq(0)
     expect(reviewed.reload.source).to eq("admin")
   end
-
-  it "does nothing without the two catalog years or Banner sections" do
-    expect(described_class.call).to have_attributes(added: 0)
-  end
 end

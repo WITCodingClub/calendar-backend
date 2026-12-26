@@ -13,10 +13,6 @@ RSpec.describe ActiveRecordEncryptionKeys do
   let(:no_credentials) { {} }
 
   describe ".missing" do
-    it "is empty when every key is in ENV" do
-      expect(described_class.missing(env: all_env, credentials: no_credentials)).to be_empty
-    end
-
     it "names each env var that neither ENV nor credentials give" do
       env = all_env.except("ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY", "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT")
 

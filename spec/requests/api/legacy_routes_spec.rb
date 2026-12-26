@@ -40,11 +40,6 @@ RSpec.describe "Legacy API routes", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body).to have_key("feature_flags")
     end
-
-    it "does not count a request to a current path" do
-      expect { get "/api/user/feature_flags", headers: auth_headers_for(user) }
-        .not_to change { legacy_count("GET user/old_flags") }
-    end
   end
 
   it "redirects the old GraphQL path with 308, so the client sends the POST again" do

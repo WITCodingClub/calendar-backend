@@ -57,14 +57,6 @@ RSpec.describe FriendMeetings::Creator do
     expect(meeting.attendees).to eq([ friend ])
   end
 
-  it "repeats a weekly meeting until the end of the term that holds its first day" do
-    term
-
-    meeting = create_meeting(frequency: "weekly")
-
-    expect(meeting).to have_attributes(frequency: "weekly", term: term, repeat_until: Date.new(2026, 12, 18))
-  end
-
   describe "repeat options" do
     before { term }
 

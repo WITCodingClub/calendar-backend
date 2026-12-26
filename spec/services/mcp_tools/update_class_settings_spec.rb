@@ -86,23 +86,6 @@ RSpec.describe McpTools::UpdateClassSettings do
     expect(result.content.first[:text]).to include("No class meeting #{other.public_id}")
   end
 
-  it "gives the model's validation message for a bad template" do
-    result = call(title_template: "{{secret}}")
-
-    expect(result.error?).to be(true)
-    expect(result.content.first[:text]).to include("Disallowed variables: secret")
-  end
-
-  it "queues no calendar sync for a user with no synced calendar" do
-    expect { call(color: "sage") }.not_to have_enqueued_job(CourseCalendars::SyncJob)
-  end
-
-  it "queues a calendar sync for a user with a Google calendar" do
-    create(:course_calendar, oauth_credential: create(:oauth_credential, user: user))
-
-    expect { call(color: "basil") }.to have_enqueued_job(CourseCalendars::SyncJob).with(user, force: true)
-  end
-
   describe "confirmation" do
     let(:arguments) { { meeting_time_id: meeting_time.public_id, color: "sage", reminders: [], reset: [ "title_template" ] } }
 

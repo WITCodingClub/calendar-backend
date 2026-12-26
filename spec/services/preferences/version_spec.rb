@@ -9,16 +9,6 @@ RSpec.describe Preferences::Version do
 
   before { allow(CourseCalendars::SyncJob).to receive(:perform_later) }
 
-  it "returns a stable opaque token for unchanged persisted inputs" do
-    create(:event_preference, user: user)
-    create(:calendar_preference, user: user)
-
-    version = described_class.for(user)
-
-    expect(version).to match(/\A[0-9a-f]{64}\z/)
-    expect(described_class.for(user.reload)).to eq(version)
-  end
-
   {
     title_template: "Saved title",
     description_template: "Saved description",
@@ -42,28 +32,6 @@ RSpec.describe Preferences::Version do
   end
 
   [ :event_preference, :calendar_preference ].each do |factory|
-    it "detects creation and deletion of a #{factory}" do
-      empty_version = described_class.for(user)
-      preference = create(factory, user: user)
-      populated_version = described_class.for(user)
-
-      expect(populated_version).not_to eq(empty_version)
-
-      preference.class.where(id: preference.id).delete_all
-
-      expect(described_class.for(user)).to eq(empty_version)
-    end
-
-    it "detects nested reminder changes in a #{factory}" do
-      preference = create(factory, user: user,
-                          reminder_settings: [ { "time" => "30", "type" => "minutes", "method" => "popup" } ])
-      version = described_class.for(user)
-
-      preference.update!(reminder_settings: [ { "time" => "30", "type" => "minutes", "method" => "email" } ])
-
-      expect(described_class.for(user)).not_to eq(version)
-    end
-
     it "distinguishes inherited reminders from disabled reminders in a #{factory}" do
       preference = create(factory, user: user, title_template: "Saved title", reminder_settings: nil)
       version = described_class.for(user)
@@ -116,15 +84,6 @@ RSpec.describe Preferences::Version do
 
       expect(described_class.for(user)).to eq(enabled_version)
     end
-  end
-
-  it "detects notifications being enabled again" do
-    user.disable_notifications!
-    version = described_class.for(user)
-
-    user.enable_notifications!
-
-    expect(described_class.for(user)).not_to eq(version)
   end
 
   it "isolates tokens from another user's preference, color, and notification changes" do

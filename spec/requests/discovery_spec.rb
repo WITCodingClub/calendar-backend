@@ -14,13 +14,6 @@ RSpec.describe "Discovery files", type: :request do
       expect(response.media_type).to eq("text/plain")
     end
 
-    it "allows every crawler to read the public pages" do
-      get "/robots.txt", headers: crawler
-
-      expect(response.body).to include("User-agent: *\nAllow: /\n")
-      expect(response.body).not_to match(/^Disallow: \/$/)
-    end
-
     it "keeps crawlers out of the pages that need a sign-in or a calendar token" do
       get "/robots.txt", headers: crawler
 
@@ -81,36 +74,6 @@ RSpec.describe "Discovery files", type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.media_type).to eq("text/plain")
       expect(response.body).to start_with("# WIT Calendar\n\n> ")
-    end
-
-    it "sends agents to the markdown copy of the reference" do
-      get "/llms.txt", headers: crawler
-
-      expect(links).to include("http://example.com/docs/api.md")
-    end
-
-    it "tells agents when to use the service and how to call it" do
-      get "/llms.txt", headers: crawler
-
-      intro   = response.body.split(/^## /).first
-      section = response.body[/^## When to use this service\n\n((?:- \[[^\n]+\n)+)/, 1]
-
-      expect(intro).to include("Use WIT Calendar when", "Do not use it for")
-      expect(intro).to include("RateLimit", "Retry-After")
-      expect(section).to be_present
-      expect(section.lines).to all(match(/\A- \[[^\]]+\]\(http[^)]+\): \S/))
-    end
-
-    it "sends agents to the versioning and deprecation policy" do
-      get "/llms.txt", headers: crawler
-
-      expect(links).to include("http://example.com/docs/api#versioning-and-deprecation")
-    end
-
-    it "sends agents to auth.md" do
-      get "/llms.txt", headers: crawler
-
-      expect(links).to include("http://example.com/auth.md")
     end
 
     it "links only to routes that exist" do

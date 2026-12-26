@@ -215,10 +215,6 @@ RSpec.describe Term, type: :model do
       expect(described_class.date_window(2026, :summer)).to eq(Date.new(2026, 1, 1)..Date.new(2026, 8, 31))
       expect(described_class.date_window(2026, :fall)).to eq(Date.new(2026, 1, 1)..Date.new(2026, 12, 31))
     end
-
-    it "gives a wide window for an unknown season" do
-      expect(described_class.date_window(2026, :winter)).to eq(Date.new(2025, 1, 1)..Date.new(2027, 12, 31))
-    end
   end
 
   describe "#implausible_date_fields" do

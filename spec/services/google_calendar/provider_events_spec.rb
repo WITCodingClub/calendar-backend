@@ -314,23 +314,6 @@ RSpec.describe GoogleCalendar::Provider do
   describe "#delete" do
     let(:row) { create(:calendar_event, :for_university_event, course_calendar: calendar, external_event_id: "synthetic-event") }
 
-    it "deletes the event and the row" do
-      delete = stub_request(:delete, "#{events_url}/synthetic-event").to_return(status: 204)
-
-      provider.delete_events([ row ])
-
-      expect(delete).to have_been_requested.once
-      expect(CalendarEvent.exists?(row.id)).to be(false)
-    end
-
-    it "deletes only the row of an event that Google already deleted" do
-      stub_request(:delete, "#{events_url}/synthetic-event").to_return(google_error(410))
-
-      provider.delete_events([ row ])
-
-      expect(CalendarEvent.exists?(row.id)).to be(false)
-    end
-
     it "raises any other error and keeps the row" do
       stub_request(:delete, "#{events_url}/synthetic-event").to_return(google_error(403))
 

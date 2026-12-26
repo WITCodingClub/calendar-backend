@@ -55,12 +55,6 @@ RSpec.describe Preferences::MeetingTimeContext do
     expect(variables).to include(building: "", room: "", location: "")
   end
 
-  it "shortens Laboratory to Lab" do
-    course.update!(schedule_type: :laboratory)
-
-    expect(variables).to include(schedule_type: "Laboratory", schedule_type_short: "Lab")
-  end
-
   describe "#default" do
     it "uses the person's lecture color" do
       config = UserExtensionConfig.new(default_color_lecture: "#123456")

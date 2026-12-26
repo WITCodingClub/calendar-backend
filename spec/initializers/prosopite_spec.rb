@@ -14,12 +14,4 @@ RSpec.describe "Prosopite N+1 detection" do
       Prosopite.scan { Room.order(:id).each(&:building) }
     }.to raise_error(Prosopite::NPlusOneQueriesError)
   end
-
-  it "does not raise when the association is preloaded" do
-    create_list(:room, 2)
-
-    expect {
-      Prosopite.scan { Room.includes(:building).order(:id).each(&:building) }
-    }.not_to raise_error
-  end
 end

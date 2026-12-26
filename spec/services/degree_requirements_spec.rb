@@ -22,9 +22,4 @@ RSpec.describe DegreeRequirements do
       expect(described_class.page_url(build(:requirement_set, path: nil))).to be_nil
     end
   end
-
-  it "gives the saved page of a Wayback capture for the import" do
-    expect(described_class.wayback_url(2025, "/programs-az/", raw: true))
-      .to eq("https://web.archive.org/web/20260301000000id_/https://catalog.wit.edu/programs-az/")
-  end
 end

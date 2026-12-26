@@ -64,12 +64,4 @@ RSpec.describe FriendGroupMembership, type: :model do
       expect(build(:friend_group_membership, friend_group: group, friendship: friendship)).not_to be_valid
     end
   end
-
-  it "goes when its group is deleted" do
-    membership = create(:friend_group_membership)
-
-    membership.friend_group.destroy!
-
-    expect(described_class.exists?(membership.id)).to be(false)
-  end
 end

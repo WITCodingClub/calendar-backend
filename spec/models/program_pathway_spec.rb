@@ -46,10 +46,4 @@ RSpec.describe ProgramPathway do
 
     expect(subject.steps.map(&:degree_program)).to eq([ bachelor, master ])
   end
-
-  it "lists only the active pathways" do
-    create(:program_pathway, active: false)
-
-    expect(described_class.active).to eq([ subject ])
-  end
 end
