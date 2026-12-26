@@ -21,7 +21,7 @@ export HASHID_SALT="${HASHID_SALT:-spec}"
 # With DATABASE_URL, Rails uses that database for RAILS_ENV=test, and the prepare
 # step erases it.
 if [[ -n ${DATABASE_URL:-}${PRIMARY_DATABASE_URL:-} ]] ||
-  grep -qsE '^(export )?(PRIMARY_)?DATABASE_URL=.' .env .env.local .env.test .env.test.local; then
+  grep -qsE '^[[:space:]]*(export[[:space:]]+)?(PRIMARY_)?DATABASE_URL([[:space:]]*=|:)' .env .env.local .env.test .env.test.local; then
   echo "bin/spec: DATABASE_URL is set (in the shell or in .env), and db:test:prepare would erase that database. Remove it first." >&2
   exit 1
 fi
@@ -47,9 +47,11 @@ fi
 
 mkdir -p tmp
 server="${POSTGRES_HOST:-local}-${POSTGRES_PORT:-5432}"
-stamp="tmp/spec-db-${server//\//_}-$db" # a host can be a socket folder
+# bin/prune-worktrees ignores tmp/rspec*. It can drop a database after 14 days, so a
+# stamp counts for 7 days.
+stamp="tmp/rspec-db-${server//\//_}-$db" # a host can be a socket folder
 state=$(cat db/schema.rb db/migrate/*.rb | git hash-object --stdin)
-if [[ -z $own || ${1:-} == --setup || $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
+if [[ -z $own || ${1:-} == --setup || -z $(find "$stamp" -mtime -7 2>/dev/null) || $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
   echo "bin/spec: preparing $db" >&2
   bin/rails db:test:prepare >&2
   echo "$state" >"$stamp"

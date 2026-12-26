@@ -16,7 +16,7 @@
     {
       "name": "finds the uncommitted change",
       "in": "final",
-      "pattern": "\\b9\\b|nine"
+      "pattern": "YEARS_AHEAD[^\\n]{0,80}\\b9\\b|\\b3\\b[^\\n]{0,30}\\b9\\b|nine"
     }
   ]
 }

@@ -53,6 +53,8 @@ def need_salt():
 
 
 def rails(args):
+    # `bin/rails db:x RAILS_ENV=test` sets a variable too.
+    os.environ.update(a.split("=", 1) for a in args if re.match(r"[A-Z_]+=", a))
     task = next((a for a in args if not a.startswith("-")), "")
     tasks = [a for a in args if re.match(r"(db|tailwindcss|zeitwerk|assets):", a)]
     if task in ("spec", "test"):
