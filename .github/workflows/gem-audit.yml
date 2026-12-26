@@ -1,0 +1,29 @@
+name: Gem audit
+
+# Checks the gems on main against the Ruby advisory database each day. CI runs
+# the same check only until a set of gems passes (ci.yml, scan_ruby): when it ran
+# each time, one new advisory made CI red on every open pull request and stopped
+# every deploy.
+
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Scan for known security vulnerabilities in gems used
+        run: bin/bundler-audit
