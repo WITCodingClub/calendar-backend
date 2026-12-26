@@ -59,6 +59,8 @@ class Passkey < ApplicationRecord
   private
 
   def revoke_sessions_it_opened
+    # A sign-in that opens a session takes the same lock (PasskeysController#exchange).
+    lock!
     opened = UserSession.where(passkey_id: id)
     # Sign-ins through the extension did not record the passkey until 2026-12.
     # Any of the user's passkeys can have opened such a session, so they all end.

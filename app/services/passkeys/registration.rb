@@ -36,7 +36,11 @@ module Passkeys
     # The second step: spends the challenge, checks the attestation, and saves
     # the passkey. A missing credential raises ActionController::ParameterMissing
     # (CredentialParams.attestation).
-    def create!(user:, handle:, params:, nickname: nil)
+    #
+    # A handoff code pays for one passkey. It is spent in the transaction that
+    # saves the passkey, so a failed attempt can be retried with the same code,
+    # and of two simultaneous requests only one keeps its passkey.
+    def create!(user:, handle:, params:, nickname: nil, handoff_code: nil)
       challenge = WebauthnChallenge.consume(handle: handle, purpose: PURPOSE)
       # Holding the handle is not authority to register. The caller proved who
       # they are with a token or a handoff, and the challenge has to belong to
@@ -47,12 +51,19 @@ module Passkeys
       credential = WebAuthn::Credential.from_create(CredentialParams.attestation(params))
       credential.verify(challenge.challenge)
 
-      user.passkeys.create!(
-        external_id: credential.id,
-        public_key:  credential.public_key,
-        sign_count:  credential.sign_count,
-        nickname:    nickname.to_s.strip.presence || default_nickname(user)
-      )
+      Passkey.transaction do
+        passkey = user.passkeys.create!(
+          external_id: credential.id,
+          public_key:  credential.public_key,
+          sign_count:  credential.sign_count,
+          nickname:    nickname.to_s.strip.presence || default_nickname(user)
+        )
+        if handoff_code.present? && PasskeyHandoff.consume(code: handoff_code, purpose: "register").nil?
+          raise Failed.new(:expired, ceremony: :registration)
+        end
+
+        passkey
+      end
     # ArgumentError: the gem raises it for a field that is not valid base64url.
     rescue WebAuthn::Error, ArgumentError => e
       Rails.logger.warn("Passkey registration rejected: #{e.class} #{e.message}")
