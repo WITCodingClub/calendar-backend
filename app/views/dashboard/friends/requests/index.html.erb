@@ -3,7 +3,6 @@
 <div class="m3-page-medium space-y-6">
   <%= render "shared/page_header", title: "Friend Requests", back: [ "Friends", dashboard_friends_path ] %>
 
-  <!-- Incoming -->
   <%= render "shared/section_card", title: "Incoming" do %>
     <% if @incoming.empty? %>
       <p class="px-5 py-4 text-sm text-on-surface-variant">No incoming requests.</p>
@@ -14,15 +13,7 @@
             <div>
               <p class="text-sm font-medium text-on-surface"><%= fr.requester.full_name %></p>
               <p class="text-xs text-on-surface-variant"><%= fr.requester.email %></p>
-              <% if fr.temporary? %>
-                <p class="text-xs text-on-surface-variant">Ends on <%= fr.expires_at.to_date.to_fs(:long) %></p>
-              <% end %>
-              <% if fr.expiry_proposal? %>
-                <%= render "dashboard/friends/expiry_proposal", friendship: fr, friend: fr.requester %>
-              <% end %>
-              <% if @friend_expiry_enabled %>
-                <%= render "dashboard/friends/expiry_controls", friendship: fr, friend: fr.requester %>
-              <% end %>
+              <%= render "dashboard/friends/expiry", friendship: fr, friend: fr.requester, expiry_enabled: @friend_expiry_enabled %>
             </div>
             <div class="flex gap-2">
               <% if Friendships::Features.availability_only?(current_user) %>
@@ -49,7 +40,6 @@
     <% end %>
   <% end %>
 
-  <!-- Outgoing -->
   <%= render "shared/section_card", title: "Outgoing" do %>
     <% if @outgoing.empty? %>
       <p class="px-5 py-4 text-sm text-on-surface-variant">No outgoing requests.</p>
@@ -60,15 +50,7 @@
             <div>
               <p class="text-sm font-medium text-on-surface"><%= fr.addressee.full_name %></p>
               <p class="text-xs text-on-surface-variant"><%= fr.addressee.email %></p>
-              <% if fr.temporary? %>
-                <p class="text-xs text-on-surface-variant">Ends on <%= fr.expires_at.to_date.to_fs(:long) %></p>
-              <% end %>
-              <% if fr.expiry_proposal? %>
-                <%= render "dashboard/friends/expiry_proposal", friendship: fr, friend: fr.addressee %>
-              <% end %>
-              <% if @friend_expiry_enabled %>
-                <%= render "dashboard/friends/expiry_controls", friendship: fr, friend: fr.addressee %>
-              <% end %>
+              <%= render "dashboard/friends/expiry", friendship: fr, friend: fr.addressee, expiry_enabled: @friend_expiry_enabled %>
             </div>
             <span class="text-xs text-on-surface-variant">Pending</span>
           </div>

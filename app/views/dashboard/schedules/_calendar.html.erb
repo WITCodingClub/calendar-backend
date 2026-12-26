@@ -11,12 +11,10 @@
 
 <div class="mx-auto space-y-4">
 
-  <%# ── Header ─────────────────────────────────────────────────────────────── %>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <h1 class="text-2xl font-bold text-on-surface"><%= title %></h1>
 
     <div class="flex flex-wrap items-center gap-3">
-      <%# Term selector %>
       <% if schedule.terms.any? %>
         <form method="get" action="<%= path_for.call %>" class="flex items-center" data-controller="auto-submit">
           <% unless schedule.view_mode == "auto" %>
@@ -36,7 +34,6 @@
         </form>
       <% end %>
 
-      <%# View toggle %>
       <% if schedule.selected_term %>
         <% toggles.each do |current, visibility| %>
           <div role="group" aria-label="View" class="<%= visibility %> rounded-xl overflow-hidden border border-outline-variant text-sm">

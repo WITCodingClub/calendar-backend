@@ -1,7 +1,1 @@
-<% content_for :title, "Cannot connect" %>
-
-<%= render layout: "devise/shared/card", locals: { heading: "Cannot connect this app", links: false } do %>
-  <p class="text-sm text-on-surface" role="alert">
-    <%= error_response.body[:error_description] %>
-  </p>
-<% end %>
+<%= render template: "oauth/authorizations/unavailable", locals: { message: error_response.body[:error_description] } %>

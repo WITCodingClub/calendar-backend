@@ -6,13 +6,13 @@ product
 
 ## Users
 
-WIT Coding Club officers and calendar admin staff managing the backend of the WIT Calendar system. Users are technical — developers and club leads who know what they're doing. They use the admin panel to manage course data, faculty records, Google Calendar sync, and system state. The interface should trust them as capable operators.
+Two groups use the web app. WIT students use the student dashboard for onboarding, their schedule, friends, and the course catalog. WIT Coding Club officers and calendar admin staff use the admin panel to manage course data, faculty records, Google Calendar sync, and system state. They are technical users, and the admin interface should trust them as capable operators.
 
-The same M3 warm palette governs both this admin panel and the user-facing Chrome extension, so both surfaces must feel like one product family.
+The same M3 warm palette governs the student dashboard, the admin panel, and the Chrome extension, so all of them must feel like one product family.
 
 ## Product Purpose
 
-WIT Calendar is a student-built academic scheduling tool for Wentworth Institute of Technology. The admin panel lets authorized staff manage the data that powers the calendar: courses, faculty, terms, finals, university events, RMP ratings, and system jobs. Success is a fast, low-friction session where the admin can find, verify, and act on data without fighting the interface.
+WIT Calendar is a student-built academic scheduling tool for Wentworth Institute of Technology. The student dashboard lets students see and manage their schedule, friends, and course plans. The admin panel lets authorized staff manage the data that powers the calendar: courses, faculty, terms, finals, university events, RMP ratings, and system jobs. Success is a fast, low-friction session where a person can find, verify, and act on data without fighting the interface.
 
 ## Brand Personality
 

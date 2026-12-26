@@ -1,0 +1,25 @@
+<%# The previous and next links of the week and month views. Locals: unit
+    ("week" or "month"), title, current (the period holds today), prev_path,
+    next_path. %>
+<div class="flex items-center justify-between">
+  <%= link_to prev_path,
+      "aria-label": "Previous #{unit}",
+      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
+    <%= icon(:chevron_left, css_class: "w-4 h-4") %>
+    Prev
+  <% end %>
+
+  <div class="text-center">
+    <span class="font-semibold text-on-surface"><%= title %></span>
+    <% if current %>
+      <span class="ml-2 text-xs bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">This <%= unit %></span>
+    <% end %>
+  </div>
+
+  <%= link_to next_path,
+      "aria-label": "Next #{unit}",
+      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
+    Next
+    <%= icon(:chevron_right, css_class: "w-4 h-4") %>
+  <% end %>
+</div>

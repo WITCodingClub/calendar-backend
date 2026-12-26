@@ -12,11 +12,11 @@ require Rails.root.join("app/lib/request_paths")
 #
 # The hosts below are all that the app's pages load:
 #
-# - script-src: no host. Every inline <script>, and the Tailwind CDN script on
-#   the error pages, carries the nonce instead of a host entry.
+# - script-src: no host. Every inline <script> carries the nonce instead of a
+#   host entry.
 # - style-src: 'unsafe-inline', because the views and the engines use inline
-#   style attributes, and the Tailwind CDN adds <style> elements.
-#   A style-src nonce would make browsers ignore 'unsafe-inline'.
+#   style attributes. A style-src nonce would make browsers ignore
+#   'unsafe-inline'.
 # - img-src: wit.edu for the faculty photos (Faculties::Directory) and data:
 #   for the SVG and icon data URIs.
 # - form-action: Google and Microsoft sign-in. A form that redirects to

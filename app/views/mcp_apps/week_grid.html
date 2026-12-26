@@ -165,7 +165,6 @@
         var HOUR_HEIGHT = 60;
         var LINE_HEIGHT = 14.3;
 
-        // check_schedule: { term, sections, conflicts, link_problems, ... }
         // "09:00-10:15" to "9:00 AM to 10:15 AM".
         function span(times) {
           var parts = String(times).split("-");
@@ -174,6 +173,7 @@
           return start === null || end === null ? String(times) : clock(start) + " to " + clock(end);
         }
 
+        // check_schedule: { term, sections, conflicts, link_problems, ... }
         function fromScheduleCheck(data) {
           // conflict.times[i] is "HH:MM-HH:MM" for conflict.crns[i]. The key holds
           // the times too, so a second meeting of the same CRN on that day is
@@ -352,7 +352,6 @@
             var column = el("div", "day");
             column.setAttribute("role", "list");
             column.setAttribute("aria-label", DAY_NAMES[day]);
-            column.setAttribute("data-day", day);
 
             var dayEvents = events.filter(function (event) { return event.day === day; });
             layoutDay(dayEvents);

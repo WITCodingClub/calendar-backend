@@ -764,7 +764,10 @@ paths:
           schema: { type: string, examples: ["COMP,MATH"] }
         - $ref: "#/components/parameters/TermUid"
         - $ref: "#/components/parameters/Page"
-        - $ref: "#/components/parameters/PerPage"
+        - name: per_page
+          in: query
+          description: Courses per page, 1 to 100.
+          schema: { type: integer, default: 25, minimum: 1, maximum: 100 }
       responses:
         "200":
           description: One page of courses, by subject and number
@@ -1242,6 +1245,16 @@ components:
           oneOf:
             - $ref: "#/components/schemas/FinalExam"
             - type: "null"
+        course:
+          description: The course of the section. Null until the course details sync stores it.
+          oneOf:
+            - type: object
+              properties:
+                code: { type: string, examples: ["COMP 2350"] }
+                description: { type: [string, "null"] }
+                prerequisites: { type: [object, "null"] }
+                typically_offered: { type: array, items: { type: string, enum: [fall, spring, summer] } }
+            - type: "null"
 
     MeetingTime:
       type: object
@@ -1486,6 +1499,11 @@ components:
                   min_courses: { type: [integer, "null"] }
                   min_credits: { type: [integer, "null"] }
                   notes: { type: [string, "null"] }
+                  subject_codes:
+                    description: Any course in these subjects counts.
+                    type: array
+                    items: { type: string }
+                  any_course: { type: boolean, description: Any course counts. }
                   courses:
                     type: array
                     items:
@@ -1494,6 +1512,11 @@ components:
                         - type: object
                           properties:
                             requires_approval: { type: boolean }
+            hss_requirement:
+              description: >-
+                What the major adds to the humanities and social science requirement,
+                or null for a program read from a PDF catalog.
+              type: [object, "null"]
 
     InstructorDetail:
       allOf:

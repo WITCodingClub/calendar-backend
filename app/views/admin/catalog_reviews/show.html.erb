@@ -4,7 +4,7 @@
     back: [ "Catalog review", admin_catalog_reviews_path ] do %>
   <% if @set.source_pdf? && @set.path.present? %>
     <%# A PDF set's path is on the catalog site: "/previous-catalogs/<file>.pdf#page=140". %>
-    <%= link_to "Open the PDF page", "#{DegreeRequirements::SITE_URL}#{@set.path}", target: "_blank", rel: "noopener", class: "m3-btn-outlined" %>
+    <%= link_to "Open the PDF page", DegreeRequirements.page_url(@set), target: "_blank", rel: "noopener", class: "m3-btn-outlined" %>
   <% end %>
   <% if @set.needs_review? && policy(@set).review? %>
     <%= button_to "Mark as checked", review_admin_catalog_review_path(@set), method: :patch, class: "m3-btn-filled" %>
@@ -25,7 +25,7 @@
 
   <% @set.program_plans.each do |plan| %>
     <%= render "admin/shared/card", title: plan.name, subtitle: "#{pluralize(plan.years, 'year')}, #{plan.total_credits || '?'} credits", flush: true do %>
-      <%= admin_table(plan.items, empty: "This plan has no rows.", card: false, paginate: false) do |t| %>
+      <%= admin_table(plan.items, empty: "This plan has no rows.", card: false) do |t| %>
         <% t.column("Semester", primary: true) { |item| "Year #{item.year_index}, #{item.season.capitalize}" } %>
         <% t.column("Code") do |item| %>
           <% if item.course? %>
@@ -42,7 +42,7 @@
   <% end %>
 
   <%= render "admin/shared/card", title: "Elective lists", subtitle: "A slot with no list stays open in degree progress.", flush: true do %>
-    <%= admin_table(@set.elective_groups, empty: "This set has no elective lists.", card: false, paginate: false) do |t| %>
+    <%= admin_table(@set.elective_groups, empty: "This set has no elective lists.", card: false) do |t| %>
       <% t.column("Name", primary: true) { |group| group.name } %>
       <% t.column("Counts") do |group| %>
         <% if group.any_course %>
@@ -58,7 +58,7 @@
 
   <% hss = @set.hss_requirement.presence || DegreeRequirements::HssNoteParser.default %>
   <%= render "admin/shared/card", title: "HSS requirement", subtitle: @set.hss_requirement ? "Read from the ENGL/HSS note of the program page." : "This set has no note: the default categories of the HSS requirement page.", flush: true do %>
-    <%= admin_table(hss["categories"], empty: "No categories.", card: false, paginate: false) do |t| %>
+    <%= admin_table(hss["categories"], empty: "No categories.", card: false) do |t| %>
       <% t.column("Category", primary: true) { |category| category["name"] } %>
       <% t.column("One course from") { |category| (category["subject_codes"] + category["courses"]).join(", ").presence || "Not readable: degree progress cannot check it" } %>
     <% end %>

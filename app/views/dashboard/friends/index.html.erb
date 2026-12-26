@@ -21,7 +21,6 @@
     <% end %>
   <% end %>
 
-  <!-- Add friend -->
   <%= form_with url: dashboard_friends_path, method: :post, class: "m3-card p-4 space-y-3" do |f| %>
     <div class="flex gap-2">
       <%= f.text_field :friend_id,
@@ -43,7 +42,6 @@
     <% end %>
   <% end %>
 
-  <!-- Current friends -->
   <% if @friendships.empty? %>
     <%= render "shared/empty_state", message: "No friends yet." %>
   <% else %>
@@ -62,15 +60,7 @@
                 <% end %>
               </ul>
             <% end %>
-            <% if friendship.temporary? %>
-              <p class="text-xs text-on-surface-variant">Ends on <%= friendship.expires_at.to_date.to_fs(:long) %></p>
-            <% end %>
-            <% if friendship.expiry_proposal? %>
-              <%= render "expiry_proposal", friendship: friendship, friend: friend %>
-            <% end %>
-            <% if @friend_expiry_enabled %>
-              <%= render "expiry_controls", friendship: friendship, friend: friend %>
-            <% end %>
+            <%= render "dashboard/friends/expiry", friendship: friendship, friend: friend, expiry_enabled: @friend_expiry_enabled %>
           </div>
           <div class="flex items-center gap-3">
             <%= link_to "View schedule", dashboard_friend_path(friend.public_id), class: "m3-btn-text text-xs" %>

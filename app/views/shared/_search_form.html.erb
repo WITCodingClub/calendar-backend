@@ -1,0 +1,11 @@
+<%# The search card of a dashboard list page. Render it with `render layout:`;
+    the block gets the form builder and adds the filters. Locals: url,
+    placeholder, query. %>
+<%= form_with url: url, method: :get, class: "m3-card p-4 flex flex-col sm:flex-row gap-3 sm:items-end" do |f| %>
+  <div class="flex-1">
+    <%= f.label :q, "Search", class: "m3-label" %>
+    <%= f.search_field :q, value: query, placeholder: placeholder, class: "m3-input w-full" %>
+  </div>
+  <%= yield f %>
+  <%= f.submit "Search", name: nil, class: "m3-btn-filled" %>
+<% end %>

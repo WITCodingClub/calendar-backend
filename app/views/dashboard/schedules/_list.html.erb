@@ -30,14 +30,10 @@
               <div class="px-5 py-3 flex items-center justify-between gap-3 text-sm">
                 <div class="flex items-center gap-3">
                   <span class="w-9 text-xs font-semibold text-primary uppercase">
-                    <%= mt[:day_of_week]&.to_s&.capitalize&.first(3) %>
+                    <%= mt[:day_of_week].to_s.capitalize.first(3) %>
                   </span>
                   <span class="text-on-surface">
-                    <% if mt[:begin_time_display] && mt[:end_time_display] %>
-                      <%= mt[:begin_time_display] %> – <%= mt[:end_time_display] %>
-                    <% else %>
-                      TBA
-                    <% end %>
+                    <%= mt[:begin_time_display] %> – <%= mt[:end_time_display] %>
                   </span>
                 </div>
                 <% if mt[:building_room].present? %>

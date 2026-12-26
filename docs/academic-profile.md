@@ -18,7 +18,7 @@ The Flipper flag `degree_planning` (#944) is off by default. While it is off for
 |---|---|
 | Every `/dashboard/programs*` route: the page, edit, plan, planned programs, planned pathways, and profile | `GET` and `PUT /api/user/academic_profile` |
 | `GET /api/user/programs` | `PUT /api/user/course_outcomes` |
-| `POST` and `DELETE /api/user/planned_programs` and `/api/user/planned_pathways` | The MCP tools (`my_programs`, `my_degree_progress`, `my_next_term_courses`, `update_my_planned_programs`) |
+| `POST` and `DELETE /api/user/planned_programs` and `/api/user/planned_pathways` | |
 | `GET /api/user/degree_progress` and `GET /api/user/next_term_courses` | |
 | `GET`, `PUT`, and `DELETE /api/user/registration_plans*` | |
 | `GET`, `PUT`, `POST`, and `DELETE /api/user/transfer_credits*` | |
@@ -61,7 +61,6 @@ flowchart TD
   V -- no --> E[422 invalid_profile or invalid_term]
   V -- yes --> L{source}
   L -- student --> U[Update the profile fields]
-  L -- student --> M
   L -- leopardweb --> D1{Profile fields same as the last LeopardWeb payload?}
   D1 -- yes --> N1[Keep the profile fields]
   D1 -- no --> U
@@ -254,7 +253,7 @@ All routes are behind the `degree_planning` flag:
 | `POST /api/user/transfer_credits` | The student adds one: `code`, and optional `credits` and `kind`. 422 `unknown_course` for a code that is not a `CatalogCourse`, 422 `duplicate` for a code the student already has, 422 `too_many` after 60 student entries. Blank `credits` takes the credit hours of the catalog course. |
 | `DELETE /api/user/transfer_credits/:code` | Removes a `student` entry (`ENGL%201100` or `ENGL1100`). 422 `transcript_entry` for a `transcript` entry, because the next sync would bring it back. 404 for a code the student does not have. |
 
-- `GET`, `PUT`, and `POST` answer `{ credits: [{ code, title, credits, source, kind, removable, updated_at }] }`. `POST` answers the one new entry. `removable` is true for a `student` entry.
+- `GET` and `PUT` answer `{ credits: [{ code, title, credits, source, kind, removable, updated_at }] }`. `POST` answers the one new entry alone, with no `credits` key. `removable` is true for a `student` entry.
 - In a `PUT`, these entries are not stored. Each one comes back in `skipped` as `{ code, reason }`, and the other entries are stored:
   - `not_a_course_code`: the code is not a WIT course code, such as a generic credit `HUMN 1XXX`.
   - `duplicate`: a second entry with the same code.
@@ -303,11 +302,10 @@ sequenceDiagram
 
 ## Links to the degree catalog
 
-`AcademicProfiles::ProgramMatcher` links each `StudentProgram` to a `DegreeProgram` and a `CatalogYear` (`docs/degree-requirements.md`). `AcademicProfiles::Sync` runs it for each payload.
+`AcademicProfiles::ProgramMatcher` links each `StudentProgram` to a `DegreeProgram` and a `CatalogYear` (`docs/degree-requirements.md`). `AcademicProfiles::Sync` runs it for a LeopardWeb payload whose program list changed.
 
 - LeopardWeb gives the subject ("Computer Science") and the degree apart. The catalog name has both ("Computer Science, B.S."). The matcher compares the subject only. The role picks the kind (a minor matches a `minor`), and the degree picks a bachelor or a master.
 - A program with no match, or with more than one, keeps a null `degree_program_id`.
 - The catalog year comes from the catalog term: Spring 2026 is in 2025-2026.
 - `matched` in the response is `true` with a link, `false` when the catalog year is imported and has no such program, and `null` before the import.
-- The degree catalog import (#527) must call `AcademicProfiles::ProgramMatcher.relink_active` when it finishes, so programs saved before the import get a link.
 - LeopardWeb's `concentration` field on a major is not linked yet. A program with the `concentration` role is.

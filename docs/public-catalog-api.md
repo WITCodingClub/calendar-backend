@@ -199,6 +199,8 @@ A collection returns `data` and `meta`:
 }
 ```
 
+Only the paged lists (sections, courses, instructors, and reviews) have these page fields. Other collections have a smaller `meta`, such as `count`.
+
 A single record returns `data` only.
 
 An error returns `error` and `code`:
@@ -270,7 +272,7 @@ the tree has its `title` and `linked: true` when WIT Calendar knows the course.
 completed one of them cannot take it. The course also has its `college`,
 `division`, `department`, `levels`, `grading_modes`, `fees` (each with
 `amount_cents`), and `learning_objectives` from Banner's syllabus page. The data
-comes from Banner and is refreshed every night. Each section also has a `course`
+comes from Banner and is refreshed at most once every 7 days. Each section also has a `course`
 object with the description, the prerequisites, and `typically_offered`.
 
 A section has its `part_of_term` (`1` for the full term, a code such as `FA1` or
@@ -294,7 +296,10 @@ program endpoint still returns it, with `listed: false`.
 `computer-science-bs`, or the exact program name, and the same `catalog_year`. Each plan of study lists
 its terms by `year` and `season`. Each item is a `course`, a `choice` between
 the courses in `options`, or a `placeholder` such as "Computer Science
-Elective", with the name of the `elective_list` it draws from. The data comes
+Elective", with the name of the `elective_list` it draws from. Each elective list
+also has `subject_codes` and `any_course`, for a list that is a rule in place of,
+or next to, named courses. `hss_requirement` is what the major adds to the
+humanities and social science requirement, or null. The data comes
 from catalog.wit.edu and is refreshed each month. It is the published catalog,
 not a degree audit.
 
@@ -667,6 +672,9 @@ value into a string, and GraphQL then rejects booleans and numbers.
 | `subjects` | `termUid` | Subjects with section counts |
 | `sections` | `filter`, plus Relay arguments | A connection of sections |
 | `section` | `crn`, `termUid` | One section, cancelled ones included |
+| `scheduleCheck` | `termUid`, `crns` | Conflicts, linked pairs, and totals for a set of sections |
+| `course` | `code` | One course |
+| `courses` | the course filters, plus Relay arguments | A connection of courses |
 | `instructors` | `termUid`, `q`, `semantic`, plus Relay arguments | A connection of faculty |
 | `reviews` | `instructor`, `q`, `semantic`, `sentiment`, plus Relay arguments | A connection of reviews |
 
@@ -684,8 +692,8 @@ the server limits how a query nests them:
 The server rejects a query that goes past a limit with the code
 `NESTED_LIST_LIMIT`.
 
-`sections` and `instructors` are Relay connections. Both add `totalCount`, so a
-client can show "50 of 1174" without a second request.
+`sections`, `courses`, `instructors`, and `reviews` are Relay connections. Each
+adds `totalCount`, so a client can show "50 of 1174" without a second request.
 
 ### Cost and limits
 
@@ -695,7 +703,7 @@ it sends it.
 
 | Directive | Where | Meaning |
 | --- | --- | --- |
-| `@cost(weight: "1")` | Every field | The field adds 1 to the cost of a query. |
+| `@cost(weight: "1")` | Every field | The field adds its weight to the cost of a query. The weight is 1 unless the field states a higher one. |
 | `@listSize(slicingArguments: ["first", "last"], sizedFields: ["edges", "nodes"], assumedSize: 200, requireOneSlicingArgument: false)` | `sections`, `courses`, `instructors`, `reviews` | `first` or `last` sets the length of `edges` and `nodes`. A page never has more than 200 items. |
 | `@queryLimits(maxCost: 500, maxDepth: 12, defaultPageSize: 50, maxPageSize: 200)` | The schema | The server rejects a query that costs more than `maxCost` or nests deeper than `maxDepth`. |
 | `@rateLimit(max: 300, window: 60)` | The schema | One IP address can send at most 300 requests in 60 seconds. REST and GraphQL share this limit. |
@@ -706,7 +714,7 @@ No published standard defines `@queryLimits` or `@rateLimit`.
 
 The server computes the cost of each query:
 
-- Each field adds 1.
+- Each field adds 1, except `similar`, which adds 10, and `unlocks`, which adds 5.
 - In a connection, each field inside `edges` and `nodes` counts once for each
   item on the page. The page size is `first` or `last`, or 50 when the query
   gives neither.
@@ -720,7 +728,9 @@ A cost analysis that reads `@cost` and `@listSize` gets the server's cost or a
 higher one. Without `first` or `last`, the analysis must assume a page of 200
 items. Give `first` to get a closer estimate.
 
-The `filter` argument takes the same filters as REST, in camelCase. Days and
+The `filter` argument takes the same filters as REST, in camelCase. Three names
+are plural: `crns`, `pubIds`, and `scheduleTypes` (REST: `crn`, `pub_id`, and
+`schedule_type`). Days and
 schedule types are enums, for example `FRIDAY` and `LECTURE`, so a wrong value
 fails at validation time.
 

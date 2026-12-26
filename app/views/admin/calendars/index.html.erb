@@ -7,12 +7,8 @@
 
 <%= admin_table(@calendars, empty: "No calendars match.") do |t| %>
   <% t.column("User") do |calendar| %>
-    <% if calendar.user %>
-      <%= link_to calendar.user.full_name, admin_user_path(calendar.user), class: "font-medium text-primary hover:underline" %>
-      <div class="text-xs text-on-surface-variant break-all"><%= calendar.oauth_credential&.email %></div>
-    <% else %>
-      <span class="text-on-surface-variant">No user</span>
-    <% end %>
+    <%= link_to calendar.user.full_name, admin_user_path(calendar.user), class: "font-medium text-primary hover:underline" %>
+    <div class="text-xs text-on-surface-variant break-all"><%= calendar.oauth_credential.email %></div>
   <% end %>
   <% t.column("Provider") { |calendar| admin_badge(calendar.provider.titleize, :info) } %>
   <% t.column("Calendar ID") { |calendar| tag.span(truncate(calendar.external_calendar_id, length: 32), title: calendar.external_calendar_id, class: "font-mono text-xs text-on-surface-variant") } %>
@@ -30,7 +26,7 @@
     <% if policy(calendar).destroy? %>
       <%= button_to "Delete", admin_calendar_path(calendar),
           method: :delete,
-          form: { data: { turbo_confirm: "Permanently delete the calendar for #{calendar.user&.email}? This deletes all of its events. You cannot undo it." } },
+          form: { data: { turbo_confirm: "Permanently delete the calendar for #{calendar.user.email}? This deletes all of its events. You cannot undo it." } },
           class: "m3-btn-text text-error" %>
     <% end %>
   <% end %>

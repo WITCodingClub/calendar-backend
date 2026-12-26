@@ -52,15 +52,11 @@ RSpec.describe "Content Security Policy" do
       .to eq("</script><script>alert(1)</script>")
   end
 
-  it "puts the nonce on the inline scripts of the OAuth result pages" do
+  it "puts the nonce on the inline script of the OAuth success page" do
     get "/oauth/success", params: { email: "person@example.com", calendar_id: "</script>" }
 
     expect(response.body).to include(%(<script nonce="#{nonce}">))
     expect(response.body).not_to include('"</script>"')
-
-    get "/oauth/failure", params: { error: "nope" }
-
-    expect(response.body).to include(%(<script nonce="#{nonce}">))
   end
 
   it "allows scripts from no other host" do

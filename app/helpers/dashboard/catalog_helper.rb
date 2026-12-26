@@ -26,7 +26,7 @@ module Dashboard
     # "Mon 10:00 AM – 11:40 AM, WENTW 010".
     def section_meeting_lines(section)
       section[:meeting_times].map do |meeting|
-        day   = meeting[:day].to_s.first(3).capitalize.presence || "TBA"
+        day   = meeting[:day].to_s.first(3).capitalize
         time  = meeting[:all_day] ? "All day" : "#{meeting[:begin_time_12h]} – #{meeting[:end_time_12h]}"
         place = meeting.dig(:location, :display)
         [ day, time ].join(" ") + (place.present? ? ", #{place}" : "")
@@ -40,9 +40,7 @@ module Dashboard
 
     # "12 of 30 open", or nil when Banner gave no seat counts.
     def seats_line(seats)
-      return nil if seats.nil?
-
-      open_seats_text(seats[:available].to_i, seats[:capacity])
+      open_seats_text(seats[:available], seats[:capacity])
     end
 
     # The display name of a university event category.

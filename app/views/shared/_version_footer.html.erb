@@ -2,7 +2,6 @@
   <% version_info = VersionService.call rescue nil %>
   <p class="text-xs text-on-surface-variant text-center">
     WIT Calendar
-    <%# VersionService returns the running version under :current. %>
     <% if version_info&.dig(:current).present? %>
       <%= version_info[:current] %>
     <% end %>

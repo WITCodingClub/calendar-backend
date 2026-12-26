@@ -30,6 +30,6 @@
   <% end %>
   <% t.column("Title") { |faculty| faculty.title } %>
   <% t.column("Department") { |faculty| faculty.department || faculty.school } %>
-  <% t.column("Email") { |faculty| mail_to(faculty.email, faculty.email, class: "text-primary hover:underline break-all") if faculty.email } %>
+  <% t.column("Email") { |faculty| mail_to(faculty.email, faculty.email, class: "text-primary hover:underline break-all") } %>
   <% t.column("Type") { |faculty| render "type_badge", faculty: faculty } %>
 <% end %>

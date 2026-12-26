@@ -322,7 +322,6 @@ var App = (function () {
     DAYS: DAYS,
     DAY_LABELS: DAY_LABELS,
     DAY_NAMES: DAY_NAMES,
-    COLORS: COLORS,
     minutes: minutes,
     shortClock: shortClock,
     clock: clock,
@@ -339,7 +338,6 @@ var App = (function () {
     clear: clear,
     showStatus: showStatus,
     advisory: advisory,
-    reportSize: reportSize,
     start: start
   };
 })();

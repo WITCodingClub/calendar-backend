@@ -16,9 +16,7 @@
 <% end %>
 
 <% if @requirement_set.nil? %>
-  <div class="m3-card px-4 py-10">
-    <%= render "admin/shared/empty_state", message: "No catalog year has requirements for this program." %>
-  </div>
+  <%= render "admin/shared/empty_state", message: "No catalog year has requirements for this program.", css_class: "m3-card px-4 py-10" %>
 <% else %>
   <nav aria-label="Catalog years" class="mb-6 flex flex-wrap gap-2">
     <% @requirement_sets.each do |set| %>
@@ -29,10 +27,9 @@
     <% end %>
   </nav>
 
-  <%# A set read from a PDF needs a person to check it. The review queue of #865 goes here. %>
   <% if @requirement_set.needs_review? %>
     <div class="mb-6 flex items-start gap-2 rounded-lg bg-secondary-container px-4 py-3 text-sm text-on-secondary-container" role="status">
-      <%= admin_icon(:exclamation, css_class: "w-5 h-5 shrink-0") %>
+      <%= icon(:exclamation, css_class: "w-5 h-5 shrink-0") %>
       <span>This requirement set comes from a <%= catalog_source_label(@requirement_set.source) %> and needs a review. Check it against the catalog before you rely on it.</span>
     </div>
   <% end %>
@@ -51,9 +48,7 @@
 
   <h2 class="mb-3 text-lg font-semibold text-on-surface">Plans of study</h2>
   <% if @program[:plans].empty? %>
-    <div class="m3-card mb-6 px-4 py-10">
-      <%= render "admin/shared/empty_state", message: "This program has no plan of study in #{@program[:catalog_year]}." %>
-    </div>
+    <%= render "admin/shared/empty_state", message: "This program has no plan of study in #{@program[:catalog_year]}.", css_class: "m3-card mb-6 px-4 py-10" %>
   <% end %>
   <% @program[:plans].each do |plan| %>
     <% subtitle = [ pluralize(plan[:years], "year"), ("#{plan[:total_credits]} credits" if plan[:total_credits]), ("accelerated" if plan[:accelerated]) ].compact.join(", ") %>
@@ -95,9 +90,7 @@
 
   <h2 class="mb-3 text-lg font-semibold text-on-surface">Elective lists</h2>
   <% if @program[:elective_lists].empty? %>
-    <div class="m3-card mb-6 px-4 py-10">
-      <%= render "admin/shared/empty_state", message: "This program has no elective list in #{@program[:catalog_year]}." %>
-    </div>
+    <%= render "admin/shared/empty_state", message: "This program has no elective list in #{@program[:catalog_year]}.", css_class: "m3-card mb-6 px-4 py-10" %>
   <% end %>
   <% @program[:elective_lists].each do |list| %>
     <% minimum = [ ("at least #{pluralize(list[:min_courses], "course")}" if list[:min_courses]), ("at least #{list[:min_credits]} credits" if list[:min_credits]) ].compact.join(", ") %>
@@ -109,7 +102,7 @@
           <% if list[:notes].present? %><p class="mt-1"><%= list[:notes] %></p><% end %>
         </div>
       <% end %>
-      <%= admin_table(list[:courses], card: false, paginate: false, empty: "This list names no courses.") do |t| %>
+      <%= admin_table(list[:courses], card: false, empty: "This list names no courses.") do |t| %>
         <% t.column("Course") { |course| tag.span(course[:code], class: "font-medium whitespace-nowrap") } %>
         <% t.column("Title") { |course| course[:title] } %>
         <% t.column("Approval", primary: false) { |course| admin_badge("School approval", :warning) if course[:requires_approval] } %>

@@ -114,14 +114,14 @@ flowchart TD
 
 - **Source of a year.** `CatalogSource.locate` tries `/previous-catalogs/YYYY-YYYY/`, then the current site, then the Wayback Machine (only for the years in `DegreeRequirements::WAYBACK_TIMESTAMPS`). Every page must end with "Boston, MA YYYY-YYYY" for the right year. A page for another year is skipped. This catches the current site moving to a new year in the summer, and an old Wayback capture.
 - **Missing year.** A year with no source gets `status: missing`. The import writes nothing and does not retry.
-- **Failures.** A fetch error (5xx, timeout, refused connection) stops the import and leaves the stored data as it was. The job retries it 3 times. A page that does not parse is reported to `Rails.error` and skipped. In the course import, a course whose details fail is reported and keeps the title from the list.
+- **Failures.** A fetch error (5xx, timeout, refused connection) stops the import and leaves the stored data as it was. The job tries it 3 times in total. A page that does not parse is reported to `Rails.error` and skipped. In the course import, a course whose details fail is reported and keeps the title from the list.
 - **Status.** `missing` and `failed` are set only on a year with no stored data. A year with data keeps `imported` when a later import fails, because its data is still good. The executor reports the error.
 - **Short index.** When the index lists less than half the programs that the last import saw, the import stops with `ImportShrankError` and writes nothing. If the catalog really lists fewer programs, import the year again with `FORCE=1`.
 - **One import at a time.** All years share one lock (`ImportJob::CONCURRENCY_GROUP`), because two years write the same `DegreeProgram` rows.
 - **Summer rollover.** The current year is read from the site root. When the site moves to a new year, the monthly job also imports the year before, which then reads from `/previous-catalogs/` and stores the archive paths.
 - **Parser changes.** The page digest includes `ProgramPageParser::VERSION`. Raise it when a parser change should write every page again.
-- **Redirects.** The client follows a redirect only over HTTPS to catalog.wit.edu or web.archive.org.
-- **Speed.** Requests to the catalog site are 0.5 seconds apart, so a year takes about one minute. The Wayback Machine refuses a client that asks for more than about 15 pages a minute, so its requests are 5 seconds apart. 2025-2026 takes about 10 minutes.
+- **Redirects.** The client follows a redirect only over HTTPS to catalog.wit.edu, wit.edu, www.wit.edu, or web.archive.org.
+- **Speed.** Requests for program pages are 0.5 seconds apart, so the programs of a year take about one minute. The course import sends about 1,000 requests to catalog.wit.edu, 0.25 seconds apart. The Wayback Machine refuses a client that asks for more than about 15 pages a minute, so its requests are 5 seconds apart. 2025-2026 takes about 10 minutes.
 - **Plan ids.** A changed page keeps the ids of its plans. Its plan rows and elective lists are written again.
 - **Program names.** The newest catalog year sets the name and the parent of a `DegreeProgram`. A program that the index lists in two departments is imported once. When the index gives one page two names, the name with the most words of the slug wins: the 2026-2027 index also links "Computer Science Minor" to `/data-science/`. An unchanged page still takes the name from the index.
 - **Renamed programs.** A program that moved to a new catalog path gets a new slug, so the import would make a second `DegreeProgram` with the same name. Two programs with one name break the PDF and student program matchers, which link neither. `DegreeProgram::RENAMED_SLUGS` maps the old slug to the new one, and the import stores the old years on the new program. Each import first runs `DegreeRequirements::ProgramMerge`, under the import lock: it moves the years that were stored on the old program, then deletes the empty old program. `degree_requirements:merge_renamed` runs the same merge at once. When both programs have a set for one year, the merge drops the old copy if it came from the same page. If the two sets differ, that merge stops and reports the error, and the other merges go on. The public API, the MCP tools and the admin pages still find a program by its old slug.
@@ -316,7 +316,7 @@ flowchart LR
 
 - It checks each active `StudentProgram` that links to a `DegreeProgram` in an imported catalog year, or the `program` argument. Without a linked program it answers with a message that says how to add one, and does not guess.
 - With `include_planned` (`GET /api/user/degree_progress?include_planned=true`), it also checks the planned programs. Each program in the result has `status`: `active` or `planned` (null for the `program` argument). The My programs dashboard page uses this to show the courses that a planned program adds (#867).
-- It uses the `plan` argument, or the plan the student picked on the My programs page (`StudentProgram#plan_name`), or the standard plan (the first plan that is not accelerated). A picked plan that a later import renamed falls back to the standard plan. A program with no plan, such as a minor, is checked list by list against `min_courses`, `min_credits`, or every course of a list with neither.
+- It uses the `plan` argument, or the plan the student picked on the My programs page (`StudentProgram#plan_name`), or the standard plan (the first plan that is not accelerated). A picked plan that a later import renamed falls back to the standard plan. A program with no plan, such as a minor, is checked list by list against `min_courses`, `min_credits`, or every course of a list with neither whose name starts with "Required". Another list with neither cannot be checked.
 - A course with a passing `CourseOutcome` is done. A failed, withdrawn, or incomplete outcome does not count. A course with no outcome is done in a past term, `in_progress` in the current term, and `registered` in a term that has not started (#1019): the student registered for it. The term's `start_date` decides, because `Term.current` picks a term by month, and a summer term starts in May. A term with no `start_date` is later when its uid is after the current term. With no current term, such a course stays `in_progress`. The result lists these assumptions.
 - The statuses of a row, `filled_course`, `hss.courses[]`, `lists[].courses[]`, and `courses[]` are `done`, `in_progress`, `registered`, and `open` (`not_passed` only in `courses[]`, and no `open` there). `counts` has `done`, `in_progress`, `registered`, and `open`. A met list of a minor is `done` when each of its courses is done, `registered` when one of its courses is registered, and otherwise `in_progress`.
 - For prerequisites, a registered course counts as a course in progress counts: as passed with a C or better, in the terms after its term.
@@ -330,7 +330,7 @@ A student's AP, test, and transfer credit is in `TransferCredit` (#1020). Each r
 
 - `CourseHistory#taken` adds each credit as a done course with no term (`term: null`, `term_uid: null`, `crn: null`), `transfer: true`, and its `source` (`transcript` or `student`). Courses taken at WIT have `transfer: false` and `source: null`.
 - A credit fills course rows, choices, elective slots, minor lists, and HSS categories the same way as a course taken at WIT. A row it fills has `transfer: true`. Other rows have `transfer: false`.
-- A course taken at WIT wins over a transfer credit for the same course (also through a `CourseCodeAlias`). The transfer credit counts only when no WIT attempt of the course passed or is in progress. `courses[]` still lists both.
+- A course taken at WIT wins over a transfer credit for the same course (also through a `CourseCodeAlias`). The transfer credit counts only when no WIT attempt of the course passed, is in progress, or is registered. `courses[]` still lists both.
 - Its credits count in `summary.credits.earned` when it fills a row, and in `not_counted.earned` when it does not. A credit with no credits takes the credit hours of its `CatalogCourse`, and a credit with no title takes the title of its `CatalogCourse`, or else its code.
 - `NextTermCourses`, `PrerequisiteCheck`, and `ElectiveCandidates` count it as passed with a C or better, before every term.
 - `PlanEstimate`: a row that a credit fills is done, has a null `expected_term`, and has `moved: "transfer"`. It uses no load in any term.
@@ -342,7 +342,7 @@ flowchart LR
   S[Student] -->|POST transfer_credits| TC
   TC --> T[CourseHistory#taken: done, no term, transfer true]
   E[Enrollments + CourseOutcome] --> T
-  T --> B{WIT attempt passed or in progress?}
+  T --> B{WIT attempt passed, in progress, or registered?}
   B -->|yes| W[The WIT course counts]
   B -->|no| X[The transfer credit counts]
 ```
@@ -482,14 +482,13 @@ flowchart TD
 
 `AcademicProfiles::ProgramOverlap` adds these fields to each program of the result (#992). `DegreeProgress` calls it after `PlanTerms`, so it reads the planned terms of the active programs that `PlanTerms` already set. It makes no query of its own, and the titles come from the same `CourseDetails` query, which also loads the codes of the list courses.
 
-- `total_credits` and `school` have the same values as `summary`. `summary` stays.
+- `total_credits` and `school` have the same values as `summary`.
 - `lists` has one entry for each elective list of a program with no plan of study, such as a minor: `name`, `min_courses`, `min_credits`, `notes`, `checkable`, and `courses`. It is empty for a program with a plan of study, because its rows already name each course. An active minor and a minor named as the `program` argument also get `lists`.
 - `min_courses` of a "Required ..." list with no minimum is the number of its courses. A list that cannot be checked (`checkable: false`) keeps its courses, and `min_courses` and `min_credits` are null.
 - `courses` of a list of courses has every course on the list. A list of subjects (`subject_codes`) or of any course has no fixed courses, so `courses` has the same courses as `courses` of its requirement row. Today that row counts only the courses named on a list, so for these lists it is empty.
 - Each course has `code`, `title` (from `CatalogCourse`, or the title of the section the student took, or null), `status` (`done`, `in_progress`, `registered`, or `open`), `term` (the term of the best attempt, or null), and `major_term`. A course that the student did not pass is `open`. The status does not say which list the course counts for. `requirements` keeps that.
 - `major_term` is the earliest `planned_term` of a row of an active program that has the course: a course row, an option of a choice row, or the course that fills a row. It is null when no active program has the course, when the active program has no start term, and for the `program` argument, which checks no active program. A planned program that the student also declared as active does not count as its own active program.
 - A course code matches through a checked `CourseCodeAlias`, as in the rest of the service.
-- The existing `requirements` rows of a minor do not change.
 
 `overlap: { shared, extra }` is only on a planned program. It says how many of the program's needed courses an active program already has, and how many courses the program adds. The My programs page uses the same class (`ActiveRows#added_rows`) to mark the rows of a planned program that an active program also has.
 
@@ -538,7 +537,6 @@ Example. The major plans MATH 1750 (Fall 2025), MATH 2500 (Fall 2026), and MATH 
 - **A planned program with a plan of study**, such as a second major, has its own semesters and its own slots. Its courses do not go into the major plan: `slots` is empty, `unplaced` is `extra`, and `expected_end_with_minor` is null.
 - **Each planned program is fitted alone**, against every open slot. Two planned minors can get the same slots. The open courses of an active minor (a minor with no plan of study) do not take slots either. So with more than one minor, the estimate can be too early.
 - **A slot in a past term** (`behind: true` on its row) keeps its planned term. The student takes that course in a later term.
-- Without `include_planned`, nothing changes. The slots use the elective lists that `DegreeProgress` already loaded, so there is no new query.
 
 ```mermaid
 flowchart TD
@@ -615,7 +613,7 @@ An elective slot names a list, not a course. With `include=candidates` (#993), `
 | A free elective (`any_course`) | The same as the row above, and only courses for degree credit (not COOP, number 1000 or more). With no such heading, no candidates: every course of the term fills the slot, so a list would not help. |
 
 - A heading names a slot when the two have the same words after this cleanup: lowercase, no text in parentheses or after a colon, no leading "The", no trailing number, no trailing "Elective" or "Electives". A leading subject code in the label is also dropped, so "COMP Cryptography Elective 1" matches the heading "Cryptography Elective". Only the lists of the program's school (from `summary.school`), the HSS lists, and lists with no school count. A program whose school has no list code reads every list.
-- Each candidate has `code`, `title`, `credits` (from `CatalogCourse`, or from the sections), `hss_category`, `prerequisites`, `missing`, `missing_in_plan` (the same check as the course rows, with `assume` and `assume_plans`), and `open_seats`. `missing_in_plan` is not in the issue text. It is there so a candidate reads the same as a course of a row.
+- Each candidate has `code`, `title`, `credits` (from `CatalogCourse`, or from the sections), `hss_category`, `prerequisites`, `missing`, `missing_in_plan` (the same check as the course rows, with `assume` and `assume_plans`), and `open_seats`. `missing_in_plan` is there so a candidate reads the same as a course of a row.
 - `hss_category` of a candidate is the category of the slot when the slot needs one. Otherwise it is the first category of the major that the course meets (`HssMatcher#category_of`), or null. PHIL 4501 is "Ethics" in an Ethics slot and "Humanities" in other rows.
 - `open_seats` is true when an active section of the course has `seats_available` above 0, false when every section with seat data has 0, and null when no section has seat data.
 - Sort: prerequisites `met` first, then `unknown` or null, then `not_met`. Then open seats first (true, null, false). Then by subject and course number, so ENGL 700 comes before ENGL 1000. Each row keeps the first 25 candidates (`ElectiveCandidates::LIMIT`). The hash has no flag for a cut list.
@@ -644,10 +642,9 @@ A student who plans a later term needs the prerequisite check to count the cours
 - `assume`: course codes to count as passed before the term. The API takes them separated by commas (`assume=COMP3350,MATH 2300`) or as a list (`assume[]=COMP3350`). The MCP tool takes a list of strings. `CourseCode.parse` reads each code. A value that is not a course code, or more than 50 codes, gives 422 with the usual error body (a tool error in MCP).
 - `assume_plans=true`: also count the courses of the student's saved registration plans (#995) for the terms after the current term and before the term. The enrollments of the current term and of earlier terms are the real record, so the plans of those terms do not count. Without a current term, no plan counts. The client writes the codes of a plan, so a code that does not parse is skipped. One query reads the plans.
 - An assumed course counts as a course in progress counts: as passed with a C or better, also through a checked `CourseCodeAlias`.
-- With either argument, the hash has `assumed` after `term`: `courses` holds the assumed codes as `SUBJ 1234`, sorted, each one time, and `from_plans` holds the terms of the plans that gave at least one of them, oldest first. A course that the student did or takes before the term with a C or better (also through an alias) is not in `courses`, because it already counts. A course passed below C stays, because a retake can meet a minimum grade of C. Without the arguments, the hash has no `assumed`, and the rest is the same as before.
+- With either argument, the hash has `assumed` after `term`: `courses` holds the assumed codes as `SUBJ 1234`, sorted, each one time, and `from_plans` holds the terms of the plans that gave at least one of them, oldest first. A course that the student did or takes before the term with a C or better (also through an alias) is not in `courses`, because it already counts. A course passed below C stays, because a retake can meet a minimum grade of C. Without the arguments, the hash has no `assumed`.
 - `assumptions` gets the line "A course in assumed counts toward prerequisites, as if you pass it with a C or better." only when `assumed.courses` is not empty.
 - Each course has `missing_in_plan`: the course codes of `missing` that a `planned` or `behind` row of the term names, in any program of the hash. A row names its code, or each option of a choice. The check also tries the aliases of each code. An entry with options or a group, such as `WDGT 1100 or WDGT 1200` or `(WDGT 1200 and WDGT 1300)`, gives each of its codes that a row names, as a plain code. The client can then say "take WDGT 1100 first" in place of "not eligible". Without such a course, `missing_in_plan` is empty.
-- The My programs page passes no arguments, so it shows the same data as before.
 
 ```mermaid
 flowchart TD

@@ -19,15 +19,12 @@
 
   <div class="flex h-full min-h-screen">
 
-    <!-- Desktop navigation rail -->
     <nav aria-label="Main" class="hidden lg:flex flex-col fixed inset-y-0 left-0 w-20 xl:w-64 z-30 bg-surface-container border-r border-outline-variant">
-      <!-- Logo -->
       <div class="flex items-center gap-3 px-4 xl:px-5 py-4 border-b border-outline-variant">
         <%= logo_mark(:medium) %>
         <span class="hidden xl:block text-sm font-bold text-on-surface">WIT Calendar</span>
       </div>
 
-      <!-- Nav items -->
       <div class="flex-1 overflow-y-auto py-3 px-2 xl:px-3 space-y-1">
         <%= render "layouts/dashboard_nav_item", path: dashboard_root_path, label: "Overview", icon: "home" %>
         <%= render "layouts/dashboard_nav_item", path: dashboard_schedule_path, label: "Schedule", icon: "calendar" %>
@@ -47,7 +44,6 @@
         <% end %>
       </div>
 
-      <!-- Bottom: user + sign out -->
       <div class="border-t border-outline-variant p-2 xl:p-3 space-y-1">
         <% admin_tool do %>
           <%= render "layouts/dashboard_nav_item", path: admin_root_path, label: "Admin", icon: "shield_check" %>
@@ -75,10 +71,8 @@
       </div>
     </nav>
 
-    <!-- Main content -->
     <div class="flex-1 flex flex-col min-w-0 lg:ml-20 xl:ml-64">
 
-      <!-- Mobile top bar -->
       <header class="lg:hidden sticky top-0 z-20 bg-surface-container border-b border-outline-variant px-4 py-3 flex items-center justify-between">
         <div class="flex items-center gap-3 min-w-0">
           <%= logo_mark(:small) %>
@@ -88,7 +82,6 @@
         <span class="text-xs text-on-surface-variant shrink-0"><%= current_user.first_name %></span>
       </header>
 
-      <!-- Mobile bottom nav -->
       <nav aria-label="Main" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface-container border-t border-outline-variant flex">
         <%= render "layouts/dashboard_bottom_nav_item", path: dashboard_root_path, label: "Overview", icon: "home" %>
         <%= render "layouts/dashboard_bottom_nav_item", path: dashboard_schedule_path, label: "Schedule", icon: "calendar" %>
@@ -121,7 +114,6 @@
         </div>
       </nav>
 
-      <!-- Page content -->
       <main id="dashboard-main" tabindex="-1" class="focus:outline-none flex-1 p-4 lg:p-6 pb-20 lg:pb-6 overflow-x-auto">
         <%= yield %>
       </main>

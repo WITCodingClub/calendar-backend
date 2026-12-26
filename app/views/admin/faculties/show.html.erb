@@ -56,9 +56,7 @@
   <% end %>
 
   <% if @courses_by_term.empty? %>
-    <div class="m3-card px-4 py-10">
-      <%= render "admin/shared/empty_state", message: "No courses found." %>
-    </div>
+    <%= render "admin/shared/empty_state", message: "No courses found.", css_class: "m3-card px-4 py-10" %>
   <% else %>
     <% @courses_by_term.each do |term, courses| %>
       <%= render "admin/shared/card", title: term.name, subtitle: pluralize(courses.size, "course"), flush: true do %>

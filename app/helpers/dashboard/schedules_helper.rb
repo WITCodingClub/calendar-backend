@@ -18,21 +18,17 @@ module Dashboard
     end
 
     # The meetings on `day`, in start time order. A meeting shows only between
-    # its own start and end dates, or the term dates when it has none. A day
-    # with no classes (a holiday, study day, or finals day) has no meetings.
+    # its own start and end dates. A day with no classes (a holiday, study day,
+    # or finals day) has no meetings.
     def schedule_sessions_on(schedule, day)
       return [] if schedule.no_class_dates.include?(day)
 
-      term = schedule.selected_term
-
       sessions = schedule.schedule_by_day.fetch(day.strftime("%A").downcase, []).select do |entry|
         mt = entry[:meeting_time]
-        starts = mt[:start_date].present? ? mt[:start_date].to_date : (term.start_date || Date.new(1900, 1, 1))
-        ends   = mt[:end_date].present?   ? mt[:end_date].to_date   : (term.end_date   || Date.new(2100, 12, 31))
-        day.between?(starts, ends)
+        day.between?(mt[:start_date].to_date, mt[:end_date].to_date)
       end
 
-      sessions.sort_by { |entry| entry[:meeting_time][:begin_time] || "99:99" }
+      sessions.sort_by { |entry| entry[:meeting_time][:begin_time] }
     end
 
     # The full text of a course block: course, title, time and room. The block
@@ -41,7 +37,7 @@ module Dashboard
     def schedule_entry_label(entry)
       course = entry[:course]
       mt     = entry[:meeting_time]
-      time   = "#{mt[:begin_time_display]} – #{mt[:end_time_display]}" if mt[:begin_time_display] && mt[:end_time_display]
+      time   = "#{mt[:begin_time_display]} – #{mt[:end_time_display]}"
 
       [ "#{course[:subject]} #{course[:course_number]}", course[:title], time, mt[:building_room] ]
         .compact_blank

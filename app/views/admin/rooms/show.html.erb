@@ -23,7 +23,5 @@
     <% end %>
   </div>
 <% else %>
-  <div class="m3-card px-4 py-10">
-    <%= render "admin/shared/empty_state", message: "No courses scheduled in this room." %>
-  </div>
+  <%= render "admin/shared/empty_state", message: "No courses scheduled in this room.", css_class: "m3-card px-4 py-10" %>
 <% end %>

@@ -16,7 +16,7 @@
             <tr class="hover:bg-surface-container-high/50 transition-colors <%= table.row_class_block&.call(row) %>">
               <% table.columns.each do |column| %>
                 <td data-label="<%= column.label %>"
-                    class="px-4 py-3 align-top text-on-surface <%= "admin-table-primary" if column.primary %> <%= column.align == :right ? "text-right" : "text-left" %> <%= column.css_class %>">
+                    class="px-4 py-3 align-top text-on-surface <%= "admin-table-primary" if column.primary %> <%= column.align == :right ? "text-right" : "text-left" %>">
                   <%= admin_block_content(column.block, row) %>
                 </td>
               <% end %>

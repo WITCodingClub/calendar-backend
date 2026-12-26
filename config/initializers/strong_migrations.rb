@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 # strong_migrations stops a migration that can lock a busy table or break the
-# running app. Production runs `bin/rails db:prepare` before Puma starts, so a
-# migration that waits on a lock or fails takes the site down.
+# running app. Production runs `bin/rails db:prepare` while the old slot still
+# serves. A failed migration fails the deploy, and a migration that waits on a
+# lock can block queries on its table.
 
 # Migrations up to this version ran before the gem was added. Do not check them.
 StrongMigrations.start_after = 20261008223000

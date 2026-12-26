@@ -12,5 +12,5 @@
   <% end %>
   <% t.column("Title") { |course| course.title } %>
   <% t.column("Faculty") { |course| course.faculties.map(&:full_name).join(", ") } %>
-  <% t.column("Term") { |course| course.term&.name } %>
+  <% t.column("Term") { |course| course.term.name } %>
 <% end %>

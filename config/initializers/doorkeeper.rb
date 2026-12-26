@@ -52,8 +52,6 @@ Doorkeeper.configure do
   # consent page.
   skip_authorization { false }
 
-  handle_auth_errors :render
-
   # No resource server needs to look tokens up: Api::McpController reads the
   # database itself.
   allow_token_introspection false

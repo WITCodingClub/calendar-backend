@@ -1,7 +1,7 @@
 <%= render "admin/shared/page_header", title: "Finals Schedules", subtitle: "Uploaded finals PDFs and their processing results." do %>
   <% if policy(FinalsSchedule).create? %>
     <%= link_to new_admin_finals_schedule_path, class: "m3-btn-filled" do %>
-      <%= admin_icon(:plus, css_class: "w-4 h-4") %> Upload schedule
+      <%= icon(:plus, css_class: "w-4 h-4") %> Upload schedule
     <% end %>
   <% end %>
 <% end %>

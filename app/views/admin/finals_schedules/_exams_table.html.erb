@@ -1,6 +1,6 @@
 <%# The final exams of a term. A row with no matching course yet is marked. %>
 <% rooms_by_exam = FinalsSchedules::ExamRooms.part_rooms_for(exams.to_a) %>
-<%= admin_table(exams, card: false, paginate: false, empty: "No final exams found for this term.") do |t| %>
+<%= admin_table(exams, card: false, empty: "No final exams found for this term.") do |t| %>
   <% t.row_class { |exam| "bg-secondary-container/30" if exam.orphan? } %>
   <% t.column("CRN") do |exam| %>
     <span class="font-mono"><%= exam.crn %></span>

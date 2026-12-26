@@ -16,9 +16,6 @@ module Calendar
     # the path before credentials are first accessed.
     config.credentials.key_path = Rails.root.join("config", "master.key") if Rails.env.test?
 
-    # Falls back to HASHID_SALT env var so CI can run without a master.key.
-    config.hashid_salt = ENV.fetch("HASHID_SALT") { Rails.application.credentials.dig(:hashid, :salt) }
-
     # Active Record encryption keys. OAuth tokens (OauthCredential) and audit
     # notes use them. An env var wins. Without one, Rails reads the key from
     # credentials (active_record_encryption.<key>). Do not set nil here: a nil
@@ -80,7 +77,6 @@ module Calendar
     # in config/environments, which are processed later.
     #
     config.time_zone = "Eastern Time (US & Canada)"
-    # config.eager_load_paths << Rails.root.join("extras")
 
     config.exceptions_app = self.routes
 

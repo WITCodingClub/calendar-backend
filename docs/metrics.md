@@ -26,9 +26,9 @@ The host side lives in [jaspermayone/infra](https://github.com/jaspermayone/infr
 
 | File | What it does |
 | --- | --- |
-| `modules/wit-calendar/default.nix` | `metricsPort` publishes the exporter on loopback, proxies it to the tailnet, and opens the port on `tailscale0` only. |
-| `hosts/nymphadora/configuration.nix` | The `wit-calendar` scrape job. |
-| `modules/telemetry/dashboards/wit-calendar.json` | The Grafana dashboard. |
+| `nix/modules/services/wit-calendar/default.nix` | `metricsPort` publishes the exporter on loopback, proxies it to the tailnet, and opens the port on `tailscale0` only. |
+| `nix/hosts/nymphadora/configuration.nix` | The `wit-calendar` scrape job. |
+| `nix/modules/services/telemetry/dashboards/wit-calendar.json` | The Grafana dashboard. |
 | `tailscale/policy.hujson` | The grant from `tag:app` to `tag:ingress` on TCP 9394. |
 
 ## Metrics
@@ -92,7 +92,7 @@ The extension sends `POST /api/extension_events` with a JSON body:
 To add an event:
 
 1. Add the name to `ExtensionUsage::EVENTS` here, and deploy.
-2. Add the same name to `TELEMETRY_EVENTS` in the extension (`src/lib/telemetry.ts`), and call `track`.
+2. Add the same name to `TELEMETRY_EVENTS` in the extension (`src/lib/browser/telemetry.ts`), and call `track`.
 
 If the extension ships first, the backend ignores the new name until step 1 is deployed.
 

@@ -17,7 +17,7 @@
                   "flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors",
                   active ? "bg-primary-container text-on-primary-container font-semibold" : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                 ] do %>
-              <%= admin_icon(item[:icon] || :chevron_right, css_class: "w-5 h-5 shrink-0") %>
+              <%= icon(item[:icon] || :chevron_right, css_class: "w-5 h-5 shrink-0") %>
               <span class="truncate"><%= item[:title] %></span>
               <%= render "shared/new_tab_icon" if item[:external] %>
             <% end %>
