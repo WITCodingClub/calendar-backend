@@ -39,10 +39,6 @@ FactoryBot.define do
     ends_on { starts_on + 6 }
     duration_minutes { 30 }
 
-    trait :titled do
-      title { Faker::Lorem.words(number: 3).join(" ").capitalize }
-    end
-
     trait :revoked do
       revoked_at { Time.current }
     end

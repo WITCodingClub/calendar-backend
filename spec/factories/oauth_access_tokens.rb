@@ -17,10 +17,6 @@ FactoryBot.define do
       scopes { McpTools::Scopes::NAMES.join(" ") }
     end
 
-    trait :expired do
-      created_at { 2.hours.ago }
-    end
-
     trait :revoked do
       revoked_at { 1.minute.ago }
     end

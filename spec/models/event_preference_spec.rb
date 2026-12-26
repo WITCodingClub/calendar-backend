@@ -70,7 +70,7 @@ RSpec.describe EventPreference, type: :model do
       calendar = user.course_calendars.sole
       calendar.oauth_credential.update!(token_expires_at: 1.hour.from_now)
       row      = create(:calendar_event, course_calendar: calendar, external_event_id: "evt-1")
-      create(:event_preference, :for_calendar_event, user: user, preferenceable: row, color_id: "#1a2b3c")
+      create(:event_preference, user: user, preferenceable: row, color_id: "#1a2b3c")
       stub_request(:delete, %r{\Ahttps://www\.googleapis\.com/calendar/v3/calendars/[^/]+/events/evt-1})
         .to_return(status: 204)
 
@@ -80,7 +80,7 @@ RSpec.describe EventPreference, type: :model do
 
     it "enqueues nothing when the orphan cleanup deletes its calendar event" do
       row = create(:calendar_event, course_calendar: user.course_calendars.sole)
-      create(:event_preference, :for_calendar_event, user: user, preferenceable: row, color_id: "#1a2b3c")
+      create(:event_preference, user: user, preferenceable: row, color_id: "#1a2b3c")
       row.update_columns(meeting_time_id: nil) # rubocop:disable Rails/SkipsModelValidations
 
       expect { Cleanup::OrphanedCalendarEventsJob.perform_now }.not_to have_enqueued_job(CourseCalendars::SyncJob)
