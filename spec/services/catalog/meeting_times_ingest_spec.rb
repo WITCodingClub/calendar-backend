@@ -81,9 +81,9 @@ RSpec.describe Catalog::MeetingTimesIngest do
     it "uses the section's schedule type when the meeting has none, as the nightly sync sends" do
       lab = create(:course, schedule_type: :laboratory)
 
-      described_class.call(course: lab, meetings: [ Catalog::BannerSection::Meeting.from_class_details(
-        "startDate" => "01/12/2027", "endDate" => "04/20/2027", "startTime" => "1715", "endTime" => "1900",
-        "building" => "IRAH", "room" => "206", "days" => { "wednesday" => true }
+      described_class.call(course: lab, meetings: [ Catalog::BannerSection::Meeting.from_search(
+        "startDate" => "01/12/2027", "endDate" => "04/20/2027", "beginTime" => "1715", "endTime" => "1900",
+        "building" => "IRAH", "room" => "206", "wednesday" => true
       ) ])
 
       expect(lab.meeting_times.pluck(:meeting_schedule_type)).to eq([ "laboratory" ])

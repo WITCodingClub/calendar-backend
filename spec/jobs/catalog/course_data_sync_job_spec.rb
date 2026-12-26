@@ -18,13 +18,13 @@ RSpec.describe Catalog::CourseDataSyncJob do
   def banner_meeting_time(building: "IRAH", description: "Ira Allen Hall", room: "112")
     {
       "building"             => building,
-      "building_description" => description,
+      "buildingDescription" => description,
       "room"                 => room,
       "startDate"            => "09/08/2026",
       "endDate"              => "12/15/2026",
-      "startTime"            => "1300",
+      "beginTime"            => "1300",
       "endTime"              => "1445",
-      "days"                 => { "monday" => true, "wednesday" => true }
+      "monday" => true, "wednesday" => true
     }
   end
 
@@ -72,7 +72,7 @@ RSpec.describe Catalog::CourseDataSyncJob do
   before do
     Catalog::MeetingTimesIngest.call(
       course: course,
-      meetings: [ Catalog::BannerSection::Meeting.from_class_details(banner_meeting_time) ]
+      meetings: [ Catalog::BannerSection::Meeting.from_search(banner_meeting_time) ]
     )
   end
 

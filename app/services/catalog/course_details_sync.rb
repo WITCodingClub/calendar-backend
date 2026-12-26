@@ -73,8 +73,6 @@ module Catalog
     # not have, and the nightly embedding backfill sees the new title by its
     # digest.
     def self.refresh_titles(rows, now)
-      return 0 if rows.empty?
-
       catalog_ids = CatalogCourse.by_codes(rows.map { |subject, number, _| [ CourseCode.subject_of(subject), number.to_i ] }).select(:id)
 
       newest = Course.joins(:term).joins_catalog_course

@@ -21,13 +21,13 @@ RSpec.describe Courses::Reprocessor do
       meeting_times: [
         {
           "building"             => "IRAH",
-          "building_description" => "Ira Allen Hall",
+          "buildingDescription"  => "Ira Allen Hall",
           "room"                 => "112",
           "startDate"            => "09/08/2026",
           "endDate"              => "12/15/2026",
-          "startTime"            => "1300",
+          "beginTime"            => "1300",
           "endTime"              => "1445",
-          "days"                 => { "monday" => true }
+          "monday"               => true
         }
       ]
     }

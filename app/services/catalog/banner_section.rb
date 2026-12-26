@@ -74,7 +74,7 @@ module Catalog
         schedule_type_text: details[:schedule_type],
         counts: pair(:seats, details[:seats_capacity], details[:seats_available])
                   .merge(pair(:waitlist, details[:waitlist_capacity], details[:waitlist_available])),
-        meeting_times: Array(details[:meeting_times]).map { |mt| Meeting.from_class_details(mt) },
+        meeting_times: Array(details[:meeting_times]).map { |mt| Meeting.from_search(mt) },
         faculty: details[:faculty] || [],
         attributes: {
           title: details[:title].to_s.strip.presence,
@@ -100,16 +100,6 @@ module Catalog
       return {} if capacity.nil? || available.nil?
 
       COUNT_PAIRS.fetch(name).zip([ capacity.to_i, available.to_i ]).to_h
-    end
-
-    # The enum key of Banner's schedule type, "Lecture (LEC)" or "LEC", or nil
-    # when Banner sends text with no known code, such as "No Section
-    # specified schedule type, ...".
-    def self.schedule_type_key(text)
-      return nil if text.blank?
-
-      match = text.to_s.match(/\(([^)]+)\)/)
-      Course::ScheduleType.key_for_code(match ? match[1].strip : text.to_s.strip)
     end
 
     # Banner sends creditHours for current terms, but older terms (2022 and
@@ -149,8 +139,14 @@ module Catalog
     end
     private_class_method :search_attributes, :search_credit_hours, :search_counts
 
+    # The enum key of Banner's schedule type, "Lecture (LEC)" or "LEC", or nil
+    # when Banner sends text with no known code, such as "No Section
+    # specified schedule type, ...".
     def schedule_type
-      self.class.schedule_type_key(schedule_type_text)
+      return nil if schedule_type_text.blank?
+
+      match = schedule_type_text.to_s.match(/\(([^)]+)\)/)
+      Course::ScheduleType.key_for_code(match ? match[1].strip : schedule_type_text.to_s.strip)
     end
   end
 end

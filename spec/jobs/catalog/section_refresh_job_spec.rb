@@ -15,9 +15,9 @@ RSpec.describe Catalog::SectionRefreshJob do
       seats_available: 3, seats_capacity: 30,
       meeting_times: [
         {
-          "building" => "IRAH", "building_description" => "Ira Allen Hall", "room" => "308",
+          "building" => "IRAH", "buildingDescription" => "Ira Allen Hall", "room" => "308",
           "startDate" => "09/08/2026", "endDate" => "12/15/2026",
-          "startTime" => "1300", "endTime" => "1445", "days" => { "monday" => true }
+          "beginTime" => "1300", "endTime" => "1445", "monday" => true
         }
       ],
       faculty: []
@@ -40,7 +40,7 @@ RSpec.describe Catalog::SectionRefreshJob do
 
   it "reports a section Banner fails on, keeps its old time, and goes on to the next" do
     other = create(:course, term: term, crn: 67890)
-    error = Catalog::LeopardWebClient::RequestError.new("Banner answered 500", status: 500)
+    error = Catalog::LeopardWebClient::RequestError.new("Banner answered 500")
     allow(Catalog::LeopardWebClient).to receive(:get_class_details).and_return(details)
     allow(Catalog::LeopardWebClient).to receive(:get_class_details)
       .with(term: 202710, course_reference_number: 12345).and_raise(error)

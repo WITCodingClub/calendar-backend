@@ -11,11 +11,7 @@ module Catalog
   # A failed fetch keeps the old links and is reported. A Banner cooldown
   # goes up, so the job (or Catalog::SectionSync) stops and tries again later.
   # A section that is not linked has no links, so it needs no request.
-  class SectionLinksSync
-    def self.call(course)
-      new(course).call
-    end
-
+  class SectionLinksSync < ApplicationService
     def self.for_term(term)
       counts = { synced: 0, failed: 0 }
 

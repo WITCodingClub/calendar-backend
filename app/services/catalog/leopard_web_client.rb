@@ -8,13 +8,7 @@ module Catalog
     SSB_URL  = "https://selfservice.wit.edu/StudentRegistrationSsb/ssb/"
     BASE_URL = "#{SSB_URL}searchResults/".freeze
 
-    class RequestError < StandardError
-      attr_reader :status
-      def initialize(msg, status: nil)
-        @status = status
-        super(msg)
-      end
-    end
+    class RequestError < StandardError; end
 
     class SessionError < StandardError; end
     class ParseError < StandardError; end
@@ -87,7 +81,7 @@ module Catalog
         next [ page, response.body.to_s ] if response.status == 200
         next [ page, nil ] if OPTIONAL_COURSE_DETAIL_PAGES.include?(page)
 
-        raise RequestError.new("Banner #{path} answered #{response.status}", status: response.status)
+        raise RequestError, "Banner #{path} answered #{response.status}"
       end
     end
 
@@ -153,31 +147,11 @@ module Catalog
       meeting_times_data = meeting_times_attempt.value!
 
       if meeting_times_data.present? && meeting_times_data["fmt"].present?
-        details[:meeting_times] = meeting_times_data["fmt"].map do |mt_data|
-          mt = mt_data["meetingTime"]
-          next if mt.nil?
-
-          {
-            "building"             => mt["building"],
-            "building_description" => mt["buildingDescription"],
-            "campus"               => mt["campus"],
-            "campus_description"   => mt["campusDescription"],
-            "room"                 => mt["room"],
-            "startDate"            => mt["startDate"],
-            "endDate"              => mt["endDate"],
-            "startTime"            => mt["beginTime"],
-            "endTime"              => mt["endTime"],
-            "days"                 => {
-              "monday"    => mt["monday"],
-              "tuesday"   => mt["tuesday"],
-              "wednesday" => mt["wednesday"],
-              "thursday"  => mt["thursday"],
-              "friday"    => mt["friday"],
-              "saturday"  => mt["saturday"],
-              "sunday"    => mt["sunday"]
-            }
-          }
-        end.compact
+        # The type of a meeting is left out, so MeetingTimesIngest keeps the
+        # type of the course.
+        details[:meeting_times] = meeting_times_data["fmt"].filter_map do |entry|
+          entry["meetingTime"]&.except("meetingScheduleType", "scheduleType")
+        end
 
         details[:faculty] = extract_faculty(meeting_times_data["fmt"])
       end
@@ -323,16 +297,10 @@ module Catalog
           parse_enrollment_info_html(response.body)
         when :json
           parse_json_response(response.body)
-        else
-          parse_response_body(response.body)
         end
       else
         handle_error(response)
       end
-    end
-
-    def parse_response_body(body)
-      body
     end
 
     def parse_json_response(body)
@@ -346,13 +314,10 @@ module Catalog
       return nil unless section
 
       {
-        associated_term: extract_labeled_value(section, "Associated Term:"),
         crn: section.at_css("#courseReferenceNumber")&.text&.strip,
-        campus: extract_labeled_value(section, "Campus:"),
         schedule_type: extract_labeled_value(section, "Schedule Type:"),
         section_number: section.at_css("#sectionNumber")&.text&.strip,
         subject: section.at_css("#subject")&.text&.strip,
-        course_number: section.at_css("#courseNumber")&.text&.strip,
         title: section.at_css("#courseTitle")&.text&.strip,
         credit_hours: extract_labeled_value(section, "Credit Hours:")&.to_i,
         grade_mode: extract_labeled_value(section, "Grade Mode:")
@@ -412,10 +377,7 @@ module Catalog
     end
 
     def handle_error(response)
-      raise RequestError.new(
-        "LeopardWeb request failed with status #{response.status}: #{response.body}",
-        status: response.status
-      )
+      raise RequestError, "LeopardWeb request failed with status #{response.status}: #{response.body}"
     end
 
     def initialize_search_session!

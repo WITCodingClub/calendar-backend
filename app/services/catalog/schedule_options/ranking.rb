@@ -122,13 +122,7 @@ module Catalog
         private
 
         def merge(list)
-          list.map { |slot| [ Hhmm.minutes(slot.begin_time), Hhmm.minutes(slot.end_time) ] }.sort.each_with_object([]) do |(from, to), merged|
-            if merged.any? && from <= merged.last[1]
-              merged.last[1] = [ merged.last[1], to ].max
-            else
-              merged << [ from, to ]
-            end
-          end
+          BusyBlocks.merge(list.map { |slot| [ Hhmm.minutes(slot.begin_time), Hhmm.minutes(slot.end_time) ] })
         end
       end
     end

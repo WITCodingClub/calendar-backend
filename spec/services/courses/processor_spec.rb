@@ -21,13 +21,14 @@ RSpec.describe Courses::Processor do
       meeting_times: [
         {
           "building"             => "IRAH",
-          "building_description" => "Ira Allen Hall",
+          "buildingDescription"  => "Ira Allen Hall",
           "room"                 => "112",
           "startDate"            => "09/08/2026",
           "endDate"              => "12/15/2026",
-          "startTime"            => "1300",
+          "beginTime"            => "1300",
           "endTime"              => "1445",
-          "days"                 => { "monday" => true, "wednesday" => true }
+          "monday"               => true,
+          "wednesday"            => true
         }
       ]
     }
@@ -113,7 +114,7 @@ RSpec.describe Courses::Processor do
     stale_meeting_time = course.meeting_times.find_by(day_of_week: :wednesday)
     event = create(:calendar_event, course_calendar: calendar, meeting_time: stale_meeting_time)
 
-    class_details[:meeting_times].first["days"] = { "monday" => true }
+    class_details[:meeting_times].first["wednesday"] = false
     process_again!
 
     expect(course.meeting_times.pluck(:day_of_week)).to eq([ "monday" ])
@@ -126,7 +127,7 @@ RSpec.describe Courses::Processor do
     course = Course.find_by(crn: 12345)
     original_ids = course.meeting_times.pluck(:id)
 
-    class_details[:meeting_times].first["startTime"] = nil
+    class_details[:meeting_times].first["beginTime"] = nil
     class_details[:meeting_times].first["endTime"] = nil
     process_again!
 
@@ -172,13 +173,14 @@ RSpec.describe Courses::Processor do
         meeting_times: [
           {
             "building"             => "ZQ#{crn.first}",
-            "building_description" => "Hall #{crn.first}",
+            "buildingDescription"  => "Hall #{crn.first}",
             "room"                 => "#{crn.first}01",
             "startDate"            => "09/08/2026",
             "endDate"              => "12/15/2026",
-            "startTime"            => "1300",
+            "beginTime"            => "1300",
             "endTime"              => "1445",
-            "days"                 => { "monday" => true, "wednesday" => true }
+            "monday"               => true,
+            "wednesday"            => true
           }
         ]
       )
@@ -216,7 +218,7 @@ RSpec.describe Courses::Processor do
 
       result = nil
       allow(Catalog::LeopardWebClient).to receive(:get_class_details) { |course_reference_number:, **|
-        details_for(course_reference_number).tap { |d| d[:meeting_times].first["startTime"] = "0900" }
+        details_for(course_reference_number).tap { |d| d[:meeting_times].first["beginTime"] = "0900" }
       }
       expect { Prosopite.scan { result = process_again! } }.not_to raise_error
 
