@@ -2,7 +2,7 @@
 
 /* ─────────────────────────────────────────────────────────────────────────────
    WIT Calendar — Material Design 3 design tokens
-   Ported from extension/client/src/app.css + main.css
+   Ported from the extension's stylesheets
    ───────────────────────────────────────────────────────────────────────────── */
 
 /* Roboto Flex variable font, self-hosted from app/assets/fonts (Fontsource
@@ -52,18 +52,6 @@
     --m3-scheme-inverse-surface: 234 225 212;
     --m3-scheme-inverse-on-surface: 52 48 39;
     --m3-scheme-inverse-primary: 115 91 12;
-    --m3-scheme-primary-fixed: 255 224 141;
-    --m3-scheme-on-primary-fixed: 36 26 0;
-    --m3-scheme-primary-fixed-dim: 227 195 108;
-    --m3-scheme-on-primary-fixed-variant: 88 68 0;
-    --m3-scheme-secondary-fixed: 242 225 187;
-    --m3-scheme-on-secondary-fixed: 35 27 4;
-    --m3-scheme-secondary-fixed-dim: 213 197 161;
-    --m3-scheme-on-secondary-fixed-variant: 80 70 42;
-    --m3-scheme-tertiary-fixed: 224 224 255;
-    --m3-scheme-on-tertiary-fixed: 17 20 75;
-    --m3-scheme-tertiary-fixed-dim: 191 194 255;
-    --m3-scheme-on-tertiary-fixed-variant: 62 66 120;
     --m3-scheme-surface-dim: 22 19 11;
     --m3-scheme-surface-bright: 61 57 47;
     --m3-scheme-surface-container-lowest: 17 14 7;
@@ -107,18 +95,6 @@
     --m3-scheme-inverse-surface: 52 48 39;
     --m3-scheme-inverse-on-surface: 248 240 226;
     --m3-scheme-inverse-primary: 227 195 108;
-    --m3-scheme-primary-fixed: 255 224 141;
-    --m3-scheme-on-primary-fixed: 36 26 0;
-    --m3-scheme-primary-fixed-dim: 227 195 108;
-    --m3-scheme-on-primary-fixed-variant: 88 68 0;
-    --m3-scheme-secondary-fixed: 242 225 187;
-    --m3-scheme-on-secondary-fixed: 35 27 4;
-    --m3-scheme-secondary-fixed-dim: 213 197 161;
-    --m3-scheme-on-secondary-fixed-variant: 80 70 42;
-    --m3-scheme-tertiary-fixed: 224 224 255;
-    --m3-scheme-on-tertiary-fixed: 17 20 75;
-    --m3-scheme-tertiary-fixed-dim: 191 194 255;
-    --m3-scheme-on-tertiary-fixed-variant: 62 66 120;
     --m3-scheme-surface-dim: 225 217 204;
     --m3-scheme-surface-bright: 255 248 241;
     --m3-scheme-surface-container-lowest: 255 255 255;
@@ -130,8 +106,6 @@
 }
 
 /* ── Tailwind v4 @theme — map utility color names to m3 tokens ── */
-/* (mirrors extension/client/src/main.css exactly) */
-
 @theme {
   --color-primary: rgb(var(--m3-scheme-primary));
   --color-on-primary: rgb(var(--m3-scheme-on-primary));
@@ -178,16 +152,10 @@
 
 html, body {
   height: 100%;
-  margin: 0;
   padding: 0;
   background: rgb(var(--m3-scheme-background));
   color: rgb(var(--m3-scheme-on-background));
-  font-family: "Roboto Flex", sans-serif;
   font-optical-sizing: auto;
-}
-
-*, *::before, *::after {
-  box-sizing: border-box;
 }
 
 /* ── Reusable M3 component classes ── */
@@ -199,9 +167,6 @@ html, body {
   }
   .m3-card-low {
     @apply bg-surface-container-low rounded-xl border border-outline-variant;
-  }
-  .m3-card-high {
-    @apply bg-surface-container-high rounded-xl border border-outline-variant;
   }
 
   /* Buttons */
@@ -244,31 +209,6 @@ html, body {
   }
   .m3-label {
     @apply block text-xs font-medium text-on-surface-variant mb-1;
-  }
-
-  /* List / nav items */
-  .m3-list-item {
-    @apply flex items-center gap-3 px-4 py-3 rounded-2xl text-sm text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors cursor-pointer;
-  }
-  .m3-list-item-active {
-    @apply flex items-center gap-3 px-4 py-3 rounded-2xl text-sm bg-primary-container text-on-primary-container font-semibold;
-  }
-
-  /* Tables */
-  .m3-table {
-    @apply w-full text-sm text-left;
-  }
-  .m3-table thead tr {
-    @apply bg-surface-container-high text-on-surface-variant text-xs font-semibold uppercase tracking-wider;
-  }
-  .m3-table thead th {
-    @apply px-4 py-3;
-  }
-  .m3-table tbody tr {
-    @apply border-t border-outline-variant hover:bg-surface-container transition-colors;
-  }
-  .m3-table tbody td {
-    @apply px-4 py-3 text-on-surface;
   }
 
   /* Badges */
@@ -320,16 +260,6 @@ html, body {
   }
   .m3-page-wide {
     @apply w-full max-w-6xl mx-auto;
-  }
-
-  /* Dividers */
-  .m3-divider {
-    @apply border-t border-outline-variant;
-  }
-
-  /* Section headers (admin sidebar categories) */
-  .m3-nav-section {
-    @apply px-4 pt-4 pb-1 text-xs font-semibold text-on-surface-variant uppercase tracking-wider;
   }
 }
 
