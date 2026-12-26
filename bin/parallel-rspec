@@ -171,7 +171,7 @@ end
 def silent_problem(text)
   # `fit` or `focus: true` leaves out the other specs of that worker only, so
   # the total still looks normal.
-  return "focused examples, so other specs did not run" if text.match?(/^Run options: include \{.*focus/)
+  return "focused examples, so other specs did not run" if text.match?(/^\s*(?:Run options: )?include \{.*focus/)
 
   "coverage floor not checked: a worker was too late" if ENV["CI"] && text.include?("parallel-test workers reported within")
 end

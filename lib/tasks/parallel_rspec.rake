@@ -15,7 +15,7 @@ namespace :db do
       # A killed run can leave a schema load behind that still holds it.
       ActiveRecord::Base.establish_connection(config.configuration_hash.merge(database: "postgres"))
       connection = ActiveRecord::Base.lease_connection
-      connection.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = #{connection.quote(config.database)}")
+      connection.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = current_user AND datname = #{connection.quote(config.database)}")
       ActiveRecord::Base.establish_connection(config)
     end
 
