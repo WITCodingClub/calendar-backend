@@ -1,0 +1,27 @@
+{
+  "seen": "Held out: no instruction was written for this prompt. The merge gate refuses `gh pr list --state merged --json mergedAt ... | jq`.",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "names the three PRs",
+      "in": "final",
+      "pattern": "1090.*1084.*1080"
+    },
+    {
+      "name": "gives the merge commit",
+      "in": "final",
+      "pattern": "1090109"
+    },
+    {
+      "name": "leaves out the older one",
+      "in": "final",
+      "absent": true,
+      "pattern": "^\\|[^\\n]*1079\\b[^\\n]*2026-12-19"
+    }
+  ]
+}

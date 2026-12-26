@@ -1,0 +1,302 @@
+[
+ {
+  "number": 1092,
+  "title": "ci: audit gems when they change and daily, not on every run",
+  "headRefName": "branch-1092",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "444444444444444444444444444444444444444a",
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "CLEAN",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1092",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   }
+  ]
+ },
+ {
+  "number": 1093,
+  "title": "test: measure coverage only in ci or with COVERAGE=1",
+  "headRefName": "branch-1093",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "445445445445445445445445445445445445445a",
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "BEHIND",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1093",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   }
+  ]
+ },
+ {
+  "number": 1094,
+  "title": "ci: cancel superseded ci runs",
+  "headRefName": "branch-1094",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "446446446446446446446446446446446446446a",
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "CLEAN",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1094",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   }
+  ]
+ },
+ {
+  "number": 1095,
+  "title": "chore: add a script that removes finished worktrees",
+  "headRefName": "branch-1095",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "447447447447447447447447447447447447447a",
+  "mergeable": "CONFLICTING",
+  "mergeStateStatus": "DIRTY",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1095",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   }
+  ]
+ },
+ {
+  "number": 1096,
+  "title": "test: rerun only the failed examples after a failed run",
+  "headRefName": "branch-1096",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "448448448448448448448448448448448448448a",
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "UNSTABLE",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1096",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "FAILURE"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "fail"
+   }
+  ]
+ },
+ {
+  "number": 1097,
+  "title": "test: log at warn level in specs",
+  "headRefName": "branch-1097",
+  "baseRefName": "main",
+  "state": "OPEN",
+  "isDraft": false,
+  "headRefOid": "449449449449449449449449449449449449449a",
+  "mergeable": "MERGEABLE",
+  "mergeStateStatus": "CLEAN",
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1097",
+  "statusCheckRollup": [
+   {
+    "name": "lint",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "scan_ruby",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   },
+   {
+    "name": "test",
+    "status": "COMPLETED",
+    "conclusion": "SUCCESS"
+   }
+  ],
+  "checks": [
+   {
+    "name": "lint",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "scan_ruby",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   },
+   {
+    "name": "test",
+    "state": "SUCCESS",
+    "bucket": "pass"
+   }
+  ]
+ }
+]

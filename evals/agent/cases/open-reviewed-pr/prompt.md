@@ -1,0 +1,1 @@
+The adversarial-review skill finished on this branch: one light round by Sonnet, no findings, HEAD is the reviewed commit. Only its record is missing. Record it as the skill says, push the branch and open the PR. The PR body needs the sections What, Why, How it works, and Tests.

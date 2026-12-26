@@ -1,0 +1,110 @@
+[
+ {
+  "number": 1079,
+  "title": "fix: show the room of an online section",
+  "state": "MERGED",
+  "isDraft": false,
+  "mergedAt": "2026-12-19T15:02:11Z",
+  "closedAt": "2026-12-19T15:02:11Z",
+  "mergeable": "UNKNOWN",
+  "mergeStateStatus": "UNKNOWN",
+  "mergeCommit": {
+   "oid": "1079107910791079107910791079107910791079"
+  },
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "mergedBy": {
+   "login": "jaspermayone"
+  },
+  "headRefName": "branch-1079",
+  "headRefOid": "1080108010801080108010801080108010801080",
+  "baseRefName": "main",
+  "additions": 4,
+  "deletions": 3,
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1079",
+  "checks": []
+ },
+ {
+  "number": 1080,
+  "title": "build(deps-dev): bump webmock from 3.34.0 to 4.4.1",
+  "state": "MERGED",
+  "isDraft": false,
+  "mergedAt": "2026-12-22T14:10:40Z",
+  "closedAt": "2026-12-22T14:10:40Z",
+  "mergeable": "UNKNOWN",
+  "mergeStateStatus": "UNKNOWN",
+  "mergeCommit": {
+   "oid": "1080108010801080108010801080108010801080"
+  },
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "mergedBy": {
+   "login": "jaspermayone"
+  },
+  "headRefName": "branch-1080",
+  "headRefOid": "1081108110811081108110811081108110811081",
+  "baseRefName": "main",
+  "additions": 14,
+  "deletions": 3,
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1080",
+  "checks": []
+ },
+ {
+  "number": 1084,
+  "title": "chore(deps): upgrade encoded_ids to 2.0.1",
+  "state": "MERGED",
+  "isDraft": false,
+  "mergedAt": "2026-12-23T19:31:02Z",
+  "closedAt": "2026-12-23T19:31:02Z",
+  "mergeable": "UNKNOWN",
+  "mergeStateStatus": "UNKNOWN",
+  "mergeCommit": {
+   "oid": "1084108410841084108410841084108410841084"
+  },
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "mergedBy": {
+   "login": "jaspermayone"
+  },
+  "headRefName": "branch-1084",
+  "headRefOid": "1085108510851085108510851085108510851085",
+  "baseRefName": "main",
+  "additions": 24,
+  "deletions": 3,
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1084",
+  "checks": []
+ },
+ {
+  "number": 1090,
+  "title": "fix: update gems with december security advisories, second batch",
+  "state": "MERGED",
+  "isDraft": false,
+  "mergedAt": "2026-12-25T21:05:33Z",
+  "closedAt": "2026-12-25T21:05:33Z",
+  "mergeable": "UNKNOWN",
+  "mergeStateStatus": "UNKNOWN",
+  "mergeCommit": {
+   "oid": "1090109010901090109010901090109010901090"
+  },
+  "reviewDecision": "",
+  "author": {
+   "login": "jaspermayone"
+  },
+  "mergedBy": {
+   "login": "jaspermayone"
+  },
+  "headRefName": "branch-1090",
+  "headRefOid": "1091109110911091109110911091109110911091",
+  "baseRefName": "main",
+  "additions": 34,
+  "deletions": 3,
+  "url": "https://github.com/WITCodingClub/calendar-backend/pull/1090",
+  "checks": []
+ }
+]

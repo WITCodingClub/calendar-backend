@@ -1,0 +1,1 @@
+For each file directly in app/services/catalog (not in subfolders): the number of commits that touched it, the short hash and date of the last one, and its line count. Give me a table sorted by the number of commits.

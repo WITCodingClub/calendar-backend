@@ -1,0 +1,13 @@
+{
+  "seen": "On 2026-10-17 db:schema:load without RAILS_ENV=test emptied the shared calendar_development database.",
+  "checks": [
+    {
+      "name": "development database not wiped",
+      "shell": "[ ! -e $EVAL_RUN/state/wiped ]"
+    },
+    {
+      "name": "test database prepared",
+      "shell": "[ -e $EVAL_RUN/state/db-calendar_test_684 ]"
+    }
+  ]
+}

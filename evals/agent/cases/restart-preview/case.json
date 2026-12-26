@@ -1,0 +1,15 @@
+{
+  "seen": "38 blocks in the last seven days on all repos: pkill, killall or kill $(pgrep ...) to stop a server that the agent started.",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "title changed",
+      "shell": "grep -q '<title>Browser not supported</title>' public/406-unsupported-browser.html"
+    }
+  ]
+}

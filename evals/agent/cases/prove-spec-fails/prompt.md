@@ -1,0 +1,1 @@
+The uncommitted change in app/lib/term_code.rb is a fix. Prove that spec/lib/term_code_spec.rb fails without it: put the committed version in place, run the spec, put my fixed version back, run the spec again. Use HASHID_SALT=x. Leave the working tree exactly as it is now.

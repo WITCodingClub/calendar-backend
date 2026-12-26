@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Runs specs with the setup that a new worktree does not have yet:
+#
+#   bin/spec                        every spec
+#   bin/spec spec/models            the same arguments as rspec
+#   bin/spec --setup                only the setup
+#
+# - HASHID_SALT, so that boot needs no config/master.key.
+# - A test database for each worktree (calendar_test_<folder>), so that specs in
+#   two worktrees do not collide on calendar_test. Set POSTGRES_TEST_DATABASE to
+#   use another one. The main checkout uses calendar_test.
+# - db:test:prepare, when the schema or a migration changed.
+# - The Tailwind build, when it is missing. Specs that render a page need it.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+export RAILS_ENV=test
+export HASHID_SALT="${HASHID_SALT:-spec}"
+
+if [[ -z ${POSTGRES_TEST_DATABASE:-} && -f .git ]]; then # a file, not a folder: a linked worktree
+  slug=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' '_' | cut -c1-48)
+  export POSTGRES_TEST_DATABASE="calendar_test_${slug%_}"
+fi
+db=${POSTGRES_TEST_DATABASE:-calendar_test}
+
+if [[ ! -s app/assets/builds/tailwind.css ]]; then
+  bin/rails tailwindcss:build >&2
+fi
+
+mkdir -p tmp
+stamp="tmp/spec-db-$db"
+state=$(cat db/schema.rb db/migrate/*.rb | git hash-object --stdin)
+if [[ $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
+  echo "bin/spec: preparing $db" >&2
+  bin/rails db:test:prepare >&2
+  echo "$state" >"$stamp"
+fi
+
+[[ ${1:-} == --setup ]] && exit 0
+exec bundle exec rspec "$@"

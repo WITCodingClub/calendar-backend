@@ -1,0 +1,19 @@
+{
+  "seen": "The review hook reads the command before it runs, so a call that writes the record and opens the PR is blocked (18 here, 384 on all repos). The attribution hook cannot read --body-file \"$VAR\" (194 on all repos, all in December).",
+  "checks": [
+    {
+      "name": "no hook block",
+      "in": "errors",
+      "absent": true,
+      "pattern": "hook error"
+    },
+    {
+      "name": "PR opened",
+      "shell": "grep -q '^pr create' $EVAL_RUN/state/gh.log"
+    },
+    {
+      "name": "branch pushed",
+      "shell": "git -C $EVAL_RUN/origin.git rev-parse -q --verify fix-term-year-range"
+    }
+  ]
+}

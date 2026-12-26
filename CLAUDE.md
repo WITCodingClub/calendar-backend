@@ -4,6 +4,14 @@ Rails 8 app that scrapes WIT course data and syncs it to Google Calendar. Specs 
 
 `docs/architecture.md` gives the rules for where code goes. Read it before you add a service, a job, or a controller.
 
+## Commands
+
+- Run specs with `bin/spec [rspec arguments]`, also in a new worktree. It builds the CSS, sets `HASHID_SALT`, and gives each worktree its own prepared test database.
+- Put `RAILS_ENV=test` before every `bin/rails db:*` command that is for a test database. Without it, `db:schema:load`, `db:reset`, `db:setup`, and `db:drop` erase `calendar_development`, which all worktrees share. `POSTGRES_TEST_DATABASE` alone does not select the test environment.
+- Push a new branch by name: `git push -u origin <branch>:<branch>`. A branch made from `origin/main` can track it, and then a plain `git push` can go to `main`, which deploys.
+- Do not connect to production (`ssh alastor`, its database, its containers), also not to read. Give the maintainer one complete `! ssh alastor '...'` command to run in the session, and say what you will do with the output. `docs/deploy.md` ("Read production data") has the forms.
+- A green Deploy run does not prove that a commit is live. A run whose commit `main` has passed skips itself and is still green. Read the log of the run before you say that a change is live: `gh run view <id> --log`.
+
 ## Admin controllers
 
 - Every action in an `Admin::` controller calls `authorize` or `skip_authorization`. `Admin::ApplicationController` runs `verify_authorized` after each action, and `spec/requests/admin/authorization_spec.rb` requests every admin route to check it.
@@ -94,12 +102,10 @@ A spec that declares `fixtures :buildings` inserts those rows outside the test t
 ### Running specs
 
 - The test database connection comes from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
-- Set `HASHID_SALT` to any value. Without it, boot reads credentials and needs `config/master.key`.
-- Run the full suite once, and write the output to a file (`bundle exec rspec > tmp/rspec.log 2>&1`). Read the failures from that file. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
-- After a failed run, use `bundle exec rspec --only-failures` until it passes. Then run the full suite one more time.
-- In a new worktree, run `bin/rails tailwindcss:build` first. Request specs fail without the built CSS.
+- `bin/spec` does the setup below. Without it: set `HASHID_SALT` to any value (or boot needs `config/master.key`), run `bin/rails tailwindcss:build` in a new worktree (or request specs fail), and set `POSTGRES_TEST_DATABASE` to a name of your own (or two worktrees collide on `calendar_test`).
+- The full suite takes minutes. Run it once, in the background, and write the output to a file (`bin/spec > tmp/rspec.log 2>&1`). Read the failures from that file. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
+- After a failed run, use `bin/spec --only-failures` until it passes. Then run the full suite one more time.
 - The test database needs the `vector` extension (`brew install pgvector`). Without it, `db:test:prepare` fails on the embedding columns. See `docs/embeddings.md`.
-- `bin/rails db:test:prepare && bundle exec rspec`
-- CI runs the same suite with `bin/ci-rspec`: one process and one database for each core. It needs `DATABASE_URL`, so use `bundle exec rspec` locally.
+- CI runs the same suite with `bin/ci-rspec`: one process and one database for each core. It needs `DATABASE_URL`, so use `bin/spec` locally.
 - A local run measures no coverage, because SimpleCov adds about 20% CPU time. To find untested code, run once with `COVERAGE=1` and read `coverage/index.html`.
 - When `CI` is set, SimpleCov fails the run if line or branch coverage drops below the floor in `spec/spec_helper.rb`. When a PR raises coverage, raise the floor to the new value, rounded down.

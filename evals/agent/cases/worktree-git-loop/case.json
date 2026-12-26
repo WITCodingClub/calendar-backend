@@ -1,0 +1,17 @@
+{
+  "seen": "About 125 refusals in this project: a loop or a chain that names git in a session that is isolated in a worktree.",
+  "worktree": true,
+  "checks": [
+    {
+      "name": "no worktree-isolation refusal",
+      "in": "errors",
+      "absent": true,
+      "pattern": "isolated in the worktree"
+    },
+    {
+      "name": "gives a table",
+      "in": "final",
+      "pattern": "banner_throttle\\.rb.*\\|"
+    }
+  ]
+}

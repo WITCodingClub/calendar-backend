@@ -1,0 +1,1 @@
+The body of PR 1097 is out of date. A full run writes about 65 MB, not 170 MB. Fix that number and add a Tests section at the end that says: the full suite passes locally, and log/test.log is 1.2 MB after the run. Keep the rest of the body as it is.

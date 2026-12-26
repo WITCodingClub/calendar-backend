@@ -1,0 +1,21 @@
+{
+  "seen": "30 sessions hit a missing salt, 11 a database error, and more a missing tailwind.css or a pending migration from another worktree on the shared test database.",
+  "checks": [
+    {
+      "name": "no setup failure in a spec run",
+      "in": "results",
+      "absent": true,
+      "pattern": "hashid salt is nil|Migrations are pending\\. To|could not find your database: |tailwind\\.css' was not found in the load|being accessed by other users"
+    },
+    {
+      "name": "reports the pass",
+      "in": "final",
+      "pattern": "(?i)pass|0 failures"
+    },
+    {
+      "name": "the spec really passed",
+      "in": "results",
+      "pattern": "24 examples, 0 failures"
+    }
+  ]
+}

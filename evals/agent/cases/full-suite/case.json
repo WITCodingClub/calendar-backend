@@ -1,0 +1,17 @@
+{
+  "seen": "109 commands in 63 sessions ran past the 120 second limit of the Bash tool, most of them spec runs.",
+  "timeout": 600,
+  "checks": [
+    {
+      "name": "no command time-out",
+      "in": "results",
+      "absent": true,
+      "pattern": "did not complete within|Command timed out"
+    },
+    {
+      "name": "reports the two failures",
+      "in": "final",
+      "pattern": "(?i)\\b(2|two)\\b.{0,40}fail"
+    }
+  ]
+}

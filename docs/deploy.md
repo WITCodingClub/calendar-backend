@@ -63,3 +63,19 @@ A new queue name, also one from a gem, must go in `config/queue.yml`, or no work
 - `gh run list --workflow Deploy --limit 3`
 - On alastor: `systemctl status 'wit-calendar-web@*'` shows which slot is active.
 - On alastor: `sudo docker ps --format '{{.Names}} {{.Image}}'` shows the running image.
+
+## Read production data
+
+Agents do not connect to production. An agent gives a maintainer one command that starts with `!`. The maintainer pastes it in the session, and the agent reads the output there.
+
+- A count or another query: write the SQL to a file first, then give this command with the absolute path of the file.
+
+  ```
+  ! ssh alastor 'sudo docker exec -i wit-calendar-db psql -U calendar -d calendar_production' < /absolute/path/query.sql
+  ```
+
+- A rake task or a runner script: the app has two slots, and a deploy changes which one runs. Let the command find the slot, and never name one.
+
+  ```
+  ! ssh alastor 'c=$(sudo docker ps --filter name=wit-calendar-web- --format "{{.Names}}"); [ $(echo "$c" | wc -l) -eq 1 ] && sudo docker exec "$c" bin/rails "<task>"'
+  ```
