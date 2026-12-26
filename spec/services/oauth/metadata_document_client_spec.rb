@@ -70,7 +70,11 @@ RSpec.describe Oauth::MetadataDocumentClient do
   end
 
   it "turns a body that does not decompress or a malformed header into a fetch error" do
-    [ Zlib::DataError.new("incorrect header check"), Net::HTTPHeaderSyntaxError.new("wrong Content-Length format") ].each do |error|
+    [
+      Zlib::DataError.new("incorrect header check"),
+      Net::HTTPHeaderSyntaxError.new("wrong Content-Length format"),
+      ArgumentError.new("header field value cannot include CR/LF")
+    ].each do |error|
       stub_request(:get, url).to_raise(error)
 
       expect { fetch }.to raise_error(described_class::FetchError, /could not fetch.*#{error.class}/)

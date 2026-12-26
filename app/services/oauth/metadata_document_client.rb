@@ -76,6 +76,9 @@ module Oauth
         get = Net::HTTP::Get.new(uri.request_uri, "Accept" => "application/json")
         http.request(get) { |response| return [ response.code, read_limited(response) ] }
       end
+    rescue ArgumentError => e
+      # Net::HTTP raises it for a response header with a stray carriage return.
+      raise FetchError, "could not fetch the client metadata document (#{e.class.name})"
     end
 
     def read_limited(response)
