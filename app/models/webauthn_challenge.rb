@@ -29,6 +29,7 @@
 # challenge single use.
 class WebauthnChallenge < ApplicationRecord
   include Expirable
+  include SingleUse
 
   TTL = 5.minutes
 
@@ -57,10 +58,7 @@ class WebauthnChallenge < ApplicationRecord
     return nil if handle.blank?
 
     record = find_by(handle: handle, purpose: purpose)
-    return nil if record.nil?
-
-    record.destroy!
-    return nil if record.expired?
+    return nil if record.nil? || !record.spend || record.expired?
 
     record
   end

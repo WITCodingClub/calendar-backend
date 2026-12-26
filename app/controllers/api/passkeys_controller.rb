@@ -78,7 +78,7 @@ module Api
       # back to the extension through a redirect, and a JWT in a URL lands in
       # browser history and referer headers.
       if ActiveModel::Type::Boolean.new.cast(params[:handoff])
-        return render json: { code: PasskeyHandoff.issue!(user: user, purpose: "session") }, status: :ok
+        return render json: { code: PasskeyHandoff.issue!(user: user, purpose: "session", passkey: passkey) }, status: :ok
       end
 
       jwt = JsonWebTokenService.issue(user: user, source: "passkey", request: request, passkey: passkey)
@@ -97,15 +97,18 @@ module Api
 
     # Unauthenticated: trades the code the page redirected back with for a JWT.
     def exchange
-      user = PasskeyHandoff.consume(code: params[:code], purpose: "session")
+      # The passkey goes on the session, so removing the passkey ends the session.
+      # It is gone when the passkey was removed after the page signed in.
+      handoff = PasskeyHandoff.consume(code: params[:code], purpose: "session")
+      passkey = handoff&.passkey
 
-      if user.nil?
+      if passkey.nil?
         render_error "That sign-in link has expired. Start again.", status: :unauthorized
         return
       end
 
-      jwt = JsonWebTokenService.issue(user: user, source: "passkey", request: request)
-      render json: SessionTokenSerializer.new(user, jwt).as_json, status: :ok
+      jwt = JsonWebTokenService.issue(user: handoff.user, source: "passkey", request: request, passkey: passkey)
+      render json: SessionTokenSerializer.new(handoff.user, jwt).as_json, status: :ok
     end
 
     private

@@ -60,9 +60,13 @@ class Passkey < ApplicationRecord
 
   def revoke_sessions_it_opened
     opened = UserSession.where(passkey_id: id)
+    # Sign-ins through the extension did not record the passkey until 2026-12.
+    # Any of the user's passkeys can have opened such a session, so they all end.
+    # The last one expires 90 days after that release (JsonWebTokenService::DEFAULT_TTL).
+    unlinked = UserSession.where(user_id: user_id, source: "passkey", passkey_id: nil)
 
     # rubocop:disable Rails/SkipsModelValidations
-    opened.where(revoked_at: nil)
+    opened.or(unlinked).where(revoked_at: nil)
           .update_all(revoked_at: Time.current, revoked_reason: "passkey removed")
     # The row outlives the credential, so it keeps a readable history without
     # holding a key to something that no longer exists.
