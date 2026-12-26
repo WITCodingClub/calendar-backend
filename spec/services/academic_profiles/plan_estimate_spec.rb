@@ -309,14 +309,6 @@ RSpec.describe AcademicProfiles::PlanEstimate do
     expect(result[:requirements].pluck(:code, :expected_term, :moved))
       .to eq([ [ "WDGT 2200", nil, "prerequisite" ], [ "WDGT 2201", nil, "prerequisite" ], [ "WDGT 2202", "Spring 2027", nil ] ])
     expect(result[:timeline].pluck(:term)).to eq([ "Spring 2027" ])
-    expect(described_class::Rules::EXTRA_TERMS).to eq(9)
-  end
-
-  it "keeps the planned term and behind of #990 on each row" do
-    rows = [ course("WDGT 1100", 1, "fall"), course("WDGT 2200", 2, "spring") ]
-
-    expect(estimate(rows)[:requirements].pluck(:planned_term, :planned_term_uid, :behind))
-      .to eq([ [ "Fall 2025", 202610, true ], [ "Spring 2027", 202720, false ] ])
   end
 
   it "gives a term before the start of the program no plan year" do

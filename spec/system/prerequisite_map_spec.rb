@@ -26,20 +26,12 @@ RSpec.describe "Prerequisite map", type: :system do
     sign_in create(:user)
   end
 
-  # Saves a screenshot for the pull request when SCREENSHOTS is set.
-  def screenshot(name)
-    return unless ENV["SCREENSHOTS"]
-
-    page.save_screenshot(Rails.root.join("tmp/screenshots/#{name}.png").to_s, selector: "#prerequisite-map")
-  end
-
   it "moves to the map of the course that the student selects" do
     visit dashboard_course_path("COMP2000")
 
     within("#prerequisite-map") do
       expect(page).to have_css("[aria-current='page']", text: "COMP 2000")
       expect(page).to have_link("COMP 3450")
-      screenshot("prerequisite-map")
 
       click_link "COMP 1050"
     end

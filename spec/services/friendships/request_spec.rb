@@ -6,10 +6,6 @@ RSpec.describe Friendships::Request do
   let(:requester) { create(:user) }
   let(:addressee) { create(:user) }
 
-  def enable(flag, user)
-    Flipper.enable_actor(flag, user)
-  end
-
   def reason_of
     yield
     nil
@@ -40,7 +36,7 @@ RSpec.describe Friendships::Request do
     end
 
     it "takes a valid sharing level while the flag is on" do
-      enable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, requester)
+      Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, requester)
 
       friendship = described_class.build(requester, addressee, visibility: "availability_only")
 
@@ -48,7 +44,7 @@ RSpec.describe Friendships::Request do
     end
 
     it "refuses an unknown sharing level" do
-      enable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, requester)
+      Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, requester)
 
       expect(reason_of { described_class.build(requester, addressee, visibility: "secret") }).to eq(:invalid_visibility)
     end
@@ -59,7 +55,7 @@ RSpec.describe Friendships::Request do
     end
 
     context "with the friend_expiry flag on" do
-      before { enable(FeatureFlags::FRIEND_EXPIRY, requester) }
+      before { Flipper.enable_actor(FeatureFlags::FRIEND_EXPIRY, requester) }
 
       it "sets the end date" do
         friendship = described_class.build(requester, addressee, expires_at: "2099-12-01")
@@ -87,7 +83,7 @@ RSpec.describe Friendships::Request do
     end
 
     it "sets the addressee's level with the addressee's flag" do
-      enable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, addressee)
+      Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, addressee)
 
       described_class.accept!(friendship, visibility: "availability_only")
 

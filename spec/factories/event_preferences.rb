@@ -31,9 +31,5 @@ FactoryBot.define do
     association :user
     association :preferenceable, factory: :course_meeting_time
     reminder_settings { [] }
-
-    trait :for_calendar_event do
-      association :preferenceable, factory: :calendar_event
-    end
   end
 end

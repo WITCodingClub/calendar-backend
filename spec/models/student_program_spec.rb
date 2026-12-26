@@ -47,11 +47,12 @@ RSpec.describe StudentProgram, type: :model do
   it { is_expected.to belong_to(:catalog_year).optional }
   it { is_expected.to belong_to(:program_pathway).optional }
   it { is_expected.to validate_presence_of(:name) }
-  it { is_expected.to define_enum_for(:role).with_values(described_class::ROLES).backed_by_column_of_type(:string).validating }
-  it { is_expected.to define_enum_for(:status).with_values(described_class::STATUSES).backed_by_column_of_type(:string).validating }
+  it { is_expected.to define_enum_for(:role).with_values(major: "major", minor: "minor", concentration: "concentration",
+                                                        certificate: "certificate").backed_by_column_of_type(:string).validating }
+  it { is_expected.to define_enum_for(:status).with_values(active: "active", ended: "ended", planned: "planned").backed_by_column_of_type(:string).validating }
 
   it do
-    expect(subject).to define_enum_for(:source).with_values(described_class::SOURCES)
+    expect(subject).to define_enum_for(:source).with_values(leopardweb: "leopardweb", student: "student")
                                                .backed_by_column_of_type(:string).with_prefix.validating
   end
 

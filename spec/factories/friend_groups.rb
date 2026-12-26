@@ -27,7 +27,6 @@ FactoryBot.define do
     user
     sequence(:name) { |n| "#{Faker::Lorem.word.capitalize} group #{n}" }
 
-    # A group that ends in a week.
     trait :temporary do
       expires_at { 1.week.from_now }
     end
@@ -39,12 +38,8 @@ FactoryBot.define do
 
     # A group that already holds accepted friends of its owner.
     trait :with_members do
-      transient do
-        members_count { 2 }
-      end
-
-      after(:create) do |group, evaluator|
-        create_list(:friend_group_membership, evaluator.members_count, friend_group: group)
+      after(:create) do |group|
+        create_list(:friend_group_membership, 2, friend_group: group)
       end
     end
   end

@@ -36,7 +36,10 @@ RSpec.describe Preferences::Reminders do
     end
 
     it "leaves out a reminder with no type" do
-      expect(described_class.for_sync([ { "time" => "10", "type" => "", "method" => "popup" } ])).to eq([])
+      expect(described_class.for_sync([
+        { "time" => "10", "type" => "", "method" => "popup" },
+        { "time" => "10", "method" => "popup" }
+      ])).to eq([])
     end
   end
 end

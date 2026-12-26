@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe UniversityCalendar::Recategorize do
-  include ActiveJob::TestHelper
-
   let!(:announcement) do
     create(:university_calendar_event, summary: "Summer 2026 Final Exam Schedule Availabl", category: "finals",
                                        event_type_raw: "Calendar Announcement")

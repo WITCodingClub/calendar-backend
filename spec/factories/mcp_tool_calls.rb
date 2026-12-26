@@ -33,9 +33,5 @@ FactoryBot.define do
     tool_name { "list_terms" }
     status { "ok" }
     duration_ms { 12 }
-
-    trait :with_intent do
-      intent { "The student asked which terms have classes." }
-    end
   end
 end

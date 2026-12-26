@@ -10,8 +10,6 @@ RSpec.describe Preferences::Resolver do
     create(:university_calendar_event, category: category, all_day: all_day)
   end
 
-  before { allow(CourseCalendars::SyncJob).to receive(:perform_later) }
-
   describe "system defaults for university events" do
     it "reminds 30 minutes before an event that has a start time" do
       resolved = described_class.new(user).resolve_for(university_event(all_day: false))

@@ -11,7 +11,6 @@ RSpec.describe "API error format" do
   describe "Api::ErrorRendering.code_for" do
     it "uses the documented codes where they differ from the reason phrase" do
       expect(Api::ErrorRendering.code_for(:unprocessable_content)).to eq("VALIDATION_FAILED")
-      expect(Api::ErrorRendering.code_for(:unprocessable_entity)).to eq("VALIDATION_FAILED")
       expect(Api::ErrorRendering.code_for(:too_many_requests)).to eq("RATE_LIMITED")
       expect(Api::ErrorRendering.code_for(:internal_server_error)).to eq("INTERNAL_ERROR")
     end

@@ -84,16 +84,6 @@ RSpec.describe GoogleCalendar::EventPayload do
 
       expect(google_event.reminders.overrides.map { |r| [ r.reminder_method, r.minutes ] }).to eq([ [ "popup", 1440 ], [ "email", 30 ] ])
     end
-
-    it "drops a reminder with an unknown method or a missing field" do
-      google_event = described_class.build(event_data.with(reminder_settings: [
-        { "time" => "10", "type" => "minutes", "method" => "sms" },
-        { "time" => "10", "method" => "popup" },
-        "not a hash"
-      ]))
-
-      expect(google_event.reminders.overrides).to eq([])
-    end
   end
 
   describe ".build colors" do

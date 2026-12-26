@@ -5,9 +5,6 @@ require "rails_helper"
 RSpec.describe UniversityCalendar::IcsImport, type: :service do
   let(:feed_url) { described_class::ICS_FEED_URL }
 
-  # HttpFetcher waits between retries. A spec has no need to wait.
-  before { stub_const("HttpFetcher::RETRY_OPTIONS", HttpFetcher::RETRY_OPTIONS.merge(interval: 0)) }
-
   def stub_feed(fixture, url: feed_url, status: 200)
     stub_request(:get, url).to_return(status: status, body: file_fixture("university_calendar/#{fixture}").read)
   end

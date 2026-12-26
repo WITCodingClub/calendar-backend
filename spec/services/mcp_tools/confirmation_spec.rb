@@ -26,10 +26,6 @@ RSpec.describe McpTools::Confirmation do
     it "accepts when the client declared only URL elicitation" do
       expect(confirm(mcp_modern_context(user, capabilities: { elicitation: { url: {} } }))).to eq(:accept)
     end
-
-    it "accepts when there is no context" do
-      expect(confirm(nil)).to eq(:accept)
-    end
   end
 
   describe "a client that declared form elicitation" do

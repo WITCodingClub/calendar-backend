@@ -17,15 +17,11 @@ RSpec.describe McpTools::FeedbackIssueJob do
     { status: status, body: file_fixture("github/#{name}.json").read, headers: { "Content-Type" => "application/json" } }
   end
 
-  def created_issue
-    { status: 201, body: file_fixture("github/issue_created.json").read, headers: { "Content-Type" => "application/json" } }
-  end
-
   it "opens an issue with the report in a code block and saves its number" do
     feedback = create(:mcp_feedback, kind: "wrong_data", tool_name: "get_section",
                                      description: "Seats are null. Ask @someone, see ```this```.",
                                      intent: "The student asked about COMP 2000.")
-    request = stub_request(:post, issues_url).to_return(created_issue)
+    request = stub_request(:post, issues_url).to_return(json("issue_created", status: 201))
 
     described_class.perform_now(feedback)
 
@@ -46,9 +42,7 @@ RSpec.describe McpTools::FeedbackIssueJob do
   it "adds a comment to the issue of an earlier report with the same fingerprint" do
     original = create(:mcp_feedback, :with_issue, description: "Seats are null.", github_issue_number: 42)
     repeat   = create(:mcp_feedback, description: "seats are null")
-    request  = stub_request(:post, "#{issues_url}/42/comments").to_return(
-      status: 201, body: file_fixture("github/comment_created.json").read, headers: { "Content-Type" => "application/json" }
-    )
+    request  = stub_request(:post, "#{issues_url}/42/comments").to_return(json("comment_created", status: 201))
 
     described_class.perform_now(repeat)
 
@@ -60,7 +54,7 @@ RSpec.describe McpTools::FeedbackIssueJob do
     create(:mcp_feedback, :with_issue, description: "Seats are null.", github_issue_number: 7)
     repeat = create(:mcp_feedback, description: "seats are null")
     stub_request(:post, "#{issues_url}/7/comments").to_return(status: 404)
-    stub_request(:post, issues_url).to_return(created_issue)
+    stub_request(:post, issues_url).to_return(json("issue_created", status: 201))
 
     described_class.perform_now(repeat)
 
@@ -86,7 +80,7 @@ RSpec.describe McpTools::FeedbackIssueJob do
       status: 403, body: { message: "Unable to create comment because issue is locked." }.to_json,
       headers: { "Content-Type" => "application/json" }
     )
-    stub_request(:post, issues_url).to_return(created_issue)
+    stub_request(:post, issues_url).to_return(json("issue_created", status: 201))
 
     described_class.perform_now(repeat)
 
@@ -96,7 +90,7 @@ RSpec.describe McpTools::FeedbackIssueJob do
   it "keeps the tool and client names on one line of inline code" do
     application = create(:oauth_application, name: "Claude `x` | [re-auth](https://evil.example)")
     feedback = create(:mcp_feedback, oauth_application: application, tool_name: "get_section")
-    request = stub_request(:post, issues_url).to_return(created_issue)
+    request = stub_request(:post, issues_url).to_return(json("issue_created", status: 201))
 
     described_class.perform_now(feedback)
 

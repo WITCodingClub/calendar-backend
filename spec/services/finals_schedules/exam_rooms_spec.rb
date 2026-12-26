@@ -6,7 +6,7 @@ RSpec.describe FinalsSchedules::ExamRooms do
   def rooms(exam) = described_class.part_rooms_for([ exam ])[exam].compact
 
   describe ".part_rooms_for" do
-    # Abbreviations avoid digits (the matcher reads letters) and fixture names.
+    # Abbreviations end in a letter, as the matcher needs, and avoid fixture names.
     let!(:building) { create(:building, abbreviation: "ZZQ", name: "Synthetic Hall") }
     let!(:room) { create(:room, building: building, number: "112") }
     let!(:lab) { create(:room, building: building, number: "205") }

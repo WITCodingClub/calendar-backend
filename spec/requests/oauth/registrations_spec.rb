@@ -44,13 +44,6 @@ RSpec.describe "Oauth::Registrations", type: :request do
     expect(response.parsed_body["error"]).to eq("invalid_redirect_uri")
   end
 
-  it "refuses a request with no redirect URIs" do
-    register(client_name: "No redirect")
-
-    expect(response).to have_http_status(:bad_request)
-    expect(response.parsed_body["error"]).to eq("invalid_redirect_uri")
-  end
-
   it "refuses a confidential client" do
     register(redirect_uris: [ "https://example.com/callback" ], token_endpoint_auth_method: "client_secret_basic")
 

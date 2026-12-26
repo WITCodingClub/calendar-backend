@@ -3,7 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendMeetings::RemoveJob do
-  let(:meeting)   { create(:friend_meeting) }
   let(:publisher) { instance_double(FriendMeetings::Publisher, remove: nil) }
 
   describe "errors" do
