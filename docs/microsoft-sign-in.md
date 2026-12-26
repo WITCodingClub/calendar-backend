@@ -2,35 +2,20 @@
 
 A person can sign in to the web dashboard with a WIT Microsoft account. The sign-in uses the `omniauth-entra-id` strategy (Microsoft Entra ID v2). It is off by default.
 
-This page is about sign-in only. Calendar sync to a Microsoft 365 mailbox is a separate provider with its own flag and its own consent (see `docs/microsoft-graph-calendar.md`, from PR #612).
+This page is about sign-in only. Calendar sync to a Microsoft 365 mailbox is a separate provider with its own flag and its own consent (see `docs/microsoft-graph-calendar.md`).
 
 ## Register the app in Entra ID
 
-The club owns the app registration. It is in the club's own Entra tenant, not in the WIT tenant. WIT IT does not register or operate anything. IT only grants admin consent, which makes an enterprise application in the WIT tenant. This is the usual model for a vendor application.
+One registration serves this sign-in and the Microsoft Graph calendar provider. "The app registration" in `docs/microsoft-graph-calendar.md` says who owns it and how to make one. The sign-in needs these settings on it:
 
-The production registration is "WIT Calendar", with the client id `11846a97-8d14-4328-ab5d-3add1fb6aa64`. A client id is not a secret. One registration serves this sign-in and the Microsoft Graph calendar provider.
-
-To make a registration for a different environment:
-
-1. In the Entra admin center of the club tenant, create an app registration.
-2. For "Supported account types", select "Accounts in any organizational directory". A single-tenant registration in the club tenant cannot sign in a WIT account.
-3. Add the web redirect URI `https://calendar.witcc.dev/auth/microsoft/callback`. For local work, add `http://localhost:3000/auth/microsoft/callback`.
-4. Add the delegated permissions `openid`, `email`, and `profile`. The sign-in does not call Microsoft Graph, so it does not need `User.Read`. Microsoft can still add `User.Read` to the consent screen.
-5. Set the publisher domain to a domain that the tenant has verified, for example `witcc.dev`. The consent screen shows it.
-6. Create a client secret. Put the value in the secret store, not in the repo. A secret expires after 24 months at most, so record the expiry date.
-7. Add a second maintainer as an owner of the registration.
+- The web redirect URI `https://calendar.witcc.dev/auth/microsoft/callback`. For local work, `http://localhost:3000/auth/microsoft/callback`.
+- The delegated permissions `openid`, `email`, and `profile`. The sign-in does not call Microsoft Graph, so it does not need `User.Read`. Microsoft can still add `User.Read` to the consent screen.
 
 ## Consent
 
 The sign-in needs admin consent from WIT IT. The sign-in asks only for `openid email profile`, but the scopes do not decide this. The WIT tenant lets a person consent only to an app from a verified publisher or to an app that is registered in the WIT tenant. This app is neither, so Microsoft shows "Approval required" or `AADSTS65001` until IT grants consent.
 
-An admin of the WIT tenant grants consent with this URL. One consent covers this sign-in and the calendar provider, because both use one registration:
-
-```
-https://login.microsoftonline.com/<WIT tenant id>/adminconsent?client_id=<client id>
-```
-
-After the consent, Microsoft sends the admin to a callback URL of the app. While the features are off, that page answers 404. The consent is still complete.
+An admin of the WIT tenant grants consent with the URL in `docs/microsoft-graph-calendar.md`. One consent covers this sign-in and the calendar provider, because both use one registration.
 
 The sign-in does not ask for calendar scopes. A person who only signs in gives the app no calendar access.
 

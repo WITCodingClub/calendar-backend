@@ -19,7 +19,7 @@ The flag gates the actions that set a level. While the flag is off for the signe
 
 The read routes `GET /api/friends/:friend_id/visibility` and `GET /api/friends/:friend_id/busy_blocks` work when the friend shares `availability_only`, whatever the flag of the viewer. When the friend shares `full`, they answer 404 while the flag is off for the viewer. `GET /api/user/busy_blocks` reads only the data of the signed-in user and has no flag.
 
-The 403 on `processed_events` and `is_processed` does not depend on the flag. A level that a person set while the flag was on stays in force when the flag goes off.
+The 403 on `processed_events` and `processed_events/status` does not depend on the flag. A level that a person set while the flag was on stays in force when the flag goes off.
 
 ## Error codes
 
@@ -147,7 +147,7 @@ The number of queries does not change with the number of friends. `Courses::Proc
 
 ## Code
 
-- `BusyBlocks` (`app/services/busy_blocks.rb`) computes the blocks for one user and a date range. It loads no course record. Each kind of busy time is a source in `BusyBlocks.sources` (`MeetingSource`, `FinalExamSource`, `FriendMeetingSource`). The comment on the `BusyBlocks` class gives the contract of a source and how to add one. Other features, such as a one-time meeting link (#652), can use the service.
+- `BusyBlocks` (`app/services/busy_blocks.rb`) computes the blocks for one user and a date range. It loads no course record. Each kind of busy time is a source in `BusyBlocks.sources` (`MeetingSource`, `FinalExamSource`, `FriendMeetingSource`). The comment on the `BusyBlocks` class gives the contract of a source and how to add one.
 - `Friendship.accepted_between(user, other)` is the one lookup of an accepted friendship. The API and the dashboard use it.
 - `BusyBlocksSerializer` and `FriendshipVisibilitySerializer` render the API answers.
 - `Friendship#visibility_set_by`, `#update_visibility_for!` and `#full_schedule_visible_to?` hold the rules.
