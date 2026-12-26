@@ -74,6 +74,7 @@ RSpec.describe "bin/prune-worktrees" do
   it "removes a merged worktree that holds only regenerated files, and keeps its branch" do
     path = add_worktree("done")
     write(path, "log/test.log")
+    write(path, "tmp/parallel-rspec/worker-1.log")
 
     prune("--yes")
 

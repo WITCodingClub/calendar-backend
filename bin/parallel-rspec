@@ -163,7 +163,10 @@ def start_worker(number, files, count, run_id)
     "PARALLEL_TEST_GROUPS" => count.to_s,
     "SIMPLECOV_RUN_ID" => run_id
   }
-  formats = [ "--format", "progress", "--format", "json", "--out", "#{LOG_DIR}/worker-#{number}.json" ]
+  # In CI the log names each example, so the log of a stuck worker shows where
+  # it stopped.
+  text = ENV["CI"] ? "documentation" : "progress"
+  formats = [ "--format", text, "--format", "json", "--out", "#{LOG_DIR}/worker-#{number}.json" ]
   start(env, "bundle", "exec", "rspec", *formats, *files, log: "worker-#{number}")
 end
 
