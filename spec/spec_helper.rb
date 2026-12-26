@@ -8,6 +8,10 @@ SimpleCov.start "rails" do
   # Only the full CI run enforces the floor. A local run of one spec file
   # covers a small part of the app and would always fail it.
   minimum_coverage line: 90, branch: 77 if ENV["CI"]
+
+  # In bin/ci-rspec, worker 1 waits this many seconds for the coverage of the
+  # other workers. When the time is up, SimpleCov skips the floor.
+  parallel_wait_timeout 300
 end
 
 RSpec.configure do |config|

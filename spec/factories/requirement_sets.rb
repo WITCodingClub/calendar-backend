@@ -38,7 +38,9 @@ FactoryBot.define do
     degree_program
     catalog_year
     name { degree_program.name }
-    school_name { "School of #{Faker::Educator.subject}" }
+    # Not random: some names, such as "School of Engineering", select the term
+    # elective lists of that school (AcademicProfiles::ElectiveCandidates).
+    school_name { "School of Widget Studies" }
     total_credits { 120 }
     last_seen_at { Time.current }
 
