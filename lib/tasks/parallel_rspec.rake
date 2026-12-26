@@ -2,6 +2,23 @@
 
 namespace :db do
   namespace :test do
+    # Runs before db:test:prepare, which empties the database it connects to.
+    # DATABASE_URL (from the shell or a .env file) wins over
+    # POSTGRES_TEST_DATABASE when it names a database.
+    desc "Stop when the test database is not the one bin/parallel-rspec made"
+    task :check_parallel_name, [ :name ] => :load_config do |_task, args|
+      config = ActiveRecord::Base.configurations.configs_for(env_name: "test", name: "primary")
+      unless Rails.env.test? && config.database == args.fetch(:name)
+        abort "The test database is #{config.database}, not #{args.fetch(:name)}. Remove the database name from DATABASE_URL."
+      end
+
+      # A killed run can leave a schema load behind that still holds it.
+      ActiveRecord::Base.establish_connection(config.configuration_hash.merge(database: "postgres"))
+      connection = ActiveRecord::Base.lease_connection
+      connection.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = #{connection.quote(config.database)}")
+      ActiveRecord::Base.establish_connection(config)
+    end
+
     # Used by bin/parallel-rspec. A clone takes about 0.1 seconds. Loading
     # db/schema.rb again for each worker takes about 2 seconds of Rails boot.
     desc "Clone the test database once for each parallel spec worker"

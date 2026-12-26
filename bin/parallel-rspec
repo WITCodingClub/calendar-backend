@@ -16,6 +16,7 @@
 # after the other, and they would share the databases.
 
 require "bundler/setup"
+require "digest"
 require "etc"
 require "fileutils"
 require "json"
@@ -25,13 +26,8 @@ require "securerandom"
 ROOT = File.expand_path("..", __dir__)
 Dir.chdir(ROOT)
 
-TEMPLATE = "calendar_test_parallel"
 LOG_DIR = "tmp/parallel-rspec"
 CHILDREN = []
-
-ENV["RAILS_ENV"] = "test"
-ENV["HASHID_SALT"] ||= "parallel_rspec"
-ENV["POSTGRES_TEST_DATABASE"] = TEMPLATE
 
 def spec_files(paths)
   files = paths.flat_map do |path|
@@ -55,6 +51,13 @@ def shared_dir
     status.success? ? dir.strip : File.join(ROOT, "tmp")
   end
 end
+
+# The lock covers one clone, so each clone needs its own databases.
+TEMPLATE = "calendar_test_parallel_#{Digest::SHA256.hexdigest(shared_dir)[0, 6]}"
+
+ENV["RAILS_ENV"] = "test"
+ENV["HASHID_SALT"] ||= "parallel_rspec"
+ENV["POSTGRES_TEST_DATABASE"] = TEMPLATE
 
 def times_path = File.join(shared_dir, "parallel-rspec-times.json")
 
@@ -94,12 +97,25 @@ def split(files, count, times)
 end
 
 def take_lock
+  FileUtils.mkdir_p(shared_dir)
   lock = File.open(File.join(shared_dir, "parallel-rspec.lock"), File::RDWR | File::CREAT)
   return lock if lock.flock(File::LOCK_EX | File::LOCK_NB)
 
   puts "Another parallel run is active in this clone. Waiting for it to end."
   lock.flock(File::LOCK_EX)
   lock
+end
+
+# Waits up to 5 seconds for a child that got TERM, then sends KILL.
+def end_child(pid)
+  25.times do
+    return if Process.wait(pid, Process::WNOHANG)
+    sleep 0.2
+  end
+  Process.kill("KILL", pid)
+  Process.wait(pid)
+rescue Errno::ECHILD, Errno::ESRCH
+  nil # It already ended.
 end
 
 # A stopped run must not leave a worker or a database load behind.
@@ -111,6 +127,8 @@ def stop_children_on_signal
       rescue Errno::ESRCH
         next # It already ended.
       end
+      # The lock ends with this process, so wait until the workers are gone.
+      CHILDREN.each { |pid| end_child(pid) }
       exit! 130
     end
   end
@@ -124,7 +142,7 @@ end
 def prepare(count)
   steps = {
     "css" => %w[bin/rails tailwindcss:build],
-    "databases" => [ "bin/rails", "db:test:prepare", "db:test:clone_for_workers[#{count}]" ]
+    "databases" => [ "bin/rails", "db:test:check_parallel_name[#{TEMPLATE}]", "db:test:prepare", "db:test:clone_for_workers[#{count}]" ]
   }
   pids = steps.to_h { |name, command| [ name, start(*command, log: name) ] }
   failed = pids.reject { |_, pid| Process.wait2(pid).last.success? }.keys
@@ -149,6 +167,15 @@ def start_worker(number, files, count, run_id)
   start(env, "bundle", "exec", "rspec", *formats, *files, log: "worker-#{number}")
 end
 
+# A worker can exit 0 and still not have checked everything.
+def silent_problem(text)
+  # `fit` or `focus: true` leaves out the other specs of that worker only, so
+  # the total still looks normal.
+  return "focused examples, so other specs did not run" if text.match?(/^Run options: include \{.*focus/)
+
+  "coverage floor not checked: a worker was too late" if ENV["CI"] && text.include?("parallel-test workers reported within")
+end
+
 # Worker 1 ends its specs and then waits for the coverage of the others. A
 # worker that crashed never writes its coverage, so stop that wait.
 def stop_coverage_wait(pid)
@@ -171,6 +198,8 @@ stop_children_on_signal
 started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 FileUtils.mkdir_p(LOG_DIR)
 FileUtils.rm_f(Dir.glob("#{LOG_DIR}/*.{log,json}"))
+# SimpleCov merges every result of the last 10 minutes, also from other runs.
+FileUtils.rm_f("coverage/.resultset.json")
 prepare(count)
 
 run_id = SecureRandom.uuid
@@ -194,8 +223,9 @@ until workers.empty?
   summary = text[/^(\d+) examples?, .*$/]
   examples += summary.to_i
   # No summary line means that the worker stopped before its specs ended.
-  ok = status.success? && summary
-  puts "worker #{number}: #{summary || "no result"}#{" (exit #{status.exitstatus || status.termsig})" unless ok}"
+  problem = silent_problem(text)
+  ok = status.success? && summary && problem.nil?
+  puts "worker #{number}: #{summary || "no result"}#{" (#{problem || "exit #{status.exitstatus || status.termsig}"})" unless ok}"
   crashed ||= summary.nil?
   broken << [ log, text ] unless ok
 end
