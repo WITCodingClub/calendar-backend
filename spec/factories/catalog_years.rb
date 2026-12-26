@@ -19,8 +19,8 @@
 #
 FactoryBot.define do
   factory :catalog_year do
-    # Old years, so a sequence value never equals a year that a spec sets.
-    sequence(:start_year) { |n| 1900 + n }
+    # Far years, so a sequence value never equals a year that a spec sets.
+    sequence(:start_year) { |n| 2100 + n }
 
     trait :imported do
       status { "imported" }

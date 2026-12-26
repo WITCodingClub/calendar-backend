@@ -225,10 +225,11 @@ class Course < ApplicationRecord
   end
 
   # One meeting time for each day and hours. A concurrent ingest can save a
-  # TBD row next to the real one; the first row with a real room wins.
+  # TBD row next to the real one; the first row with a real room wins. The
+  # sort makes "first" the same on each call: the query has no order.
   def filtered_meeting_times
     mts = meeting_times.loaded? ? meeting_times : meeting_times.includes(rooms: :building)
-    mts.group_by { |mt| [ mt.day_of_week, mt.begin_time, mt.end_time ] }
+    mts.sort_by(&:id).group_by { |mt| [ mt.day_of_week, mt.begin_time, mt.end_time ] }
        .map do |_key, group|
          next group.first if group.size == 1
 
