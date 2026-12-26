@@ -66,8 +66,6 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
 
   allow do
     origins_list = [
-      "http://localhost:3001",
-      "https://localhost:3001",
       /\Ahttps?:\/\/localhost:\d+\z/
     ]
     origins_list << /\Achrome-extension:\/\/.+\z/ if Rails.env.development?

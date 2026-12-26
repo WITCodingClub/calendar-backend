@@ -18,9 +18,6 @@ Rails.application.configure do
   # Cache assets for far-future expiry since they are all digest stamped.
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.year.to_i}" }
 
-  # Enable serving of images, stylesheets, and JavaScripts from an asset server.
-  # config.asset_host = "http://assets.example.com"
-
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
@@ -60,14 +57,12 @@ Rails.application.configure do
   # or put a version in the key instead.
   config.cache_store = :solid_cache_store
 
-  # Replace the default in-process and non-durable queuing backend for Active Job.
-  config.active_job.queue_adapter = :solid_queue
+  # The Solid Queue tables live in their own database.
   config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # Raise on a failed delivery. Mail goes out through deliver_later, so the
   # Solid Queue job absorbs the error and retries instead of failing a request.
   config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.perform_deliveries    = true
 
   # The host and protocol for links built outside a request: mailers, meeting
   # links, calendar feed URLs. Without the protocol they start with http://.

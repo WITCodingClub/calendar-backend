@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-OkComputer::Registry.register "database", OkComputer::ActiveRecordCheck.new
 OkComputer::Registry.register "cache", OkComputer::CacheCheck.new
 
 OkComputer::Registry.register "app_version", OkComputer::AppVersionCheck.new

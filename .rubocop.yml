@@ -1,12 +1,6 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Overwrite or add rules to create your own house style
-#
-# # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
-# Layout/SpaceInsideArrayLiteralBrackets:
-#   Enabled: false
-
 # Define namespaced classes inside their modules (`module Admin` then
 # `class UsersController`), not as `class Admin::UsersController`. See
 # docs/architecture.md. Nested models reopen their parent model class, and the
