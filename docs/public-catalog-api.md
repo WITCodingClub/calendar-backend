@@ -672,9 +672,17 @@ value into a string, and GraphQL then rejects booleans and numbers.
 
 `SectionType.similar(limit:)` and `InstructorType.similar(limit:)` return the
 records closest in meaning to that record. Both cost more than a plain field,
-because each one runs its own search. A query cannot ask for `similar` inside
-`similar`, and it can nest `unlocks` at most two levels deep. The server rejects
-a query that goes deeper with the code `NESTED_LIST_TOO_DEEP`.
+because each one runs its own search.
+
+`similar` and `unlocks` run one search for each item of the list around them, so
+the server limits how a query nests them:
+
+- `similar` cannot be inside `similar`.
+- The two fields together can nest at most two levels deep.
+- One query can have at most five of these fields inside another one.
+
+The server rejects a query that goes past a limit with the code
+`NESTED_LIST_LIMIT`.
 
 `sections` and `instructors` are Relay connections. Both add `totalCount`, so a
 client can show "50 of 1174" without a second request.

@@ -1,40 +1,58 @@
 # frozen_string_literal: true
 
 module Analyzers
-  # Limits how deep a query can nest a field that leads back to its own type.
+  # Limits the `similar` and `unlocks` fields that a query puts inside each
+  # other.
   #
   # The complexity of a plain list counts its fields once, not once for each
-  # item. Each item of `similar` and `unlocks` runs its own database query, so
-  # each level that nests inside itself multiplies the queries, and the cost and
-  # depth limits do not see it. This analyzer runs before any field resolves.
+  # item. Each item of `similar` and `unlocks` runs its own database query, so a
+  # field inside such a list runs once for each item, and the cost and depth
+  # limits do not see it. Aliases repeat such a field side by side, so the depth
+  # and the number of nested fields both have a limit. This analyzer runs before
+  # any field resolves.
   class NestedListLimit < GraphQL::Analysis::Analyzer
-    # Field name => how many times it can appear on one path.
-    LIMITS = { "similar" => 1, "unlocks" => 2 }.freeze
+    FIELDS = %w[similar unlocks].freeze
+    # The lists on one path, both fields counted together.
+    MAX_DEPTH = 2
+    # The fields inside another list, in the whole query.
+    MAX_NESTED = 5
 
     def initialize(query)
       super
-      @depth = Hash.new(0)
-      @too_deep = nil
+      @open   = []
+      @nested = 0
+      @error  = nil
     end
 
     def on_enter_field(node, _parent, visitor)
-      return unless LIMITS.key?(node.name)
+      return unless FIELDS.include?(node.name)
 
-      @depth[node.name] += 1
-      @too_deep ||= node.name if @depth[node.name] > LIMITS[node.name] && !visitor.skipping?
+      check(node.name) unless visitor.skipping?
+      @open.push(node.name)
     end
 
     def on_leave_field(node, _parent, _visitor)
-      @depth[node.name] -= 1 if LIMITS.key?(node.name)
+      @open.pop if FIELDS.include?(node.name)
     end
 
     def result
-      return unless @too_deep
+      GraphQL::AnalysisError.new(@error, extensions: { "code" => "NESTED_LIST_LIMIT" }) if @error
+    end
 
-      GraphQL::AnalysisError.new(
-        "A query can use `#{@too_deep}` at most #{LIMITS[@too_deep]} time(s) on one path.",
-        extensions: { "code" => "NESTED_LIST_TOO_DEEP" }
-      )
+    private
+
+    def check(name)
+      return if @open.empty?
+
+      @nested += 1
+      @error ||=
+        if name == "similar" && @open.include?("similar")
+          "A query cannot use `similar` inside `similar`."
+        elsif @open.size >= MAX_DEPTH
+          "A query can nest `similar` and `unlocks` at most #{MAX_DEPTH} levels deep."
+        elsif @nested > MAX_NESTED
+          "A query can have at most #{MAX_NESTED} `similar` and `unlocks` fields inside other `similar` and `unlocks` fields."
+        end
     end
   end
 end

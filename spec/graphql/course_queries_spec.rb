@@ -29,7 +29,14 @@ RSpec.describe "Catalog GraphQL courses" do
     three = execute('{ course(code: "COMP 1050") { unlocks { unlocks { unlocks { code } } } } }')
 
     expect(two["errors"]).to be_nil
-    expect(three["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_TOO_DEEP")
+    expect(three["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_LIMIT")
+  end
+
+  it "limits the unlocks that aliases repeat inside another list" do
+    nested = ->(count) { "{ course(code: \"COMP 1050\") { unlocks { #{Array.new(count) { |i| "a#{i}: unlocks { code }" }.join(' ')} } } }" }
+
+    expect(execute(nested.call(5))["errors"]).to be_nil
+    expect(execute(nested.call(6))["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_LIMIT")
   end
 
   it "searches courses" do

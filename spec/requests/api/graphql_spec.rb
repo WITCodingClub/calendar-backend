@@ -290,14 +290,15 @@ RSpec.describe "Api::Graphql", type: :request do
       nested = [
         "{ section(crn: 10001) { similar { similar { crn } } } }",
         "{ section(crn: 10001) { similar { instructors { similar { name } } } } }",
-        "query { section(crn: 10001) { similar { ...more } } } fragment more on Section { again: similar { crn } }"
+        "query { section(crn: 10001) { similar { ...more } } } fragment more on Section { again: similar { crn } }",
+        "{ section(crn: 10001) { similar { course { unlocks { unlocks { code } } } } } }"
       ]
 
       nested.each do |query|
         result = gql(query)
 
         expect(result["data"]).to be_nil
-        expect(result["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_TOO_DEEP")
+        expect(result["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_LIMIT")
       end
     end
 
