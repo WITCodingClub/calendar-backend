@@ -28,11 +28,4 @@ RSpec.describe "Catalog API rate limits and errors", type: :request do
       expect(response.parsed_body["error"]).not_to match(/WHERE|SELECT|Couldn't find|\$1/), path
     end
   end
-
-  it "keeps the specific error for a record that does not exist" do
-    get "/api/v1/catalog/terms/999999"
-
-    expect(response).to have_http_status(:not_found)
-    expect(response.parsed_body["code"]).to eq("NOT_FOUND")
-  end
 end

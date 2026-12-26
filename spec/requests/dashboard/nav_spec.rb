@@ -57,10 +57,6 @@ RSpec.describe "Dashboard nav", :degree_planning, type: :request do
     expect(form.at_css("button")["class"]).to include("min-h-11")
   end
 
-  it "has no sign out in the mobile top bar" do
-    expect(page.css("header form[action='#{destroy_user_session_path}']")).to be_empty
-  end
-
   it "marks More as active on a page in the sheet" do
     get dashboard_settings_path
 

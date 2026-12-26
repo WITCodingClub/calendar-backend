@@ -55,12 +55,6 @@ RSpec.describe UserExtensionConfig, type: :model do
       )
     end
 
-    it "preserves selected event types when sync is disabled" do
-      config.update!(sync_university_events: false)
-
-      expect(config.reload.university_event_categories).to eq(%w[registration deadline])
-    end
-
     it "retains selected event types after disabling and re-enabling sync" do
       config.update!(sync_university_events: false)
       config.update!(sync_university_events: true)

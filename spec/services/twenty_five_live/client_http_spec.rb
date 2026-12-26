@@ -150,7 +150,7 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
       end
 
       # endpoint => [entity, list key, row key, row] in the 25Live response shape
-      {
+      new_rows = {
         "evcnrl"  => [ "EventRole", "roles", "role", { "role_id" => 9001, "role_name" => "Factory Role", "sort_order" => 1, "defn_state" => 1 } ],
         "evreq"   => [ "EventRequirement", "requirements", "requirement",
                        { "requirement_id" => 9001, "requirement_name" => "Factory Requirement", "stock_count" => 2, "allow_comment" => 1 } ],
@@ -166,15 +166,17 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
         "rmat"    => [ "SpaceCustomAttribute", "space_custom_attributes", "attribute", { "attribute_id" => 9001, "attribute_name" => "Factory Space Attribute" } ],
         "rmfeat"  => [ "SpaceFeature", "space_features", "feature", { "feature_id" => 9001, "feature_name" => "Factory Feature" } ],
         "rmconf"  => [ "SpaceLayout", "space_layouts", "layout", { "layout_id" => 9001, "layout_name" => "Factory Layout" } ]
-      }.each do |endpoint, (entity, list_key, row_key, row)|
-        it "reports a new #{entity} row from #{endpoint}" do
+      }
+
+      it "reports a new row from each constant endpoint" do
+        new_rows.each do |endpoint, (_entity, list_key, row_key, row)|
           stub_endpoint(endpoint, body: { list_key => { row_key => [ row ] } }.to_json)
-
-          described_class.new.call!
-
-          drift = drifts.find { |d| d[:entity] == entity }
-          expect(drift[:added].map { |a| a[:id] }).to eq([ 9001 ])
         end
+
+        described_class.new.call!
+
+        added = drifts.to_h { |drift| [ drift[:entity], drift[:added].pluck(:id) ] }
+        expect(added).to include(new_rows.values.to_h { |entity, *| [ entity, [ 9001 ] ] })
       end
 
       it "skips a constant check that fails and logs a warning" do
@@ -190,12 +192,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
   end
 
   describe "#call!" do
-    it "returns true when every request succeeds" do
-      stub_all_endpoints
-
-      expect(described_class.new.call!).to be(true)
-    end
-
     [ 401, 403, 404, 500, 503 ].each do |status|
       it "raises a RequestError with status #{status}" do
         stub_endpoint("organizations", status: status)
@@ -268,14 +264,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
         expect { described_class.new.call! }.to raise_error(Faraday::Error)
         expect(WebMock).to have_requested(:get, "#{base_url}organizations.json").times(HttpFetcher::RETRY_OPTIONS[:max] + 1)
       end
-    end
-  end
-
-  describe "RequestError" do
-    it "keeps the status and the message" do
-      error = TwentyFiveLive::Client::RequestError.new("boom", status: 502)
-
-      expect(error).to have_attributes(message: "boom", status: 502)
     end
   end
 

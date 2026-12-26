@@ -22,7 +22,7 @@ RSpec.describe DegreeRequirements::PdfCatalog::Importer do
 
     before { stub_pdf(2014, "grid.txt") }
 
-    it "writes a requirement set for each plan it can match, for review" do
+    it "writes a requirement set for each plan it can match, for review, and the courses of the year" do
       result = import(catalog_year)
 
       expect(result).to have_attributes(status: :imported, programs: 2, updated: 2, unchanged: 0, unmatched: [])
@@ -32,18 +32,8 @@ RSpec.describe DegreeRequirements::PdfCatalog::Importer do
       expect(DegreeRequirements.page_url(set)).to eq("https://catalog.wit.edu/previous-catalogs/WIT_2014-15_Academic_Catalog_.pdf#page=2")
       expect(set.program_plans.sole).to have_attributes(name: "Computer Science (BCOS)", years: 2)
       expect(set.program_plans.sole.items.count).to eq(11)
-    end
-
-    it "marks the year imported from the PDF" do
-      import(catalog_year)
-
       expect(catalog_year.reload).to have_attributes(status: "imported", source: "pdf",
                                                      base_url: DegreeRequirements::PdfCatalog.url_for(2014))
-    end
-
-    it "saves the title and credits of each course for the year" do
-      import(catalog_year)
-
       expect(catalog_year.catalog_year_courses.find_by!(subject_code: "COMP", course_number: 128))
         .to have_attributes(title: "Computer Science I", min_credits: 4, max_credits: 4)
     end

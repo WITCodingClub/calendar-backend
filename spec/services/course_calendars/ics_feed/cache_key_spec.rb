@@ -53,10 +53,6 @@ RSpec.describe CourseCalendars::IcsFeed::CacheKey do
     expect(tables.reject { |table| sql.include?(table) }).to be_empty
   end
 
-  it "gives the same key when nothing changed" do
-    expect(key).to eq(key)
-  end
-
   it "reads every fingerprint in one query" do
     # The no-class days come from their own cache entry, not this query.
     allow(UniversityCalendarEvent).to receive(:cached_no_class_spans).and_return([])

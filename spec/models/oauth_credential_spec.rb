@@ -78,15 +78,10 @@ RSpec.describe OauthCredential, type: :model do
       expect(list_removal_with("synthetic-owner-token")).to have_been_made.once
     end
 
-    it "removes the course calendar from the list of an account that does not own it" do
+    it "removes the course calendar from the list of an account that does not own it, and stops sharing it with that account" do
       second.destroy!
 
       expect(list_removal_with("synthetic-second-token")).to have_been_made.once
-    end
-
-    it "stops sharing the course calendar with the disconnected account" do
-      second.destroy!
-
       expect(a_request(:delete, google_acl_url(calendar_id, "second@example.test"))).to have_been_made.once
       expect(a_request(:delete, google_acl_url(calendar_id, "owner@example.test"))).not_to have_been_made
     end

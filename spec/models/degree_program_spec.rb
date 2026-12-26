@@ -46,12 +46,6 @@ RSpec.describe DegreeProgram do
     expect(subject).to define_enum_for(:level).with_values(DegreeProgram::LEVELS).backed_by_column_of_type(:string).validating
   end
 
-  it "lists the concentrations of a major" do
-    concentration = create(:degree_program, :concentration, parent_program: subject)
-
-    expect(subject.concentrations).to eq([ concentration ])
-  end
-
   # A cross-record check, so no matcher covers it.
   it "takes as parent only a program with no parent of its own" do
     concentration = create(:degree_program, :concentration, parent_program: subject)

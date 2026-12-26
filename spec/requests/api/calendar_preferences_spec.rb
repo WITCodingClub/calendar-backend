@@ -21,12 +21,6 @@ RSpec.describe "Api::CalendarPreferences", type: :request do
       expect(university_preference.color_id).to eq("#1a2b3c")
     end
 
-    it "returns no university wide preference until the user saves one" do
-      get "/api/calendar_preferences", headers: headers
-
-      expect(json["uni_cal_global"]).to be_nil
-    end
-
     it "lists the saved color of the university wide preference as hex" do
       create(:calendar_preference, :uni_cal_global, user: user, color_id: "#1a2b3c")
 

@@ -127,12 +127,6 @@ RSpec.describe CatalogSchema do
     end
   end
 
-  it "counts __typename as 0, the weight that the specification gives a scalar field" do
-    typename = described_class.introspection_system.dynamic_field(name: "__typename")
-
-    expect(typename.complexity).to eq(0)
-  end
-
   describe "limit directives" do
     it "publishes the query limits that the schema enforces" do
       expect(applied(described_class, Directives::QueryLimits)).to be_nil

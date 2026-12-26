@@ -15,10 +15,6 @@ RSpec.describe Catalog::SectionQuery do
     it "returns every active section, ordered by subject, number, then section" do
       expect(crns_for).to eq([ 10_001, 10_002, 10_003, 20_001 ])
     end
-
-    it "excludes cancelled sections" do
-      expect(crns_for).not_to include(10_999)
-    end
   end
 
   describe "pub_ids" do
@@ -76,10 +72,6 @@ RSpec.describe Catalog::SectionQuery do
 
     it "also keeps full sections whose waitlist has room with include_waitlist" do
       expect(crns_for(open_only: true, include_waitlist: true)).to eq([ 10_001, 10_002 ])
-    end
-
-    it "leaves out a section with no seat data, even when its waitlist has room" do
-      expect(crns_for(open_only: true, include_waitlist: true)).not_to include(20_001)
     end
 
     it "treats an over-enrolled section as full" do

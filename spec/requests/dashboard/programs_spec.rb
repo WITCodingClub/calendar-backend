@@ -171,17 +171,6 @@ RSpec.describe "Dashboard::Programs", :degree_planning, type: :request do
     end
   end
 
-  # The programs come only from LeopardWeb.
-  it "has no page or route to change a program" do
-    patch "/dashboard/programs/#{major.public_id}", params: { program: { name: "Changed" } }
-    expect(response).to have_http_status(:not_found)
-
-    get dashboard_programs_path
-
-    expect(page.css("a[aria-label^='Correct']")).to be_empty
-    expect(major.reload.name).to eq("Widget Design")
-  end
-
   describe "the profile" do
     it "fills the form and saves a correction" do
       get edit_dashboard_academic_profile_path

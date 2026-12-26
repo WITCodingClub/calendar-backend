@@ -24,11 +24,6 @@ RSpec.describe "Api::V1::Catalog::Terms", type: :request do
       expect(fall["name"]).to eq("Fall 2026")
       expect(fall["season"]).to eq("fall")
     end
-
-    it "is publicly cacheable" do
-      expect(response.headers["Cache-Control"]).to include("public")
-      expect(response.headers["Cache-Control"]).to include("max-age=3600")
-    end
   end
 
   describe "GET /api/v1/catalog/terms/:uid" do

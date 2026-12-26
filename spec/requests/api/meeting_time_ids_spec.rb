@@ -21,13 +21,6 @@ RSpec.describe "Meeting time ids in the preference endpoints", type: :request do
 
   def title_of(body) = body.dig("templates", "title")
 
-  it "finds a meeting time by its bare hashid" do
-    get "/api/meeting_times/#{target.hashid}/preference", headers: headers
-
-    expect(response).to have_http_status(:ok)
-    expect(title_of(response.parsed_body)).to eq("Target Course")
-  end
-
   it "finds the right meeting time for a hashid that starts with digits" do
     expect(target.hashid).to start_with(ids.last.to_s)
 

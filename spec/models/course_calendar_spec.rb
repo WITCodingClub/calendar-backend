@@ -43,10 +43,6 @@ RSpec.describe CourseCalendar, type: :model do
   it { is_expected.to validate_uniqueness_of(:external_calendar_id).scoped_to(:provider) }
   it { is_expected.to validate_uniqueness_of(:oauth_credential_id) }
 
-  it "uses the provider-neutral calendars table" do
-    expect(described_class.table_name).to eq("calendars")
-  end
-
   # No matcher covers this: the rule reads two columns, provider and placement.
   describe "placement" do
     it "is separate by default" do

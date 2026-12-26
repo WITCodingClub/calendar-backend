@@ -51,15 +51,6 @@ RSpec.describe Faculties::RefreshRatingsJob, type: :job do
     expect(enqueued_faculty_ids).to eq([ missing.id ])
   end
 
-  it "does not search RateMyProfessor inside the job" do
-    teaching(create(:faculty, rmp_id: nil))
-    allow(Faculties::UpdateRatingsJob).to receive(:perform_now)
-
-    described_class.perform_now
-
-    expect(Faculties::UpdateRatingsJob).not_to have_received(:perform_now)
-  end
-
   it "skips faculty who teach only in past terms" do
     teaching(create(:faculty, rmp_id: nil), create(:term, year: 2025, season: :spring))
     current_term

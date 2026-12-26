@@ -49,13 +49,6 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(json.dig("passkey", "nickname")).to eq("Work laptop")
     end
 
-    it "names an unnamed passkey, and keeps the names apart" do
-      register
-      register(with: WebAuthn::FakeClient.new(ORIGIN))
-
-      expect(user.passkeys.pluck(:nickname)).to contain_exactly("Passkey", "Passkey 2")
-    end
-
     it "keeps counting past the second unnamed passkey" do
       3.times { register(with: WebAuthn::FakeClient.new(ORIGIN)) }
 

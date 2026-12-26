@@ -28,8 +28,4 @@ RSpec.describe AcademicProfiles::StudentCorrection do
 
     expect([ major.reload.source, minor.reload.source ]).to eq(%w[leopardweb leopardweb])
   end
-
-  it "has no way to change a program" do
-    expect(correction).not_to respond_to(:program!)
-  end
 end

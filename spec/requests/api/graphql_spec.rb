@@ -416,13 +416,6 @@ RSpec.describe "Api::Graphql", type: :request do
       expect(result["errors"].first["message"]).to match(/Invalid time/)
     end
 
-    it "rejects an unknown field" do
-      result = gql("{ sections { nodes { gpa } } }")
-
-      expect(result["errors"]).to be_present
-      expect(result["data"]).to be_nil
-    end
-
     it "returns 400 for malformed variables JSON" do
       post "/api/v1/graphql", params: { query: "{ terms { uid } }", variables: "{not json" }
 

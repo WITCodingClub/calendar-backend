@@ -46,7 +46,8 @@ RSpec.describe GoogleCalendar::Provider do
 
     before do
       stub_google_service_account
-      allow_any_instance_of(described_class).to receive(:sleep)
+      # CalendarManager waits between its tries (GoogleCalendar::RateLimiter).
+      allow_any_instance_of(GoogleCalendar::CalendarManager).to receive(:sleep)
     end
 
     # A job retries a RateLimitError later. A wrapped RuntimeError would make

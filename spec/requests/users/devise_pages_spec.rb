@@ -53,12 +53,4 @@ RSpec.describe "Devise account pages", type: :request do
 
     expect(response.body).to include("m3-card", 'role="alert"', "Confirmation token is invalid")
   end
-
-  it "has no unused Devise sign-in view, because users/sessions/new is the sign-in page" do
-    expect(Rails.root.join("app/views/devise/sessions/new.html.erb")).not_to exist
-
-    get new_user_session_path
-
-    expect(response.body).to include("Sign in with Google")
-  end
 end

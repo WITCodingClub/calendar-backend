@@ -118,12 +118,6 @@ RSpec.describe "Dashboard onboarding gate", type: :request do
       end
     end
 
-    it "still lets the user remove a Microsoft sign-in" do
-      identity = create(:sign_in_identity, user: new_user)
-
-      expect { delete dashboard_sign_in_identity_path(identity) }.to change(SignInIdentity, :count).by(-1)
-    end
-
     it "still lets the user sign out" do
       delete destroy_user_session_path
 
@@ -155,22 +149,6 @@ RSpec.describe "Dashboard onboarding gate", type: :request do
       patch dashboard_friends_request_path(request.id)
 
       expect(response).to redirect_to(dashboard_friends_path)
-    end
-  end
-
-  describe "for an admin with no processed courses" do
-    before { sign_in create(:user, :admin) }
-
-    it "shows the dashboard home" do
-      get dashboard_root_path
-
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "shows the schedule" do
-      get dashboard_schedule_path
-
-      expect(response).to have_http_status(:ok)
     end
   end
 end

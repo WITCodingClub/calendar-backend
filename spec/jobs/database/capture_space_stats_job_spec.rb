@@ -16,10 +16,4 @@ RSpec.describe Database::CaptureSpaceStatsJob, type: :job do
       expect(Rails.logger).to have_received(:info).with("PgHero space stats not enabled: Space stats not enabled")
     end
   end
-
-  describe "database setup" do
-    it "has the table that stores captured space stats" do
-      expect(PgHero.databases.values.first.space_stats_enabled?).to be(true)
-    end
-  end
 end

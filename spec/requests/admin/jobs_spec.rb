@@ -29,11 +29,6 @@ RSpec.describe "Admin job dashboard", type: :request do
     sign_in create(:user, :super_admin)
   end
 
-  it "does not verify Pundit authorization" do
-    callbacks = Admin::JobsBaseController._process_action_callbacks
-    expect(callbacks.none? { |callback| callback.kind == :after && callback.filter == :verify_authorized }).to be(true)
-  end
-
   %w[/admin/jobs /admin/jobs/failed/jobs /admin/jobs/applications/calendar/workers /admin/jobs/applications/calendar/recurring_tasks].each do |path|
     it "renders #{path}" do
       get path

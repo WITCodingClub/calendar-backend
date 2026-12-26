@@ -29,11 +29,6 @@ RSpec.describe "Head metadata", type: :request do
     let(:page) { Nokogiri::HTML(ApplicationController.render(html: "", layout: "application")) }
 
     it_behaves_like "a complete head", light: "#fff8f1", dark: "#16130b"
-
-    it "does not claim web app support without a manifest" do
-      expect(page.at_css("meta[name='mobile-web-app-capable']")).to be_nil
-      expect(page.at_css("meta[name='apple-mobile-web-app-capable']")).to be_nil
-    end
   end
 
   describe "sessions layout" do

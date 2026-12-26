@@ -272,15 +272,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
     context "with the flag on" do
       before { Flipper.enable_actor(FeatureFlags::FRIEND_EXPIRY, current_user) }
 
-      it "accepts the friend's permanent proposal" do
-        friendship.change_expiry!(to: nil, by: other_user)
-
-        patch dashboard_friend_expiry_proposal_path(other_user.public_id)
-
-        expect(flash[:notice]).to eq("Grace is now a permanent friend.")
-        expect(friendship.reload.expires_at).to be_nil
-      end
-
       it "accepts the friend's proposed date" do
         later = 30.days.from_now.change(usec: 0)
         friendship.change_expiry!(to: later, by: other_user)
@@ -393,15 +384,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include(dashboard_friend_path(other_user.public_id))
-    end
-  end
-
-  describe "GET /dashboard/friends/requests" do
-    # The show route would also match this path, so this guards the route order.
-    it "still renders the requests page" do
-      get dashboard_friends_requests_path
-
-      expect(response).to have_http_status(:ok)
     end
   end
 

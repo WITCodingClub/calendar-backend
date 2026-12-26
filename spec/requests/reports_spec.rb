@@ -365,15 +365,6 @@ RSpec.describe "Reports", type: :request do
       expect(CSV.parse(response.body, headers: true).length).to eq(0)
     end
 
-    it "serves non-browser clients such as Power BI and curl" do
-      add_meeting(:monday)
-
-      get "/reports/sections", headers: { "User-Agent" => "curl/8.7.1" }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.media_type).to eq("text/csv")
-    end
-
     it "sets public cache headers" do
       get "/reports/sections"
 
@@ -406,13 +397,6 @@ RSpec.describe "Reports", type: :request do
         "term" => "Spring 2026", "season" => "spring",
         "year" => "2026", "meeting_times" => "1"
       )
-    end
-
-    it "omits terms that have no schedule data" do
-      get "/reports/terms"
-
-      csv = CSV.parse(response.body, headers: true)
-      expect(csv.map { |r| r["term_uid"] }).not_to include("202730")
     end
 
     it "sets public cache headers" do

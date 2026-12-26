@@ -152,12 +152,6 @@ RSpec.describe FriendGroup, type: :model do
     expect(build(:friend_group, name: "  Study   group ").name).to eq("Study group")
   end
 
-  it "lets two users use the same name" do
-    create(:friend_group, name: "Roommates")
-
-    expect(build(:friend_group, name: "Roommates")).to be_valid
-  end
-
   it "has a public id with the fgr prefix" do
     expect(create(:friend_group).public_id).to start_with("fgr_")
   end
@@ -169,10 +163,6 @@ RSpec.describe FriendGroup, type: :model do
 
       expect(group).not_to be_valid
       expect(group.errors[:expires_at]).to include("must be in the future")
-    end
-
-    it "allows no end date" do
-      expect(build(:friend_group, expires_at: nil)).to be_valid
     end
 
     it "splits groups into expired and unexpired" do

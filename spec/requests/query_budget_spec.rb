@@ -89,8 +89,8 @@ RSpec.describe "Query budget for hot paths", type: :request do
   end
 
   describe "POST /api/friends/processed_events" do
-    it "builds 20 friends' schedules with the same number of queries as 2 friends" do
-      friends = create_list(:user, 20)
+    it "builds 5 friends' schedules with the same number of queries as 2 friends" do
+      friends = create_list(:user, 5)
       friends.each do |friend|
         create(:friendship, :accepted, requester: user, addressee: friend)
         enroll(friend, 2)

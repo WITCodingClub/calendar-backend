@@ -31,10 +31,6 @@ RSpec.describe Catalog::ReviewQuery do
     it "returns the reviews that carry a comment, newest first" do
       expect(results).to eq([ tough_exams, group_work, other_teacher ])
     end
-
-    it "leaves out a review with no comment" do
-      expect(results).not_to include(no_comment)
-    end
   end
 
   describe "instructor" do

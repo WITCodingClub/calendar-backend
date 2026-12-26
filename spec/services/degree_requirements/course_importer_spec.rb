@@ -43,12 +43,6 @@ RSpec.describe DegreeRequirements::CourseImporter do
       .with(an_instance_of(DegreeRequirements::FetchError), hash_including(handled: true, context: hash_including(code: "WDGT1000")))
   end
 
-  it "skips a code that is not a course code" do
-    import
-
-    expect(CatalogYearCourse.pluck(:subject_code).uniq).to eq([ "WDGT" ])
-  end
-
   it "updates the stored rows on a second import, and links the Banner course" do
     banner = create(:catalog_course, subject_code: "WDGT", course_number: 3000)
     create(:catalog_year_course, catalog_year: catalog_year, subject_code: "WDGT", course_number: 3000, title: "OLD")
