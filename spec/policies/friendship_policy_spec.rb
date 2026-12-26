@@ -163,18 +163,4 @@ RSpec.describe FriendshipPolicy do
       end
     end
   end
-
-  describe "Scope" do
-    it "leaves out an expired friendship" do
-      kept    = create(:friendship, :accepted, requester: requester)
-      expired = create(:friendship, :accepted, :temporary, requester: requester)
-
-      travel 8.days do
-        resolved = described_class::Scope.new(requester, Friendship).resolve
-
-        expect(resolved).to include(kept)
-        expect(resolved).not_to include(expired)
-      end
-    end
-  end
 end

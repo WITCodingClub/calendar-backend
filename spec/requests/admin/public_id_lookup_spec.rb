@@ -13,18 +13,9 @@ RSpec.describe "Admin public id lookup", type: :request do
   end
 
   it "finds a record by the prefix its model declares" do
-    get admin_lookup_public_id_path(term.public_id.upcase)
+    get admin_redirect_public_id_path(term.public_id.upcase)
 
-    expect(response.parsed_body).to include("type" => "Term", "path" => admin_term_path(term))
-  end
-
-  it "answers 404 for an unknown prefix and for a missing record" do
-    get admin_lookup_public_id_path("zzz_abc")
-    expect(response).to have_http_status(:not_found)
-    expect(response.parsed_body["error"]).to eq("Unknown public ID prefix: zzz")
-
-    get admin_lookup_public_id_path("usr_nothere1")
-    expect(response).to have_http_status(:not_found)
+    expect(response).to redirect_to(admin_term_path(term))
   end
 
   it "redirects to the record's admin page, or home with an alert" do
@@ -34,6 +25,10 @@ RSpec.describe "Admin public id lookup", type: :request do
     get admin_redirect_public_id_path("zzz_abc")
     expect(response).to redirect_to(admin_root_path)
     expect(flash[:alert]).to eq("Unknown public ID prefix: zzz")
+
+    get admin_redirect_public_id_path("usr_nothere1")
+    expect(response).to redirect_to(admin_root_path)
+    expect(flash[:alert]).to eq("Record not found for public ID: usr_nothere1")
   end
 
   it "opens a user page by public id, hashid, or database id" do

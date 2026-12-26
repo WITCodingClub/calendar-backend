@@ -32,37 +32,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
     end
   end
 
-  describe "GET /api/calendar_preferences/:id" do
-    it "returns a saved preference of an event type" do
-      create(:calendar_preference, :for_event_type, user: user, event_type: "lecture", title_template: "{{title}}")
-
-      get "/api/calendar_preferences/lecture", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(json["title_template"]).to eq("{{title}}")
-    end
-
-    it "returns the global preference, and the category preference by its scope" do
-      create(:calendar_preference, user: user, color_id: "#112233")
-      create(:calendar_preference, :uni_cal_category, user: user, event_type: "holiday", color_id: "#445566")
-
-      get "/api/calendar_preferences/global", headers: headers
-      expect(json["color_id"]).to eq("#112233")
-
-      get "/api/calendar_preferences/uni_cal:holiday", headers: headers
-      expect(json["color_id"]).to eq("#445566")
-    end
-
-    it "does not return the preference of another user" do
-      create(:calendar_preference, user: create(:user), color_id: "#778899")
-
-      get "/api/calendar_preferences/global", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(json["color_id"]).to be_nil
-    end
-  end
-
   describe "PATCH /api/calendar_preferences/:id" do
     it "creates the preference of an event type and queues one forced sync" do
       expect do

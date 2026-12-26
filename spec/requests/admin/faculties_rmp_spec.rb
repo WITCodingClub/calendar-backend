@@ -25,14 +25,6 @@ RSpec.describe "Admin RateMyProfessors linking", type: :request do
     expect(response.body).to include("Muhammed", "Best match")
   end
 
-  it "returns the best match id as JSON" do
-    faculty = create(:faculty, first_name: "Muhammad", last_name: "Qorvin")
-
-    get search_rmp_admin_faculty_path(faculty, format: :json)
-
-    expect(response.parsed_body["best_match_id"]).to eq("VGVhY2hlci03Nzc3Nzc=")
-  end
-
   describe "missing RMP IDs" do
     include ActiveSupport::Testing::TimeHelpers
 

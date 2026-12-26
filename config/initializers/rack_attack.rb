@@ -140,7 +140,7 @@ class Rack::Attack
   # req/ip and then lose sign-in. 3000 in 5 minutes is 600 a minute, which is
   # more than catalog/ip and api/ip together (spec/initializers/rack_attack_spec.rb).
   throttle("req/ip", limit: 3000, period: 5.minutes) do |req|
-    next if req.path.start_with?("/assets", "/packs", "/rails/active_storage", "/auth/", "/oauth/")
+    next if req.path.start_with?("/assets", "/rails/active_storage", "/auth/", "/oauth/")
     next if OWN_BUDGET_PATHS.include?(req.path)
 
     ip_key(req) unless extract_user_id(req)

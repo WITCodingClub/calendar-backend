@@ -141,11 +141,5 @@ RSpec.describe "Api::CalendarPreferences", type: :request do
       expect(json["uni_cal_global"]["reminder_settings"]).to eq([])
       expect(json["global"]).to be_nil
     end
-
-    it "reports no university wide preference until one is set" do
-      get "/api/calendar_preferences", headers: headers
-
-      expect(json["uni_cal_global"]).to be_nil
-    end
   end
 end

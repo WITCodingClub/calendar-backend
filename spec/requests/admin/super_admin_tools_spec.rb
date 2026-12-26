@@ -74,14 +74,4 @@ RSpec.describe "Admin super admin tools", type: :request do
       end
     end
   end
-
-  it "opens the console audits for an owner only" do
-    sign_in create(:user, :super_admin)
-    get "/admin/audits"
-    expect(response).to redirect_to(dashboard_root_path)
-
-    sign_in create(:user, :owner)
-    open_tool("/admin/audits")
-    expect(response).to have_http_status(:ok)
-  end
 end

@@ -101,9 +101,7 @@ constraints AdminConstraint.new do
       end
     end
 
-    get "navigation",        to: "navigation#index"
-    get "lookup/:public_id", to: "public_id_lookup#lookup",   as: :lookup_public_id
-    get "go/:public_id",     to: "public_id_lookup#redirect", as: :redirect_public_id
+    get "go/:public_id", to: "public_id_lookup#redirect", as: :redirect_public_id
 
     get  "service_account",           to: "service_account#index",     as: :service_account_index
     get  "service_account/authorize", to: "service_account#start", as: :service_account_authorize

@@ -50,17 +50,9 @@ module Admin
       matcher = Faculties::RmpMatcher.new(@faculty)
       @teachers = matcher.candidates.sort_by { |teacher| -matcher.score(teacher) }
       @best_match_id = matcher.best_match(@teachers)&.dig("id")
-
-      respond_to do |format|
-        format.html
-        format.json { render json: { teachers: @teachers, best_match_id: @best_match_id } }
-      end
     rescue => e
       Rails.error.report(e, handled: true, context: { faculty_id: params[:id] })
-      respond_to do |format|
-        format.html { redirect_to missing_rmp_ids_admin_faculties_path, alert: "Error searching: #{e.message}" }
-        format.json { render json: { error: e.message }, status: :unprocessable_content }
-      end
+      redirect_to missing_rmp_ids_admin_faculties_path, alert: "Error searching: #{e.message}"
     end
 
     def assign_rmp_id
@@ -78,15 +70,9 @@ module Admin
       @faculty.update!(rmp_id: rmp_id)
       Faculties::UpdateRatingsJob.perform_later(@faculty.id)
 
-      respond_to do |format|
-        format.html { redirect_to missing_rmp_ids_admin_faculties_path, notice: "RMP ID assigned. Fetching ratings in background..." }
-        format.json { render json: { success: true } }
-      end
+      redirect_to missing_rmp_ids_admin_faculties_path, notice: "RMP ID assigned. Fetching ratings in background..."
     rescue ActiveRecord::RecordInvalid => e
-      respond_to do |format|
-        format.html { redirect_to missing_rmp_ids_admin_faculties_path, alert: "Error: #{e.message}" }
-        format.json { render json: { error: e.message }, status: :unprocessable_content }
-      end
+      redirect_to missing_rmp_ids_admin_faculties_path, alert: "Error: #{e.message}"
     end
 
     def auto_fill_rmp_id
@@ -95,10 +81,7 @@ module Admin
 
       Faculties::UpdateRatingsJob.perform_later(@faculty.id)
 
-      respond_to do |format|
-        format.html { redirect_to missing_rmp_ids_admin_faculties_path, notice: "Searching for #{@faculty.full_name} on Rate My Professor..." }
-        format.json { render json: { success: true } }
-      end
+      redirect_to missing_rmp_ids_admin_faculties_path, notice: "Searching for #{@faculty.full_name} on Rate My Professor..."
     end
 
     def batch_auto_fill

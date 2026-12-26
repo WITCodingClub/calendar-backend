@@ -24,7 +24,7 @@ module Admin
         id: :academics, title: "Academics",
         items: [
           { id: :terms, title: "Terms", path: :admin_terms_path, icon: :clock,
-            description: "View academic terms", keywords: [ "semester", "fall", "spring", "summer" ], read_only: true },
+            description: "View academic terms", keywords: [ "semester", "fall", "spring", "summer" ] },
           { id: :courses, title: "Courses", path: :admin_courses_path, icon: :book,
             description: "View courses", keywords: [ "classes", "schedule" ] },
           { id: :course_catalog, title: "Course Catalog", path: :admin_course_catalog_path, icon: :download,
@@ -32,11 +32,11 @@ module Admin
           { id: :catalog_years, title: "Catalog Years", path: :admin_catalog_years_path, icon: :download,
             description: "Import degree requirements for each catalog year", keywords: [ "degree requirements", "import", "catalog year", "courseleaf" ] },
           { id: :degree_programs, title: "Degree Programs", path: :admin_degree_programs_path, icon: :academic_cap,
-            description: "Browse programs, plans of study, and elective lists", keywords: [ "majors", "minors", "plans of study", "electives" ], read_only: true },
+            description: "Browse programs, plans of study, and elective lists", keywords: [ "majors", "minors", "plans of study", "electives" ] },
           { id: :faculty, title: "Faculty", path: :admin_faculties_path, icon: :academic_cap,
             description: "Manage faculty and RMP ratings", keywords: [ "professors", "instructors" ] },
           { id: :rmp_ratings, title: "RMP Ratings", path: :admin_rmp_ratings_path, icon: :star,
-            description: "View Rate My Professor ratings", keywords: [ "rate my professor" ], read_only: true },
+            description: "View Rate My Professor ratings", keywords: [ "rate my professor" ] },
           { id: :finals_schedules, title: "Finals Schedules", path: :admin_finals_schedules_path, icon: :clipboard_check,
             description: "Manage finals exam schedules", keywords: [ "exams", "finals" ] },
           { id: :catalog_reviews, title: "Catalog Review", path: :admin_catalog_reviews_path, icon: :check,
@@ -50,7 +50,7 @@ module Admin
           { id: :buildings, title: "Buildings", path: :admin_buildings_path, icon: :building,
             description: "Compare and reconcile LeopardWeb vs 25Live building names", keywords: [ "buildings", "rooms", "location", "25live" ] },
           { id: :rooms, title: "Rooms", path: :admin_rooms_path, icon: :location,
-            description: "Browse rooms and their scheduled courses", keywords: [ "rooms", "classrooms", "locations" ], read_only: true }
+            description: "Browse rooms and their scheduled courses", keywords: [ "rooms", "classrooms", "locations" ] }
         ]
       },
       {
@@ -59,7 +59,7 @@ module Admin
           { id: :course_calendars, title: "Calendars", path: :admin_calendars_path, icon: :calendar,
             description: "View synced course calendars", keywords: [ "google", "microsoft", "calendars" ] },
           { id: :calendar_events, title: "Calendar Events", path: :admin_calendar_events_path, icon: :refresh,
-            description: "View synced calendar events", keywords: [ "events", "sync" ], read_only: true },
+            description: "View synced calendar events", keywords: [ "events", "sync" ] },
           { id: :university_events, title: "University Events", path: :admin_university_calendar_events_path, icon: :flag,
             description: "Manage university-wide calendar events", keywords: [ "holidays", "breaks", "events" ] }
         ]

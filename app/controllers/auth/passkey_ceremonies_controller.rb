@@ -15,11 +15,7 @@ module Auth
   class PasskeyCeremoniesController < ApplicationController
     layout "sessions"
 
-    skip_before_action :verify_authenticity_token
-
-    # "authenticate" is the extension's spelling; "signin" is accepted too so a
-    # build from either side of this change keeps working.
-    MODES = %w[authenticate signin register].freeze
+    MODES = %w[authenticate register].freeze
 
     def show
       @mode         = MODES.include?(params[:mode]) ? params[:mode] : "authenticate"
@@ -40,7 +36,6 @@ module Auth
       if @mode == "register" && @handoff.blank?
         @error = "This link is missing the part that says which account to add a passkey to."
         render :error, status: :bad_request
-        nil
       end
     end
   end

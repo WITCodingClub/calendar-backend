@@ -9,7 +9,7 @@ post "process_courses",       to: "courses#process_courses"
 post "process_courses/batch", to: "courses#process_courses_batch"
 post "courses/reprocess",     to: "courses#reprocess"
 
-resources :calendar_preferences, only: [ :index, :show, :update, :destroy ] do
+resources :calendar_preferences, only: [ :index, :update, :destroy ] do
   collection { post :preview }
 end
 

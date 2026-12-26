@@ -4,10 +4,6 @@ module Auth
   class OauthResultsController < ApplicationController
     layout "sessions"
 
-    # The result pages only show text. The confirm actions save tokens, so they
-    # keep the CSRF check.
-    skip_before_action :verify_authenticity_token, only: %i[success failure]
-
     before_action :load_pending_link, only: %i[confirm link]
 
     def success

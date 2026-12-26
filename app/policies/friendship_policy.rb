@@ -8,7 +8,7 @@ class FriendshipPolicy < ApplicationPolicy
   def accept?   = participant_as?(:addressee) && record.pending? && !record.expired?
   def decline?  = participant_as?(:addressee) && record.pending?
   def cancel?   = participant_as?(:requester) && record.pending?
-  def destroy?  = user && (record.requester_id == user.id || record.addressee_id == user.id)
+  def destroy?  = participant?
 
   # Either side can ask for a new end date while the friendship or request has
   # not expired. A sooner date applies at once. A later date, or a permanent
@@ -29,11 +29,7 @@ class FriendshipPolicy < ApplicationPolicy
 
   # An expired friendship grants nothing, even before the cleanup job deletes
   # the row.
-  def view_schedule?
-    return false unless user && record.accepted? && !record.expired?
-
-    record.requester_id == user.id || record.addressee_id == user.id
-  end
+  def view_schedule? = participant? && record.accepted? && !record.expired?
 
   # Busy blocks hold no course data, so every accepted friend can read them.
   def view_availability? = view_schedule?
@@ -42,10 +38,6 @@ class FriendshipPolicy < ApplicationPolicy
   def view_full_schedule? = view_schedule? && record.full_schedule_visible_to?(user)
 
   def update_visibility? = view_schedule?
-
-  class Scope < ApplicationPolicy::Scope
-    def resolve = scope.unexpired.involving(user)
-  end
 
   private
 

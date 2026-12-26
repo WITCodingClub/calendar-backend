@@ -7,8 +7,6 @@ module Auth
 
     CALENDAR_FAILURE_MESSAGE = "Failed to connect your Google account. Please try again."
 
-    skip_before_action :verify_authenticity_token, only: [ :callback ]
-
     def callback
       auth = request.env["omniauth.auth"]
       raise "Missing omniauth.auth" unless auth
@@ -40,8 +38,6 @@ module Auth
     end
 
     def calendar_oauth_flow?
-      return false if params[:state].blank?
-
       GoogleSignIn::OauthState.verify(params[:state]).present?
     rescue StandardError => e
       Rails.error.report(e, handled: true)

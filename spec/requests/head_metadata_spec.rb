@@ -24,13 +24,6 @@ RSpec.describe "Head metadata", type: :request do
     end
   end
 
-  describe "application layout" do
-    # No route renders this layout today, so render it the way a bare controller would.
-    let(:page) { Nokogiri::HTML(ApplicationController.render(html: "", layout: "application")) }
-
-    it_behaves_like "a complete head", light: "#fff8f1", dark: "#16130b"
-  end
-
   describe "sessions layout" do
     before { get new_user_session_path }
 

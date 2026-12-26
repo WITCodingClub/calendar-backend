@@ -23,13 +23,6 @@ RSpec.describe "Admin review search", type: :request do
     expect(response.body).to include("Lots of group projects.", "The exams are brutal.")
   end
 
-  it "keeps the reviews that contain the words" do
-    get admin_rmp_ratings_path, params: { q: "group projects" }
-
-    expect(response.body).to include("Lots of group projects.")
-    expect(response.body).not_to include("The exams are brutal.")
-  end
-
   it "reads the search box of the shared admin filters" do
     get admin_rmp_ratings_path, params: { search: "group projects" }
 
@@ -42,14 +35,14 @@ RSpec.describe "Admin review search", type: :request do
     give_embedding(tough_exams, 0.95)
     stub_openai_embeddings([ embedding_vector(0.0) ])
 
-    get admin_rmp_ratings_path, params: { q: "team assignments", semantic: "1" }
+    get admin_rmp_ratings_path, params: { search: "team assignments", semantic: "1" }
 
     expect(response.body).to include("Lots of group projects.")
     expect(response.body.index("Lots of group projects.")).to be < response.body.index("The exams are brutal.")
   end
 
   it "says so when a search by meaning falls back to the words", :embeddings do
-    get admin_rmp_ratings_path, params: { q: "team assignments", semantic: "1" }
+    get admin_rmp_ratings_path, params: { search: "team assignments", semantic: "1" }
 
     expect(response.body).to include("Search by meaning is off")
   end

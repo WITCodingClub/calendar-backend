@@ -41,9 +41,8 @@ class RateLimitHeaders
   # resets.
   def self.limit_field(throttles)
     throttles.map do |name, data|
-      period    = data[:period].to_i
       remaining = [ data[:limit].to_i - data[:count].to_i, 0 ].max
-      reset     = period - (data[:epoch_time].to_i % period)
+      reset     = Rack::Attack.seconds_until_reset(data)
 
       "#{sf_string(name)};r=#{remaining};t=#{reset}"
     end.join(", ")
