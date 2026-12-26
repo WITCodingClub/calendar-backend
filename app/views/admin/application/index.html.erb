@@ -14,7 +14,7 @@
 
 <% if @dashboard.attention.any? %>
   <section aria-labelledby="attention-heading" class="mb-6 px-4 py-3 rounded-xl <%= Admin::ApplicationHelper::BADGE_TONES[:warning] %>">
-    <h2 id="attention-heading" class="flex items-center gap-2 text-sm font-semibold"><%= admin_icon(:exclamation, css_class: "w-5 h-5") %> Needs attention</h2>
+    <h2 id="attention-heading" class="flex items-center gap-2 text-sm font-semibold"><%= icon(:exclamation, css_class: "w-5 h-5") %> Needs attention</h2>
     <ul class="mt-2 flex flex-wrap gap-2">
       <% @dashboard.attention.each do |entry| %>
         <li>
@@ -102,7 +102,7 @@
           <% tools.each do |item| %>
             <li>
               <%= link_to admin_nav_path(item), target: "_blank", rel: "noopener", class: "flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-container-high" do %>
-                <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary-container text-on-primary-container shrink-0"><%= admin_icon(item[:icon], css_class: "w-4 h-4") %></span>
+                <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-primary-container text-on-primary-container shrink-0"><%= icon(item[:icon], css_class: "w-4 h-4") %></span>
                 <span class="min-w-0">
                   <span class="block text-sm font-medium text-on-surface"><%= item[:title] %></span>
                   <span class="block text-xs text-on-surface-variant truncate"><%= item[:description] %></span>

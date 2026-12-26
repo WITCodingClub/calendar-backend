@@ -29,14 +29,14 @@
               class="lg:hidden p-2 -ml-1 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high"
               aria-label="Open navigation"
               data-action="click->admin-sidebar#open">
-        <%= admin_icon(:menu, css_class: "w-6 h-6") %>
+        <%= icon(:menu, css_class: "w-6 h-6") %>
       </button>
 
       <button type="button"
               class="flex-1 sm:flex-none sm:w-72 flex items-center gap-2 px-3 py-1.5 text-sm text-on-surface-variant border border-outline-variant rounded-full hover:bg-surface-container-high transition"
               aria-label="Search admin pages"
               data-action="click->command-palette#open">
-        <%= admin_icon(:search, css_class: "w-4 h-4 shrink-0") %>
+        <%= icon(:search, css_class: "w-4 h-4 shrink-0") %>
         <span class="flex-1 text-left">Search…</span>
         <kbd class="hidden sm:inline text-xs bg-surface-container-high px-1.5 py-0.5 rounded border border-outline-variant">⌘K</kbd>
       </button>
@@ -46,7 +46,7 @@
         <%= link_to destroy_user_session_path,
             data: { turbo_method: :delete },
             class: "flex items-center gap-1.5 p-2 sm:px-3 sm:py-1.5 rounded-full text-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition" do %>
-          <%= admin_icon(:logout, css_class: "w-5 h-5 sm:w-4 sm:h-4") %>
+          <%= icon(:logout, css_class: "w-5 h-5 sm:w-4 sm:h-4") %>
           <span class="sr-only sm:not-sr-only">Sign out</span>
         <% end %>
       </div>

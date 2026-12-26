@@ -93,10 +93,10 @@
   <% meeting_times = @course.meeting_times.to_a %>
   <%= render "admin/shared/card", title: "Meeting times", subtitle: pluralize(meeting_times.size, "meeting time"), flush: true do %>
     <%= admin_table(meeting_times, card: false, empty: "No meeting times scheduled.") do |t| %>
-      <% t.column("Day") { |mt| mt.day_of_week&.capitalize || "TBA" } %>
-      <% t.column("Time") { |mt| mt.begin_time && mt.end_time ? mt.formatted_time_range : "TBA" } %>
+      <% t.column("Day") { |mt| mt.day_of_week.capitalize } %>
+      <% t.column("Time") { |mt| mt.formatted_time_range } %>
       <% t.column("Location") { |mt| mt.building_room.presence || "TBA" } %>
-      <% t.column("Dates") { |mt| "#{mt.start_date.strftime('%m/%d')} – #{mt.end_date.strftime('%m/%d/%Y')}" if mt.start_date && mt.end_date } %>
+      <% t.column("Dates") { |mt| "#{mt.start_date.strftime('%m/%d')} – #{mt.end_date.strftime('%m/%d/%Y')}" } %>
     <% end %>
   <% end %>
 

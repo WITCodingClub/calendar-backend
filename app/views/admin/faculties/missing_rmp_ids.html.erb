@@ -10,7 +10,7 @@
   <% end %>
 <% end %>
 
-<%= render "admin/shared/search", url: missing_rmp_ids_admin_faculties_path, placeholder: "Search by name" %>
+<%= render "admin/shared/filters", url: missing_rmp_ids_admin_faculties_path, search: "Search by name" %>
 
 <%= admin_table(@faculties, empty: "Every professor teaching this term or a later term has an RMP ID.") do |t| %>
   <% t.column("Name") { |faculty| link_to faculty.full_name, admin_faculty_path(faculty), class: "font-medium text-primary hover:underline" } %>

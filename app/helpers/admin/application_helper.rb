@@ -6,11 +6,6 @@ module Admin
     include ::ApplicationHelper
     include ::IconHelper
 
-    # An icon from IconHelper::ICONS. It is decorative, so screen readers skip it.
-    def admin_icon(name, css_class: "w-5 h-5")
-      icon(name, css_class: css_class)
-    end
-
     # The path of a navigation item. Items name a route helper or give a path.
     def admin_nav_path(item)
       item[:path].is_a?(Symbol) ? public_send(item[:path]) : item[:path]
@@ -49,11 +44,11 @@ module Admin
     #
     # A Kaminari collection gets the pagination footer. Pass `card: false` for a
     # table that sits inside an admin/shared/card.
-    def admin_table(rows, empty: "Nothing to show yet.", id: nil, paginate: true, card: true, &block)
+    def admin_table(rows, empty: "Nothing to show yet.", id: nil, card: true, &block)
       table = AdminTableBuilder.new
       capture(table, &block)
       render "admin/shared/data_table", table: table, rows: rows, empty: empty, id: id, card: card,
-                                        paginate: paginate && rows.respond_to?(:total_pages)
+                                        paginate: rows.respond_to?(:total_pages)
     end
 
     # The HTML for a table cell or a detail value. The block can print ERB or
@@ -80,8 +75,8 @@ module Admin
     end
 
     # The page numbers to show around the current page. nil marks a gap.
-    def admin_page_window(current, total, around: 2)
-      pages = [ 1, total, *((current - around)..(current + around)) ].select { |n| n.between?(1, total) }.uniq.sort
+    def admin_page_window(current, total)
+      pages = [ 1, total, *((current - 2)..(current + 2)) ].select { |n| n.between?(1, total) }.uniq.sort
       pages.each_with_object([]) do |page, window|
         window << nil if window.any? && page - window.compact.last > 1
         window << page
@@ -98,7 +93,7 @@ module Admin
 
     # Collects the columns of an admin_table.
     class AdminTableBuilder
-      Column = Struct.new(:label, :block, :align, :css_class, :primary, keyword_init: true)
+      Column = Struct.new(:label, :block, :align, :primary, keyword_init: true)
 
       attr_reader :columns, :row_class_block
 
@@ -108,8 +103,8 @@ module Admin
 
       # `primary` marks the cell that heads a row when the table stacks into
       # cards on a small screen. The first column is primary by default.
-      def column(label, align: :left, css_class: nil, primary: nil, &block)
-        @columns << Column.new(label: label, block: block, align: align, css_class: css_class,
+      def column(label, align: :left, primary: nil, &block)
+        @columns << Column.new(label: label, block: block, align: align,
                                primary: primary.nil? ? @columns.empty? : primary)
       end
 

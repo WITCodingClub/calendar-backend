@@ -1,8 +1,8 @@
 <%= render "admin/shared/page_header", title: "Calendar Events", subtitle: "Events the app wrote to user calendars, newest first." %>
 
 <%= admin_table(@calendar_events, empty: "No calendar events yet.") do |t| %>
-  <% t.column("Event ID") { |event| tag.span(event.external_event_id&.truncate(24), title: event.external_event_id, class: "font-mono text-xs") } %>
-  <% t.column("Calendar") { |event| event.course_calendar&.summary } %>
+  <% t.column("Event ID") { |event| tag.span(event.external_event_id.truncate(24), title: event.external_event_id, class: "font-mono text-xs") } %>
+  <% t.column("Calendar") { |event| event.course_calendar.summary } %>
   <% t.column("Source") do |event| %>
     <% if event.meeting_time_id %>
       <%= admin_badge("Class", :info) %>

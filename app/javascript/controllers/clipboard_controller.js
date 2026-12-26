@@ -45,14 +45,10 @@ export default class extends Controller {
     this.reset()
   }
 
-  get labelElement() {
-    return this.hasLabelTarget ? this.labelTarget : this.element
-  }
-
   report(label, message) {
     this.reset()
-    this.original = this.labelElement.textContent
-    this.labelElement.textContent = label
+    this.original = this.labelTarget.textContent
+    this.labelTarget.textContent = label
 
     // A screen reader announces a change to the status text. reset() empties
     // it first, so a second click with the same message is announced too.
@@ -66,7 +62,7 @@ export default class extends Controller {
   reset() {
     clearTimeout(this.timer)
     clearTimeout(this.announceTimer)
-    if (this.original !== undefined) this.labelElement.textContent = this.original
+    if (this.original !== undefined) this.labelTarget.textContent = this.original
     this.original = undefined
     if (this.hasStatusTarget) this.statusTarget.textContent = ""
   }

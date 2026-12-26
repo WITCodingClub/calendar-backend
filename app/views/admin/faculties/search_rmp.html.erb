@@ -4,7 +4,7 @@
 
 <%= render "admin/shared/page_header",
     title: "Search Rate My Professor",
-    subtitle: "#{@faculty.full_name} · #{@faculty.email || 'no email'} · #{pluralize(@faculty.courses.count, 'course')}",
+    subtitle: "#{@faculty.full_name} · #{@faculty.email} · #{pluralize(@faculty.courses.count, 'course')}",
     back: [ "Missing RMP IDs", missing_rmp_ids_admin_faculties_path ] %>
 
 <div class="space-y-4">

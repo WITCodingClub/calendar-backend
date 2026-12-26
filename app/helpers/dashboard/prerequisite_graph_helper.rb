@@ -28,11 +28,9 @@ module Dashboard
       end
 
       by_code = boxes.index_by { |box| box.node.code }
-      lines = graph.edges.filter_map do |edge|
+      lines = graph.edges.map do |edge|
         from = by_code[edge.from]
         to   = by_code[edge.to]
-        next unless from && to
-
         GraphLine.new(path: prerequisite_graph_curve(from, to), required: edge.required)
       end
 

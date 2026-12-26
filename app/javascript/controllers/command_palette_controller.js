@@ -20,7 +20,6 @@ export default class extends Controller {
     this.inputTarget.value = ""
     this.filter()
     this.inputTarget.focus()
-    this._activeIndex = -1
   }
 
   close() {

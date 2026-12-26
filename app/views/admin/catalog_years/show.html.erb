@@ -11,7 +11,7 @@
   <% end %>
 <% end %>
 
-<%= render "admin/shared/search", url: admin_catalog_year_path(@catalog_year.start_year), placeholder: "Search programs by name" %>
+<%= render "admin/shared/filters", url: admin_catalog_year_path(@catalog_year.start_year), search: "Search programs by name" %>
 
 <%= admin_table(@requirement_sets, empty: "No programs for this catalog year.") do |t| %>
   <% t.column("Program") do |set| %>

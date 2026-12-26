@@ -9,10 +9,10 @@
            class="flex items-start gap-3 px-4 py-3 rounded-xl text-sm <%= Admin::ApplicationHelper::BADGE_TONES.fetch(style[:tone]) %>"
            data-controller="flash-message"
            data-flash-message-timeout-value="<%= style[:timeout] %>">
-        <%= admin_icon(style[:icon], css_class: "w-5 h-5 shrink-0") %>
+        <%= icon(style[:icon], css_class: "w-5 h-5 shrink-0") %>
         <p class="flex-1"><%= message %></p>
         <button type="button" class="shrink-0 opacity-70 hover:opacity-100" aria-label="Close message" data-action="click->flash-message#dismiss">
-          <%= admin_icon(:x, css_class: "w-4 h-4") %>
+          <%= icon(:x, css_class: "w-4 h-4") %>
         </button>
       </div>
     <% end %>

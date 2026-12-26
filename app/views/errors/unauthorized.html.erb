@@ -2,7 +2,7 @@
   code: 403,
   title: "Access denied",
   text: "You do not have permission to open this page.",
-  icon: "M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+  icon: :lock
 } do %>
   <% if signed_in_for_error_page? %>
     <%= button_to "Sign out", destroy_user_session_path, method: :delete, class: "m3-btn-outlined" %>

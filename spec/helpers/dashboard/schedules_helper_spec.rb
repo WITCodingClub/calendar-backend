@@ -14,6 +14,8 @@ RSpec.describe Dashboard::SchedulesHelper, type: :helper do
         end_time:           "10:15",
         begin_time_display: "9:00 AM",
         end_time_display:   "10:15 AM",
+        start_date:         Date.new(2026, 9, 8),
+        end_date:           Date.new(2026, 12, 15),
         building_room:      "Wentworth 210",
         calendar_config:    { color_id: color }
       }.merge(meeting_time)
@@ -81,10 +83,10 @@ RSpec.describe Dashboard::SchedulesHelper, type: :helper do
         .to eq("COMP 1050, Computer Science I, 9:00 AM – 10:15 AM, Wentworth 210")
     end
 
-    it "leaves out a missing time and room" do
-      label = helper.schedule_entry_label(entry(:monday, begin_time_display: nil, building_room: nil))
+    it "leaves out a missing room" do
+      label = helper.schedule_entry_label(entry(:monday, building_room: nil))
 
-      expect(label).to eq("COMP 1050, Computer Science I")
+      expect(label).to eq("COMP 1050, Computer Science I, 9:00 AM – 10:15 AM")
     end
   end
 

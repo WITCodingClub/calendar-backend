@@ -13,16 +13,6 @@ module ApplicationHelper
     safe_join([ page_title(default), SITE_NAME ].compact_blank, " — ")
   end
 
-  # A JSON-LD script tag that describes the page to search engines.
-  #
-  # Safe to mark: json_escape turns <, >, and & into \u escapes, so no value
-  # can close the tag. HTML escaping would break the JSON, because a browser
-  # does not decode entities inside a script tag. The nonce keeps the tag
-  # inside the Content Security Policy.
-  def structured_data_tag(data)
-    tag.script(json_escape(data.to_json).html_safe, type: "application/ld+json", nonce: content_security_policy_nonce) # rubocop:disable Rails/OutputSafety
-  end
-
   # Errors and warnings use role="alert" and stay until closed. The others
   # close after 8 seconds.
   FLASH_BEHAVIOR = {
