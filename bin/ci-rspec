@@ -47,7 +47,15 @@ end
 deadline = Thread.new do
   sleep(DEADLINE)
   puts "Stopped the workers that still ran after #{DEADLINE} seconds"
-  workers.keys.each { |pid| Process.kill("TERM", pid) } # not KILL: the log would lose its last lines
+  # TERM first, because KILL loses the last lines of the log.
+  { "TERM" => 30, "KILL" => 0 }.each do |signal, wait|
+    workers.keys.each do |pid|
+      Process.kill(signal, pid)
+    rescue Errno::ESRCH
+      # It ended by itself.
+    end
+    sleep(wait)
+  end
 end
 
 failed = false

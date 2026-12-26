@@ -57,7 +57,7 @@ RSpec.describe Embeddable do
 
   describe ".nearest_to" do
     it "returns nothing for a blank vector" do
-      expect(CatalogCourse.nearest_to(nil, limit: 10)).to be_empty
+      expect(CatalogCourse.nearest_to([], limit: 10)).to be_empty
     end
   end
 
@@ -82,7 +82,7 @@ RSpec.describe Embeddable do
     end
 
     it "returns nothing for a blank vector" do
-      expect(CatalogCourse.nearest_ids(nil, limit: 5)).to eq([])
+      expect(CatalogCourse.nearest_ids([], limit: 5)).to eq([])
     end
   end
 

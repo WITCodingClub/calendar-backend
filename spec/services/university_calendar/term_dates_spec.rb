@@ -123,11 +123,12 @@ RSpec.describe UniversityCalendar::TermDates do
       end
     end
 
-    it "ignores a LeopardWeb listing that comes before the term's window" do
+    it "uses the schedule date when the LeopardWeb listing comes before the term's window" do
       allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_return([ { code: term.uid } ])
+      event_at("Fall 2031 Course Schedule Available", Time.zone.local(2031, 3, 20, 9, 0))
 
       travel_to(Time.zone.local(2030, 7, 25, 12)) do
-        expect(described_class.detect(2031, :fall)[:start_date]).to be_nil
+        expect(described_class.detect(2031, :fall)[:start_date]).to eq(Date.new(2031, 3, 20))
       end
     end
 
