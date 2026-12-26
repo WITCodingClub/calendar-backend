@@ -26,8 +26,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @course.nil?
-
       requisites = CourseRequisites.new(@course)
       self.class.summary(@course).merge(
         description:         @course.description,

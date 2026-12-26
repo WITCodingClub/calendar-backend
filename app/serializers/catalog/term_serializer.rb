@@ -22,8 +22,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @term.nil?
-
       {
         uid:           @term.uid,
         name:          @term.name,

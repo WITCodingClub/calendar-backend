@@ -27,8 +27,6 @@
 #  fk_rails_...  (user_id => users.id)
 #
 class CalendarPreferenceSerializer
-  include PreferenceSerializable
-
   def initialize(preference)
     @preference = preference
   end
@@ -37,12 +35,7 @@ class CalendarPreferenceSerializer
     {
       scope:                @preference.scope,
       event_type:           @preference.event_type,
-      title_template:       @preference.title_template,
-      description_template: @preference.description_template,
-      location_template:    @preference.location_template,
-      reminder_settings:    transform_reminder_settings(@preference.reminder_settings),
-      color_id:             @preference.color_id,
-      visibility:           @preference.visibility
+      **EventPreferenceSerializer.new(@preference).as_json
     }
   end
 end

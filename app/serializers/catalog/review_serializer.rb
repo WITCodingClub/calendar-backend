@@ -13,8 +13,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @rating.nil?
-
       {
         pub_id:            @rating.public_id,
         instructor:        instructor,

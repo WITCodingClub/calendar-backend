@@ -12,8 +12,6 @@ module Catalog
     end
 
     def as_json(*)
-      return nil if @faculty.nil?
-
       {
         pub_id:     @faculty.public_id,
         name:       @faculty.full_name,
@@ -22,12 +20,8 @@ module Catalog
         title:      @faculty.title,
         department: @faculty.department,
         school:     @faculty.school,
-        rmp:        rmp
+        rmp:        Fields.rmp(@faculty)
       }
     end
-
-    private
-
-    def rmp = Fields.rmp(@faculty)
   end
 end

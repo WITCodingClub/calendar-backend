@@ -62,7 +62,7 @@ class FriendshipSerializer
       status:          @friendship.status,
       expires_at:      expires_at,
       expiry_proposal: expiry_proposal,
-      friend:          user_json(friend)
+      friend:          FriendSerializer.new(friend).as_json
     }
   end
 
@@ -75,7 +75,7 @@ class FriendshipSerializer
 
     {
       :request_id      => @friendship.public_id,
-      key              => user_json(friend),
+      key              => FriendSerializer.new(friend).as_json,
       :created_at      => @friendship.created_at.iso8601,
       :expires_at      => expires_at,
       :expiry_proposal => expiry_proposal
@@ -105,12 +105,7 @@ class FriendshipSerializer
 
   def review_url
     helpers = Rails.application.routes.url_helpers
-    options = Rails.application.config.action_controller.default_url_options || {}
 
-    @friendship.pending? ? helpers.dashboard_friends_requests_url(**options) : helpers.dashboard_friends_url(**options)
-  end
-
-  def user_json(user)
-    { id: user.public_id, name: user.full_name }
+    @friendship.pending? ? helpers.dashboard_friends_requests_url : helpers.dashboard_friends_url
   end
 end

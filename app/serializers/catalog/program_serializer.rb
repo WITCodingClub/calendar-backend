@@ -104,16 +104,12 @@ module Catalog
       @titles ||= begin
         codes = (@set.program_plans.flat_map(&:items).flat_map { |item| item_codes(item) } +
                  @set.elective_groups.flat_map(&:courses).map(&:key)).uniq
-        if codes.empty?
-          {}
-        else
-          # The year's title wins. A year row with no title keeps Banner's.
-          banner = CatalogCourse.by_codes(codes).where.not(title: nil)
-                                .pluck(:subject_code, :course_number, :title)
-          year = @set.catalog_year.catalog_year_courses.by_codes(codes).where.not(title: nil)
-                     .pluck(:subject_code, :course_number, :title)
-          (banner + year).to_h { |subject, number, title| [ [ subject, number ], title ] }
-        end
+        # The year's title wins. A year row with no title keeps Banner's.
+        banner = CatalogCourse.by_codes(codes).where.not(title: nil)
+                              .pluck(:subject_code, :course_number, :title)
+        year = @set.catalog_year.catalog_year_courses.by_codes(codes).where.not(title: nil)
+                   .pluck(:subject_code, :course_number, :title)
+        (banner + year).to_h { |subject, number, title| [ [ subject, number ], title ] }
       end
     end
 

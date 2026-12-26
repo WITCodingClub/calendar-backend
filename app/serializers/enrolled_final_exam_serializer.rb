@@ -11,7 +11,7 @@ class EnrolledFinalExamSerializer
   end
 
   # part_rooms: the exam's entry from FinalsSchedules::ExamRooms.part_rooms_for.
-  def initialize(exam, part_rooms: nil)
+  def initialize(exam, part_rooms:)
     @exam = exam
     @part_rooms = part_rooms
   end
@@ -27,7 +27,7 @@ class EnrolledFinalExamSerializer
       start_time:    @exam.formatted_start_time,
       end_time:      @exam.formatted_end_time,
       location:      @exam.location,
-      location_name: @part_rooms ? @exam.location_with_names(@part_rooms) : @exam.location_with_names
+      location_name: @exam.location_with_names(@part_rooms)
     }
   end
 end
