@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_150100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_190100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_stat_statements"
@@ -824,8 +824,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150100) do
     t.string "purpose", null: false
     t.datetime "updated_at", null: false
     t.bigint "user_id", null: false
+    t.bigint "passkey_id"
     t.index ["code_digest"], name: "index_passkey_handoffs_on_code_digest", unique: true
     t.index ["expires_at"], name: "index_passkey_handoffs_on_expires_at"
+    t.index ["passkey_id"], name: "index_passkey_handoffs_on_passkey_id"
     t.index ["user_id"], name: "index_passkey_handoffs_on_user_id"
   end
 
@@ -1568,6 +1570,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_150100) do
   add_foreign_key "oauth_access_tokens", "users", column: "resource_owner_id"
   add_foreign_key "oauth_credentials", "users"
   add_foreign_key "oauth_openid_requests", "oauth_access_grants", column: "access_grant_id", on_delete: :cascade
+  add_foreign_key "passkey_handoffs", "passkeys", on_delete: :cascade
   add_foreign_key "passkey_handoffs", "users"
   add_foreign_key "passkeys", "users"
   add_foreign_key "program_pathway_steps", "degree_programs"

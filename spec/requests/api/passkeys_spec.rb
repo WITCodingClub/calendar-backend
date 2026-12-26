@@ -548,6 +548,23 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(PasskeyHandoff.peek(code: code, purpose: "register")).to be_nil
     end
 
+    it "keeps no passkey when another request spent the code first" do
+      code = handoff_code
+      post "/api/user/passkeys/registration_options", params: { handoff: code }
+      # The other request spends the code after this one authenticated with it.
+      allow(PasskeyHandoff).to receive(:consume).and_wrap_original do |original, **args|
+        original.call(**args)
+        original.call(**args)
+      end
+
+      post "/api/user/passkeys",
+           params: { handle: json["handle"], handoff: code, credential: client.create(challenge: json.dig("options", "challenge")) },
+           as:     :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(user.passkeys).to be_empty
+    end
+
     it "keeps the code alive after a failed registration so the page can retry" do
       code = handoff_code
       post "/api/user/passkeys/registration_options", params: { handoff: code }
@@ -578,7 +595,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "refuses a session code in place of a registration code" do
-      code = PasskeyHandoff.issue!(user: user, purpose: "session")
+      code = PasskeyHandoff.issue!(user: user, purpose: "session", passkey: create(:passkey, user: user))
 
       post "/api/user/passkeys/registration_options", params: { handoff: code }
 
@@ -637,6 +654,43 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
+    it "ends the session that the code opened when the passkey is removed" do
+      passkey = register
+      post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: true), as: :json
+      post "/api/user/passkeys/exchange", params: { code: json["code"] }, as: :json
+      token = json["jwt"]
+
+      delete "/api/user/passkeys/#{passkey.public_id}", headers: headers
+      get "/api/user/passkeys", headers: { "Authorization" => "Bearer #{token}" }
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it "refuses the code when the passkey is removed during the exchange" do
+      passkey = register
+      code = PasskeyHandoff.issue!(user: user, purpose: "session", passkey: passkey)
+      # The controller read the passkey, and then another request removed it.
+      allow(PasskeyHandoff).to receive(:consume).and_wrap_original do |original, **args|
+        original.call(**args).tap { |handoff| handoff.passkey && Passkey.find(passkey.id).destroy! }
+      end
+
+      post "/api/user/passkeys/exchange", params: { code: code }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(user.user_sessions.active.where(source: "passkey")).to be_empty
+    end
+
+    it "refuses the code when the passkey was removed before the exchange" do
+      passkey = register
+      post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: true), as: :json
+      code = json["code"]
+
+      passkey.destroy!
+      post "/api/user/passkeys/exchange", params: { code: code }, as: :json
+
+      expect(response).to have_http_status(:unauthorized)
+    end
+
     it "returns a token when the handoff flag is false" do
       register
 
@@ -659,7 +713,7 @@ RSpec.describe "Api::Passkeys", type: :request do
       post "/api/user/passkeys/exchange", params: { code: register_code }, as: :json
       expect(response).to have_http_status(:unauthorized)
 
-      session_code = PasskeyHandoff.issue!(user: user, purpose: "session")
+      session_code = PasskeyHandoff.issue!(user: user, purpose: "session", passkey: create(:passkey, user: user))
       travel(PasskeyHandoff::TTL + 1.minute) do
         post "/api/user/passkeys/exchange", params: { code: session_code }, as: :json
       end

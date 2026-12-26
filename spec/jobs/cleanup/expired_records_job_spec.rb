@@ -70,7 +70,7 @@ RSpec.describe Cleanup::ExpiredRecordsJob do
 
   it "deletes expired passkey handoffs and WebAuthn challenges" do
     stale = WebauthnChallenge.issue!(challenge: "old", purpose: "authentication")
-    PasskeyHandoff.issue!(user: create(:user), purpose: "session")
+    PasskeyHandoff.issue!(user: create(:user), purpose: "register")
 
     travel 10.minutes do
       fresh = WebauthnChallenge.issue!(challenge: "new", purpose: "authentication")

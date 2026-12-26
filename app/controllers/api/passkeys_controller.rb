@@ -40,10 +40,7 @@ module Api
       authorize Passkey.new(user: current_user), :create?
 
       passkey = Passkeys::Registration.create!(user: current_user, handle: params[:handle], params: params,
-                                               nickname: params[:nickname])
-
-      # Spent only now, so a failed attempt can be retried with the same link.
-      PasskeyHandoff.consume(code: params[:handoff], purpose: "register") if params[:handoff].present?
+                                               nickname: params[:nickname], handoff_code: params[:handoff])
 
       render json: { passkey: serialize(passkey) }, status: :created
     rescue Passkeys::Failed => e
@@ -78,7 +75,7 @@ module Api
       # back to the extension through a redirect, and a JWT in a URL lands in
       # browser history and referer headers.
       if ActiveModel::Type::Boolean.new.cast(params[:handoff])
-        return render json: { code: PasskeyHandoff.issue!(user: user, purpose: "session") }, status: :ok
+        return render json: { code: PasskeyHandoff.issue!(user: user, purpose: "session", passkey: passkey) }, status: :ok
       end
 
       jwt = JsonWebTokenService.issue(user: user, source: "passkey", request: request, passkey: passkey)
@@ -97,18 +94,28 @@ module Api
 
     # Unauthenticated: trades the code the page redirected back with for a JWT.
     def exchange
-      user = PasskeyHandoff.consume(code: params[:code], purpose: "session")
+      # The passkey goes on the session, so removing the passkey ends the session.
+      # It is gone when the passkey was removed after the page signed in.
+      handoff = PasskeyHandoff.consume(code: params[:code], purpose: "session")
+      passkey = handoff&.passkey
 
-      if user.nil?
-        render_error "That sign-in link has expired. Start again.", status: :unauthorized
-        return
+      return render_expired_sign_in if passkey.nil?
+
+      # The lock makes a removal at the same moment wait, so it also finds this
+      # session. A passkey that is already gone raises RecordNotFound.
+      jwt = passkey.with_lock do
+        JsonWebTokenService.issue(user: handoff.user, source: "passkey", request: request, passkey: passkey)
       end
-
-      jwt = JsonWebTokenService.issue(user: user, source: "passkey", request: request)
-      render json: SessionTokenSerializer.new(user, jwt).as_json, status: :ok
+      render json: SessionTokenSerializer.new(handoff.user, jwt).as_json, status: :ok
+    rescue ActiveRecord::RecordNotFound
+      render_expired_sign_in
     end
 
     private
+
+    def render_expired_sign_in
+      render_error "That sign-in link has expired. Start again.", status: :unauthorized
+    end
 
     def authenticate_user_from_handoff
       code = params[:handoff].presence

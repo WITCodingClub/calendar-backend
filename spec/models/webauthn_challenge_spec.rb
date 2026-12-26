@@ -57,6 +57,16 @@ RSpec.describe WebauthnChallenge do
     expect(described_class.consume(handle: record.handle, purpose: "authentication")).to be_nil
   end
 
+  it "gives the challenge to one of two requests that read the row at the same time" do
+    record = described_class.issue!(challenge: "abc123", purpose: "authentication")
+    # The other request deletes the row after this one read it.
+    allow(described_class).to receive(:find_by).and_wrap_original do |original, *args, **kwargs|
+      original.call(*args, **kwargs).tap { described_class.where(id: record.id).delete_all }
+    end
+
+    expect(described_class.consume(handle: record.handle, purpose: "authentication")).to be_nil
+  end
+
   it "refuses a handle issued for the other ceremony" do
     record = described_class.issue!(challenge: "abc123", purpose: "registration", user: user)
 
