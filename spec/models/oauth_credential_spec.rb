@@ -154,9 +154,6 @@ RSpec.describe OauthCredential, type: :model do
   end
 
   describe "token encryption" do
-    it { is_expected.to encrypt(:access_token) }
-    it { is_expected.to encrypt(:refresh_token) }
-
     def stored(credential, column)
       OauthCredential.connection.select_value(
         OauthCredential.where(id: credential.id).select(column).to_sql

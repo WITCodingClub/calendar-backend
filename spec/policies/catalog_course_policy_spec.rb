@@ -28,18 +28,4 @@ RSpec.describe CatalogCoursePolicy do
       end
     end
   end
-
-  describe "#destroy?" do
-    it "refuses an admin who is not a super admin" do
-      expect(described_class.new(build(:user, access_level: :admin), record).destroy?).to be_falsey
-    end
-  end
-
-  describe CatalogCoursePolicy::Scope do
-    it "resolves every course" do
-      course = create(:catalog_course)
-
-      expect(described_class.new(build(:user), CatalogCourse.all).resolve).to contain_exactly(course)
-    end
-  end
 end

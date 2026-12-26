@@ -53,7 +53,6 @@ RSpec.describe "Dashboard accessibility", type: :request do
   # Issue #695: every form field has a label that names it.
   describe "form labels" do
     it "labels the template fields and lists the template tokens" do
-      create(:enrollment, user: user)
       get dashboard_calendar_preferences_path
 
       %w[title_template description_template location_template].each do |field|

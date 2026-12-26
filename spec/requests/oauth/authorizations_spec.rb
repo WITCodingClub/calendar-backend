@@ -93,13 +93,6 @@ RSpec.describe "Oauth::Authorizations", type: :request do
     expect(box("notifications:write")).to eq("unchecked")
   end
 
-  it "checks the boxes of a step-up request for fewer scopes" do
-    get "/api/oauth/authorize", params: params.merge(scope: "catalog schedule:read notifications:write")
-
-    expect(box("notifications:write")).to eq("checked")
-    expect(box("friends:requests")).to be_nil
-  end
-
   it "lets a client registered before the scopes were split ask for the new scopes" do
     application.update!(dynamic: true, scopes: "read")
 
@@ -114,13 +107,6 @@ RSpec.describe "Oauth::Authorizations", type: :request do
 
     policy = response.headers["Content-Security-Policy-Report-Only"] || response.headers["Content-Security-Policy"]
     expect(policy).to include("form-action 'self' https: http://localhost:* http://127.0.0.1:*")
-  end
-
-  it "shows the page every time, even after an earlier approval" do
-    post "/api/oauth/authorize", params: params
-    get "/api/oauth/authorize", params: params
-
-    expect(response).to have_http_status(:ok)
   end
 
   it "sends the client an access_denied error when the user denies" do

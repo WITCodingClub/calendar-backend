@@ -32,6 +32,13 @@ RSpec.describe "config/queue.yml and config/database.yml" do
 
   let(:worker_queues) { render("queue.yml", {}).fetch("workers").sole.fetch("queues") }
 
+  it "records the newest queue migration in db/queue_schema.rb, so fresh installs skip it" do
+    latest = Rails.root.glob("db/queue_migrate/*.rb").map { |path| path.basename.to_s.to_i }.max
+    schema_version = Rails.root.join("db/queue_schema.rb").read[/define\(version: ([\d_]+)\)/, 1].delete("_").to_i
+
+    expect(schema_version).to eq(latest)
+  end
+
   it "takes high before default, and default before low" do
     expect(worker_queues.first(3)).to eq(%w[high default low])
   end

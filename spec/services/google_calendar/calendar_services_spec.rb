@@ -37,6 +37,7 @@ RSpec.describe GoogleCalendar::CalendarServices do
       expect(refresh).to have_been_requested.once
       expect(service.authorization.access_token).to eq("synthetic-refreshed-token")
       expect(credential.reload.access_token).to eq("synthetic-refreshed-token")
+      expect(credential.token_expires_at).to be > 50.minutes.from_now
     end
 
     # A sync builds the service more than once on the same user. After a
@@ -67,21 +68,9 @@ RSpec.describe GoogleCalendar::CalendarServices do
   end
 
   describe ".authorization" do
-    let(:google_token_url) { "https://oauth2.googleapis.com/token" }
-
     def stub_google_token(status, body)
-      stub_request(:post, google_token_url)
+      stub_request(:post, token_url)
         .to_return(status: status, body: body.to_json, headers: { "Content-Type" => "application/json" })
-    end
-
-    it "refreshes and saves an expired token" do
-      credential = create(:oauth_credential, refresh_token: "synthetic-refresh", token_expires_at: 1.minute.ago)
-      stub_google_token(200, { access_token: "synthetic-refreshed-token", expires_in: 3600, token_type: "Bearer" })
-
-      described_class.authorization(credential)
-
-      expect(credential.reload.access_token).to eq("synthetic-refreshed-token")
-      expect(credential.token_expires_at).to be > 50.minutes.from_now
     end
 
     it "marks the credential revoked when Google answers invalid_grant" do

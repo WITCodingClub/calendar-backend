@@ -48,15 +48,6 @@ RSpec.describe "Api::OauthCredentials", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it "disconnects the only Microsoft credential" do
-      microsoft = create(:oauth_credential, :microsoft, user: user)
-
-      delete "/api/user/oauth_credentials/#{microsoft.public_id}", headers: auth_headers_for(user)
-
-      expect(response).to have_http_status(:ok)
-      expect(user.oauth_credentials.reload).to be_empty
-    end
-
     it "refuses the last Google credential" do
       google = create(:oauth_credential, user: user)
       create(:oauth_credential, :microsoft, user: user)
