@@ -9,18 +9,29 @@ namespace :oauth do
       exit 1
     end
 
-    credential = OauthCredential.find_by(email: email)
-    if credential.nil?
+    # A person can have a Google and a Microsoft credential with one email, and
+    # Microsoft can send it with other letter case.
+    credentials = OauthCredential.where("LOWER(email) = ?", email.strip.downcase).order(:id).to_a
+    if credentials.empty?
       puts "No credential found for #{email}"
       exit 1
     end
 
-    puts "Found credential for #{email} (User: #{credential.user.email})"
-    puts "Provider: #{credential.provider}"
-    puts "Created: #{credential.created_at}"
+    failed = []
+    credentials.each do |credential|
+      puts "Found credential for #{email} (User: #{credential.user.email})"
+      puts "Provider: #{credential.provider}"
+      puts "Created: #{credential.created_at}"
 
-    OauthCredentials::RevokeJob.perform_now(credential.id)
-    puts "✓ Revoked and deleted credential for #{email}"
+      OauthCredentials::RevokeJob.perform_now(credential.id)
+      puts "✓ Revoked and deleted #{credential.provider} credential for #{email}"
+    rescue => e
+      Rails.error.report(e, handled: true, context: { oauth_credential_id: credential.id })
+      failed << credential.id
+      puts "✗ Could not revoke credential #{credential.id}: #{e.class}"
+    end
+
+    exit 1 if failed.any?
   end
 
   desc "Revoke and delete all OAuth credentials for a user"
@@ -109,30 +120,32 @@ namespace :oauth do
       exit 1
     end
 
-    credential = OauthCredential.find_by(email: email)
-    if credential.nil?
+    credentials = OauthCredential.where("LOWER(email) = ?", email.strip.downcase).order(:id).to_a
+    if credentials.empty?
       puts "No credential found for #{email}"
       exit 1
     end
 
-    puts "OAuth Credential Details:"
-    puts "  Email: #{credential.email}"
-    puts "  User: #{credential.user.email}"
-    puts "  Provider: #{credential.provider}"
-    puts "  UID: #{credential.uid}"
-    puts "  Expires at: #{credential.token_expires_at}"
-    puts "  Expired?: #{credential.token_expired?}"
-    puts "  Has refresh token?: #{credential.refresh_token.present?}"
-    puts "  Created: #{credential.created_at}"
-    puts "  Updated: #{credential.updated_at}"
+    credentials.each do |credential|
+      puts "OAuth Credential Details:"
+      puts "  Email: #{credential.email}"
+      puts "  User: #{credential.user.email}"
+      puts "  Provider: #{credential.provider}"
+      puts "  UID: #{credential.uid}"
+      puts "  Expires at: #{credential.token_expires_at}"
+      puts "  Expired?: #{credential.token_expired?}"
+      puts "  Has refresh token?: #{credential.refresh_token.present?}"
+      puts "  Created: #{credential.created_at}"
+      puts "  Updated: #{credential.updated_at}"
 
-    if credential.course_calendar
-      puts "\nAssociated Google Calendar:"
-      puts "  Calendar ID: #{credential.course_calendar.external_calendar_id}"
-      puts "  Summary: #{credential.course_calendar.summary}"
-      puts "  Events count: #{credential.course_calendar.calendar_events.count}"
-    else
-      puts "\nNo associated Google Calendar"
+      if credential.course_calendar
+        puts "\nAssociated Google Calendar:"
+        puts "  Calendar ID: #{credential.course_calendar.external_calendar_id}"
+        puts "  Summary: #{credential.course_calendar.summary}"
+        puts "  Events count: #{credential.course_calendar.calendar_events.count}"
+      else
+        puts "\nNo associated Google Calendar"
+      end
     end
   end
 end

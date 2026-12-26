@@ -31,6 +31,20 @@ RSpec.describe Risc::EventHandler do
     end
   end
 
+  it "revokes the credential that is left when the first attempt deleted only the one that Google named" do
+    other = create(:oauth_credential, user: user, uid: "synthetic-other-subject", email: "other@wit.edu")
+    allow(GoogleCalendar::Provider).to receive(:release_calendar) { |credential| raise "synthetic failure" if credential.id == other.id }
+    expect { described_class.new(event_data).process }.to raise_error(described_class::RevocationFailed)
+    expect(user.oauth_credentials.reload).to contain_exactly(other)
+
+    allow(GoogleCalendar::Provider).to receive(:release_calendar)
+    result = described_class.new(event_data).process
+
+    expect(result).to include(success: true, oauth_credentials_revoked: true)
+    expect(user.oauth_credentials.reload).to be_empty
+    expect(SecurityEvent.find_by(jti: event_data[:jti])).to have_attributes(user: user, processed: true, processing_error: nil)
+  end
+
   it "processes an event again when an earlier attempt left it unprocessed" do
     create(:security_event, jti: "synthetic-sessions-revoked-jti", processed: false)
 

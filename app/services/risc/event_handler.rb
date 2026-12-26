@@ -46,6 +46,7 @@ module Risc
       end
 
       user = event_data[:google_subject].present? ? find_user_by_google_subject(event_data[:google_subject]) : nil
+      user ||= user_of_failed_attempt
       @security_event = create_security_event(user)
 
       if event_data[:event_type] == SecurityEvent::VERIFICATION
@@ -82,6 +83,13 @@ module Risc
     def find_user_by_google_subject(google_subject)
       oauth_credential = OauthCredential.find_by(provider: "google", uid: google_subject)
       oauth_credential&.user
+    end
+
+    # An attempt that failed can already have deleted the credential that the
+    # subject names. The row it left still names the person, so the retry can
+    # revoke the credentials that are left.
+    def user_of_failed_attempt
+      SecurityEvent.unprocessed.find_by(jti: event_data[:jti])&.user
     end
 
     # A retry finds the row that the failed attempt left, instead of failing on
