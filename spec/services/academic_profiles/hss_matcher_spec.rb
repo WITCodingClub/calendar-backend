@@ -8,7 +8,6 @@ RSpec.describe AcademicProfiles::HssMatcher do
   let(:course) { Struct.new(:subject_code, :course_number) { def key = [ subject_code, course_number ] } }
   let(:ethics) { { "name" => "Ethics", "subject_codes" => [], "courses" => %w[PHIL4501] } }
   let(:humanities) { { "name" => "Humanities", "subject_codes" => %w[PHIL HIST], "courses" => [] } }
-  let(:open_category) { { "name" => "Writing intensive", "subject_codes" => [], "courses" => [] } }
 
   it "matches a course by subject, by course, and by a course code alias" do
     expect(matcher.in_category?(ethics, course.new("PHIL", 4501))).to be(true)

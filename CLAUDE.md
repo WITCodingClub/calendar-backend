@@ -98,5 +98,6 @@ A spec that declares `fixtures :buildings` inserts those rows outside the test t
 - In a new worktree, run `bin/rails tailwindcss:build` first. Request specs fail without the built CSS.
 - The test database needs the `vector` extension (`brew install pgvector`). Without it, `db:test:prepare` fails on the embedding columns. See `docs/embeddings.md`.
 - `bin/rails db:test:prepare && bundle exec rspec`
+- CI runs the same suite with `bin/ci-rspec`: one process and one database for each core. It needs `DATABASE_URL`, so use `bundle exec rspec` locally.
 - SimpleCov writes line and branch coverage to `coverage/index.html` after each run. Check it to find untested code.
 - When `CI` is set, SimpleCov fails the run if line or branch coverage drops below the floor in `spec/spec_helper.rb`. When a PR raises coverage, raise the floor to the new value, rounded down.

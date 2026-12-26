@@ -16,11 +16,6 @@ RSpec.describe "ICS calendar feed university events", type: :request do
                                        start_time: Time.zone.local(2026, 10, 2, 9), end_time: Time.zone.local(2026, 10, 2, 10))
   end
 
-  def summaries
-    get "/calendar/#{user.calendar_token}.ics"
-    response.body.split("\r\n").grep(/\ASUMMARY:/)
-  end
-
   describe "colors" do
     before do
       user.user_extension_config.update!(sync_university_events: true, university_event_categories: %w[registration])
