@@ -108,6 +108,5 @@ A spec that declares `fixtures :buildings` inserts those rows outside the test t
 - Run the full suite once. Read the failures from the logs in `tmp/parallel-rspec/`. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
 - After a failed run, use `bin/spec --only-failures` until it passes. Then run the full suite one more time.
 - The test database needs the `vector` extension (`brew install pgvector`). Without it, `db:test:prepare` fails on the embedding columns. See `docs/embeddings.md`.
-- CI runs the same suite with `bin/ci-rspec`: one process and one database for each core. It needs `DATABASE_URL`, so use `bin/spec` locally.
 - A local run measures no coverage, because SimpleCov adds about 20% CPU time. To find untested code, run once with `COVERAGE=1` and read `coverage/index.html`.
 - When `CI` is set, SimpleCov fails the run if line or branch coverage drops below the floor in `spec/spec_helper.rb`. When a PR raises coverage, raise the floor to the new value, rounded down.

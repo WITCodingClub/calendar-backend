@@ -13,7 +13,6 @@ CI.run do
 
   step "Boot: Zeitwerk check", "bin/rails zeitwerk:check"
 
-  step "Build: Tailwind CSS", "env RAILS_ENV=test bin/rails tailwindcss:build"
-  step "Tests: Prepare database", "env RAILS_ENV=test bin/rails db:test:prepare"
-  step "Tests: RSpec", "env RAILS_ENV=test bundle exec rspec"
+  # Builds the CSS and prepares its own databases.
+  step "Tests: RSpec", "bin/parallel-rspec"
 end

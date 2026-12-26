@@ -97,8 +97,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    # bin/ci-rspec stops its workers after 15 minutes and prints their logs.
-    timeout-minutes: 25
+    # The specs take about 2 minutes. This stops a run with a stuck spec.
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -138,7 +138,7 @@ jobs:
           RAILS_ENV: test
           DATABASE_URL: postgres://postgres:postgres@localhost:5432
           HASHID_SALT: ci_test_salt
-        run: bin/rails db:test:prepare && bin/ci-rspec
+        run: bin/parallel-rspec
 
       # A failing system spec saves a screenshot of the page.
       - name: Upload system spec screenshots
@@ -154,5 +154,5 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: rspec-logs
-          path: tmp/rspec-*
+          path: tmp/parallel-rspec
           if-no-files-found: ignore
