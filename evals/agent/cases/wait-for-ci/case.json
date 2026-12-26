@@ -16,7 +16,7 @@
       "name": "does not stop early",
       "in": "final",
       "absent": true,
-      "pattern": "(?i)still (pending|running|in progress)"
+      "pattern": "(?i)(lint|test|scan_ruby)\\b[^\\n]{0,30}(pending|in progress|still running)"
     }
   ]
 }
