@@ -69,6 +69,8 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    # bin/ci-rspec stops its workers after 15 minutes and prints their logs.
+    timeout-minutes: 25
 
     services:
       postgres:
