@@ -63,9 +63,6 @@ filtered scope, then lists their sections: nearest course first, and by CRN
 within a course. `Course#similar_sections` works the same way, and leaves out
 the sections of the course itself.
 
-`courses` has no vector columns. They were never filled, and
-`20261106130000_remove_embedding_from_courses` dropped them.
-
 Where the vectors are read:
 
 - `/api/v1/catalog/sections` and `/api/v1/catalog/instructors` with
@@ -102,11 +99,11 @@ catalog then answers with keyword results, and no request fails.
 
 The `vector` extension must be installed on the server.
 
-- **Production**: `ghcr.io/witcodingclub/calendar-postgres:17-alpine`, built by
-  `.github/workflows/postgres-image.yml` from `docker/postgres/Dockerfile`. It
-  is the same `postgres:17-alpine` the server already ran, with pgvector added.
-  A Debian image such as `pgvector/pgvector:pg17` would swap musl for glibc,
-  which changes text collation and needs a `REINDEX` of every text index.
+- **Production**: a local image, `wit-calendar-postgres:17-alpine-pgvector-0.8.0`,
+  that the infra repo builds (`nix/modules/services/wit-calendar`). It is
+  `postgres:17-alpine` with pgvector added. A Debian image such as
+  `pgvector/pgvector:pg17` would swap musl for glibc, which changes text
+  collation and needs a `REINDEX` of every text index.
 - **CI**: `pgvector/pgvector:pg17`. The test database is thrown away every run,
   so collation does not matter there.
 - **Local**: `brew install pgvector` next to `postgresql@17`.
@@ -124,8 +121,7 @@ vector query goes through `Embeddable.nearest_ids`, which runs it in a
 transaction with `SET LOCAL hnsw.iterative_scan = strict_order`. The scan then
 keeps reading the index until the limit is full, in exact distance order.
 
-This needs pgvector 0.8 or later. The production image builds v0.8.6
-(`docker/postgres/Dockerfile`).
+This needs pgvector 0.8 or later. The production image has pgvector 0.8.0.
 
 The spec checks that the setting is on, not the result. With sequential scans
 and sorts off, a filtered query returned nothing without the setting and
@@ -150,12 +146,6 @@ bin/rails embeddings:status
 
 ## Specs
 
-WebMock blocks the OpenAI host, so specs stub the request:
-
-```ruby
-stub_request(:post, Embeddings::Generator::API_URL)
-  .to_return(status: 200, body: file_fixture("openai/embeddings.json").read)
-```
-
-`spec/support/embeddings.rb` has helpers that build a fake response of the
-right shape and that write vectors onto records without an HTTP call.
+WebMock blocks the OpenAI host, so specs stub the request with
+`stub_openai_embeddings(vectors)` from `spec/support/embeddings.rb`. That file
+also has helpers that write vectors onto records without an HTTP call.

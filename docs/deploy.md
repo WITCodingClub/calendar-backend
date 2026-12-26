@@ -1,6 +1,6 @@
 # Deploy
 
-Production is one host, alastor. The infra repo (`modules/wit-calendar`) defines the host. This repo only builds the image and starts the swap.
+Production is one host, alastor. The infra repo (`nix/modules/services/wit-calendar`) defines the host. This repo only builds the image and starts the swap.
 
 ## Flow
 

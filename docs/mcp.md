@@ -141,7 +141,7 @@ The Registrar's notice for Spring 2027 gives these rules. `plan_term_schedule` g
 - **Minimum grades:** some prerequisites need a minimum grade. `Catalog::CourseDetailsSync` stores it as `min_grade` in the prerequisite tree, and `get_course` gives it. `my_course_history` has no grades, so the model asks the student for the grade. `get_course`, `plan_term_schedule`, and `plan_degree_progression` say this.
 - **Substitutions and transfer credit:** a course substitution or transfer credit for a degree requirement needs approval from the program director, the dean's office of the school, or both. `degree_requirements` and `plan_degree_progression` say this.
 
-No tool reads the time ticket, the RAC, or the standing of a student. The dates of each registration window change each term, so the docs and the server do not give them. When the Registrar changes these rules, change `McpTools::Policy`. The server instructions, the prompts, `check_schedule` and the advisory build their text from it. The descriptions of `get_course` and `degree_requirements` still have their own copy, and so do the skills (see [Skills](#skills)). `spec/services/mcp_tools/skills_spec.rb` fails when a skill does not have the `McpTools::Policy` text.
+No tool reads the time ticket, the RAC, or the standing of a student. The dates of each registration window change each term, so the docs and the server do not give them. When the Registrar changes these rules, change `McpTools::Policy`. The server instructions, the prompts, `check_schedule` and the advisory build their text from it. Some text still has its own copy: the descriptions of `get_course`, `degree_requirements`, `university_events`, `search_sections`, and `list_term_electives`, the `plan_term_schedule` and `plan_degree_progression` prompts, and the skills (see [Skills](#skills)). `spec/services/mcp_tools/skills_spec.rb` fails when a skill does not have the `McpTools::Policy` text.
 
 ### Old section data
 
@@ -324,7 +324,7 @@ Rules:
 
 - The JSON text stays the first content item. The links come after it. The links are not in `structuredContent`, so the output schemas do not change.
 - A tool error has no page link. The one exception is the missing permission error, which links to the connected apps card.
-- Link only to a page that exists in Rails. The catalog tools have no links yet. The dashboard has catalog pages since #797, for signed-in students. `my_finals`, `my_busy_times`, `my_course_history`, `update_class_settings`, and `preview_template` have no links, because no page shows the same data.
+- Link only to a page that exists in Rails. The catalog tools have no links yet. The dashboard has catalog pages since #797, for signed-in students. `my_busy_times`, `my_course_history`, `update_class_settings`, and `preview_template` have no links, because no page shows the same data. `my_finals` has no link yet.
 - Build each URL with a route helper through `page_url`. It adds `McpTools::Server.url_options`, so the host is correct in each environment. Do not write a host in the code.
 - A URL holds only the public ids that the page itself uses in its URLs. It never holds a token. A dashboard page needs a session, so the student signs in in the browser.
 - The `mcp` gem does not check content items. It sends each Hash as it is.

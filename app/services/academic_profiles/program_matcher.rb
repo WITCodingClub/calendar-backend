@@ -10,8 +10,9 @@ module AcademicProfiles
   # compares the subject only, and uses the role and degree to pick the kind.
   # A program with no match, or with more than one, keeps a null link.
   #
-  # AcademicProfiles::Sync calls it for each payload. Run relink_active after
-  # a degree catalog import, so programs saved before the import get a link.
+  # AcademicProfiles::Sync calls it for a LeopardWeb payload whose program list
+  # changed. Run relink_active after a degree catalog import, so programs saved
+  # before the import get a link.
   class ProgramMatcher < ApplicationService
     KINDS_BY_ROLE = {
       "major"         => %w[associate bachelor master exploratory],

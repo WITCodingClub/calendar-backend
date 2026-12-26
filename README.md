@@ -14,7 +14,7 @@ You can set up the app on your own machine with mise, or in GitHub Codespaces.
     mise trust
     ```
 
-3.  Get the development credentials key. See step 7 in [Codespaces Setup](#codespaces-setup).
+3.  Get the development credentials key. See step 6 in [Codespaces Setup](#codespaces-setup).
 
 4.  Install everything and prepare the database:
 
@@ -56,14 +56,7 @@ Put personal overrides in `mise.local.toml`. Git ignores that file.
 
 4.  Click "Create codespace on `your-branch-name`"
 
-5.  **Install dependencies:**
-
-	Run in a new terminal window:
-    ```bash
-    bundle install
-    ```
-
-6.  **Set up Codespace:**
+5.  **Set up Codespace:**
 
     Run the following command in the terminal:
 
@@ -71,7 +64,7 @@ Put personal overrides in `mise.local.toml`. Git ignores that file.
  	bash bin/codespace-setup
  	```
 
-7.  **Set up Rails credentials:**
+6.  **Set up Rails credentials:**
 
     This project uses Rails encrypted credentials for storing sensitive configuration like Google OAuth credentials and Active Record encryption keys.
 
@@ -81,7 +74,7 @@ Put personal overrides in `mise.local.toml`. Git ignores that file.
 
          	**Note: You'll need to create the `development.key` file. Ensure it is created in the correct directory (`config/credentials`).**
 
-8.  **Set up the database:**
+7.  **Set up the database:**
 
     ```bash
     bin/rails db:create
@@ -89,7 +82,7 @@ Put personal overrides in `mise.local.toml`. Git ignores that file.
     bin/rails db:seed
     ```
 
-9. **Set up Google OAuth:**
+8. **Set up Google OAuth:**
 
 	You will need to provide @jasper [mayonej@wit.edu] your Codespace URL to be added to the development project on Google Cloud.
 
@@ -103,13 +96,13 @@ Put personal overrides in `mise.local.toml`. Git ignores that file.
 	<img width="1451" height="815" alt="image" src="https://github.com/user-attachments/assets/ad953767-609e-4e74-a8d8-583648f7b060" />
 
 
-10. **Run the application:**
+9. **Run the application:**
 
     ```bash
     bin/dev
     ```
 
-    This will start the web server, the background job worker, and the CSS watcher. You can access the application at `http://127.0.0.1:3000/users/sign_in` or `your-codespace-URL/users/sign_in` (see the previous step for instructions for getting your Codespace URL).
+    This will start the web server and the CSS watcher. Jobs stay in the queue until a worker runs; to start one, run `bin/jobs`. You can access the application at `http://127.0.0.1:3000/users/sign_in` or `your-codespace-URL/users/sign_in` (see the previous step for instructions for getting your Codespace URL).
 
     **Note:** If you click the "Open in Browser" on the notification that comes up within the Codespace after starting the server, you will be redirected to the root page of the server, which doesn't exist. You must manually append `/users/sign_in` to the end of the URL.
 
