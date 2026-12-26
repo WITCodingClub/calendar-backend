@@ -63,7 +63,7 @@ module Api
         render json: { pub_id: config.public_id, message: "User extension config updated successfully" }, status: :ok
       else
         render_error "Failed to update user extension config",
-                     status: :unprocessable_entity,
+                     status: :unprocessable_content,
                      pub_id: config.public_id,
                      details: config.errors.full_messages
       end
