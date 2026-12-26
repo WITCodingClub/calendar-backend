@@ -17,6 +17,14 @@ class PasskeyRedirectAllowlist
   CHROME_SUFFIX  = ".chromiumapp.org"
   FIREFOX_SUFFIX = ".extensions.allizom.org"
 
+  # The published extension. Chrome and Edge install it from the Chrome Web
+  # Store, so they share one id. Firefox uses the SHA-1 of the add-on id in the
+  # manifest (wit-calendar@witcc.dev). These ids are public.
+  PUBLISHED = [
+    "https://aceelinogfcceklkpacakdeddnaakicj#{CHROME_SUFFIX}/",
+    "https://7145dcff0ab0fa1536142ee81bcd24d107c76de5#{FIREFOX_SUFFIX}/"
+  ].freeze
+
   def self.allows?(uri)
     new.allows?(uri)
   end
@@ -28,11 +36,12 @@ class PasskeyRedirectAllowlist
     return false unless parsed.scheme == "https"
     return false if parsed.host.blank?
 
-    return true if configured.include?(normalise(parsed))
+    return true if (PUBLISHED + configured).include?(normalise(parsed))
 
-    # With nothing configured, accept our own extension's redirect shapes so a
-    # local build works without ceremony. Production should set the variable.
-    return false if configured.any?
+    # An unpacked build has its own id, so development accepts any extension.
+    # Production must not: every extension has an address of this shape, and the
+    # page would send it a code that opens a session.
+    return false if configured.any? || !Rails.env.local?
 
     parsed.host.end_with?(CHROME_SUFFIX) || parsed.host.end_with?(FIREFOX_SUFFIX)
   rescue URI::InvalidURIError
@@ -41,7 +50,7 @@ class PasskeyRedirectAllowlist
 
   private
 
-  # PASSKEY_REDIRECT_URIS — comma-separated exact URLs, e.g.
+  # PASSKEY_REDIRECT_URIS adds exact URLs to PUBLISHED, separated by commas, e.g.
   # "https://<chrome-id>.chromiumapp.org/,https://<firefox-id>.extensions.allizom.org/"
   def configured
     @configured ||= ENV["PASSKEY_REDIRECT_URIS"].to_s
