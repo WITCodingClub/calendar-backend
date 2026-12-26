@@ -9,7 +9,7 @@ gem "propshaft", "~> 1.3"
 gem "pg", "~> 1.7"
 # Catches unsafe schema migrations before they lock production tables
 gem "strong_migrations", "~> 3.0"
-gem "puma", "~> 8.0"
+gem "puma", "~> 8.2"
 gem "importmap-rails", "~> 2.2"
 gem "tailwindcss-rails", "~> 4.7"
 gem "turbo-rails", "~> 2.0"
@@ -23,17 +23,17 @@ gem "solid_queue", "~> 1.7"
 gem "mission_control-jobs", "~> 1.3"
 
 # Admin tooling
-gem "flipper", "~> 1.4"
+gem "flipper", "~> 1.5"
 gem "flipper-active_record", "~> 1.4"
 gem "flipper-ui", "~> 1.4"
 gem "flipper-active_support_cache_store", "~> 1.4"
 gem "blazer", "~> 3.5"
-gem "pghero", "~> 4.0"
+gem "pghero", "~> 4.1"
 gem "audits1984", "~> 0.1.7"
-gem "console1984", "~> 0.2.4"
+gem "console1984", "~> 0.2.7"
 
 gem "bootsnap", "~> 1.26", require: false
-gem "thruster", "~> 0.1.28", require: false
+gem "thruster", "~> 0.1.30", require: false
 
 # Authentication
 gem "devise", "~> 5.0"
@@ -45,14 +45,14 @@ gem "webauthn", "~> 3.5"
 gem "omniauth-google-oauth2", "~> 1.2"
 gem "omniauth-entra-id", "~> 3.1"
 gem "omniauth-rails_csrf_protection", "~> 2.0"
-gem "google-apis-calendar_v3", "~> 0.58.0"
-gem "googleauth", "~> 1.17"
+gem "google-apis-calendar_v3", "~> 0.59.0"
+gem "googleauth", "~> 1.18"
 
 # OAuth 2.1 authorization server for MCP clients (docs/mcp.md)
 gem "doorkeeper", "~> 5.9"
 
 # Model Context Protocol server (docs/mcp.md)
-gem "mcp", "~> 1.13"
+gem "mcp", "~> 1.14"
 
 # Authorization
 gem "pundit", "~> 2.5"
@@ -61,10 +61,10 @@ gem "pundit", "~> 2.5"
 gem "admin_tools", "~> 1.0"
 
 # Recurrence rules (for Google Calendar event sync)
-gem "ice_cube", "~> 0.17.0"
+gem "ice_cube", "~> 0.18.0"
 
 # ICS calendar feed generation
-gem "icalendar", "~> 2.13"
+gem "icalendar", "~> 2.14"
 
 # Encoded/hashid public IDs
 gem "encoded_ids", "~> 2.0"
@@ -83,7 +83,7 @@ gem "liquid", "~> 5.14"
 gem "htmlentities", "~> 4.4"
 
 # HTTP client (for LeopardWeb, RMP, faculty directory scraping)
-gem "faraday", "~> 2.15"
+gem "faraday", "~> 2.17"
 gem "faraday-retry", "~> 2.4"
 
 # JWT for OAuth state signing and RISC webhook validation
@@ -109,19 +109,19 @@ gem "yabeda-prometheus", "~> 0.9.1"
 gem "cgi", "~> 0.5.2"
 
 group :development, :test do
-  gem "debug", "~> 1.11", platforms: %i[ mri windows ], require: "debug/prelude"
+  gem "debug", "~> 1.13", platforms: %i[ mri windows ], require: "debug/prelude"
   gem "bundler-audit", "~> 0.9.3", require: false
   # No version cap: CI runs Brakeman with --ensure-latest, so it must stay current.
   gem "brakeman", require: false
   gem "rubocop-rails-omakase", "~> 1.1", require: false
-  gem "rspec-rails", "~> 8.0"
+  gem "rspec-rails", "~> 8.1"
   gem "factory_bot_rails", "~> 6.5"
   gem "faker", "~> 3.8"
   gem "dotenv-rails", "~> 3.2"
 
   # N+1 query detection (#654). Prosopite needs pg_query to fingerprint
   # PostgreSQL queries. See config/initializers/prosopite.rb.
-  gem "prosopite", "~> 2.5"
+  gem "prosopite", "~> 2.6"
   gem "pg_query", "~> 18.1"
 end
 
@@ -129,7 +129,7 @@ group :development do
   gem "web-console", "~> 4.3"
   gem "letter_opener", "~> 1.10"
   gem "letter_opener_web", "~> 3.0"
-  gem "annotaterb", "~> 4.25"
+  gem "annotaterb", "~> 4.26"
 end
 
 group :test do
