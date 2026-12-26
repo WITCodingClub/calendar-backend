@@ -375,6 +375,11 @@ RSpec.describe Rack::Attack do
       key = discriminator("meet/token", "/meet/sample-token")
 
       expect(key).to eq("meet:#{OpenSSL::Digest::SHA256.hexdigest('sample-token')}")
+      # The router opens the same link for each of these.
+      [ "/meet/sample-token.a", "/meet/s%61mple-token", "/meet/sample-token/", "/meet/sample-token/sign_in.b" ].each do |path|
+        expect(discriminator("meet/token", path)).to eq(key)
+        expect(discriminator("meet/ip", path)).to eq("1.2.3.4")
+      end
       expect(key).not_to include("sample-token")
     end
 

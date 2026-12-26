@@ -499,7 +499,7 @@ Rules:
 - A token works on `/api/mcp` only. The extension API uses its own tokens.
 - When a client sends the `resource` parameter (RFC 8707), it must be the endpoint URL.
 - A client registers in one of two ways. With dynamic client registration, it posts its metadata to `/api/oauth/register`. With a client ID metadata document, its `client_id` is an HTTPS URL, and the server fetches the document at that URL on the first sign-in (`Oauth::ClientMetadataDocument`). The document's own `client_id` must be the same URL. The server keeps a copy for one hour.
-- The document fetch is guarded against SSRF (`Oauth::MetadataDocumentClient`): HTTPS on port 443 only, public addresses only, no redirects, a 5-second timeout, and a 10 KB limit.
+- The document fetch is guarded against SSRF (`Oauth::MetadataDocumentClient`): HTTPS on port 443 only, public addresses only, no redirects, a timeout of 5 seconds for each step and 10 seconds in total, and a 10 KB limit.
 - A client that registered itself and holds no token after one day is deleted (`Cleanup::UnusedOauthClientsJob`).
 
 ## For developers

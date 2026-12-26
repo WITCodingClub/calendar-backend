@@ -321,20 +321,29 @@ class Rack::Attack
   # The public one-time meeting link page (/meet/:token). A guest needs a few
   # page views. A tight budget keeps anyone from guessing tokens, and a booking
   # sends an email and makes a calendar event, so picks get less.
-  MEETING_LINK_PATH = %r{\A#{RequestPaths::MEETING_LINK_PREFIX}[^/]+(?:/sign_in)?\z}
+  MEETING_LINK_PATH = %r{\A#{RequestPaths::MEETING_LINK_PREFIX}([^/]+)(?:/sign_in)?\z}
+
+  # The token that the router reads from the path, or nil on another page. The
+  # router ignores a format suffix and decodes "%41", so both spellings of a link
+  # must count against the same budget.
+  def self.meeting_link_token(req)
+    token = MEETING_LINK_PATH.match(route_path(req))&.[](1)
+    token && CGI.unescapeURIComponent(token)
+  end
 
   throttle("meet/ip", limit: 30, period: 1.minute) do |req|
-    req.ip if MEETING_LINK_PATH.match?(req.path)
+    req.ip if meeting_link_token(req)
   end
 
   throttle("meet/pick/ip", limit: 5, period: 10.minutes) do |req|
-    req.ip if req.post? && MEETING_LINK_PATH.match?(req.path)
+    req.ip if req.post? && meeting_link_token(req)
   end
 
   # One link gets a fixed budget, whatever the number of IP addresses. The
   # cache key holds a digest, so the cache never stores a working token.
   throttle("meet/token", limit: 60, period: 1.hour) do |req|
-    "meet:#{OpenSSL::Digest::SHA256.hexdigest(req.path.split('/')[2])}" if MEETING_LINK_PATH.match?(req.path)
+    token = meeting_link_token(req)
+    "meet:#{OpenSSL::Digest::SHA256.hexdigest(token)}" if token
   end
 
   # ===========================================================================

@@ -59,6 +59,28 @@ RSpec.describe Oauth::MetadataDocumentClient do
     expect { fetch }.to raise_error(described_class::FetchError, /could not fetch/)
   end
 
+  it "stops a server that keeps the connection busy past the deadline" do
+    stub_const("#{described_class}::DEADLINE", 0.05)
+    stub_request(:get, url).to_return do
+      sleep 5
+      { status: 200, body: document.to_json }
+    end
+
+    expect { fetch }.to raise_error(described_class::FetchError, /could not fetch.*Timeout::Error/)
+  end
+
+  it "turns a body that does not decompress or a malformed header into a fetch error" do
+    [
+      Zlib::DataError.new("incorrect header check"),
+      Net::HTTPHeaderSyntaxError.new("wrong Content-Length format"),
+      ArgumentError.new("header field value cannot include CR/LF")
+    ].each do |error|
+      stub_request(:get, url).to_raise(error)
+
+      expect { fetch }.to raise_error(described_class::FetchError, /could not fetch.*#{error.class}/)
+    end
+  end
+
   describe ".blocked?" do
     %w[127.0.0.1 10.1.2.3 172.16.0.1 192.168.1.1 169.254.169.254 100.64.0.1 0.0.0.0 ::1 fd00::1 fe80::1 ::ffff:127.0.0.1 nonsense].each do |address|
       it "blocks #{address}" do
