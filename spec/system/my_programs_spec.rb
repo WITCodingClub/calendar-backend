@@ -31,9 +31,9 @@ RSpec.describe "My programs", :degree_planning, type: :system do
     return unless ENV["SCREENSHOTS"]
 
     # A tall window, so the element is not cut off at the bottom of the screen.
-    page.driver.resize(1280, 3000)
+    page.current_window.resize_to(1280, 3000)
     page.save_screenshot(Rails.root.join("tmp/screenshots/#{name}.png").to_s, selector: selector)
-    page.driver.resize(1280, 800)
+    page.current_window.resize_to(1280, 800)
   end
 
   it "shows the plan of a major against real terms" do
