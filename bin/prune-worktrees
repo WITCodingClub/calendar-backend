@@ -1,0 +1,201 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Removes what finished agent and feature work leaves on a machine: worktrees
+# whose pull request is merged, and old calendar_test_* databases. It prints
+# the plan and changes nothing, unless you pass --yes. Branches always stay.
+#
+#   bin/prune-worktrees          # show the plan
+#   bin/prune-worktrees --yes    # do it
+#
+# A worktree goes only when all of this is true:
+# - its commit is the last commit of a pull request that is merged into main, or
+#   an ancestor of it that is not on main, so no commit is lost
+# - git status is clean, and the ignored files are only ones a command makes again
+# - it is not the main checkout, not this one and not locked
+# - its HEAD has not moved for --days days (default 2)
+#
+# A database goes only when its name starts with calendar_test_, nothing is
+# connected to it, and Postgres added no file to it for --db-days days (default 14).
+# `bin/rails db:test:prepare` creates it again.
+#
+# It needs the gh CLI, signed in, to read the pull requests.
+
+require "bundler/setup"
+require "fileutils"
+require "json"
+require "open3"
+require "optparse"
+
+class PruneWorktrees
+  # Ignored files that a build, a boot or a spec run makes again.
+  REGENERATED = %r{\A(log|coverage|node_modules|\.bundle|public/assets|app/assets/builds)/|
+                   \Atmp/(cache|pids|sockets|storage|capybara|screenshots|prometheus|rspec[^/]*)/|
+                   \Atmp/(local_secret\.txt|restart\.txt|rspec[^/]*)\z|
+                   \.DS_Store\z}x
+  DAY = 86_400
+
+  def initialize(apply:, days:, db_days:)
+    @apply = apply
+    @days = days
+    @db_days = db_days
+  end
+
+  def run
+    prune_worktrees
+    prune_databases
+    puts "\nNothing was removed. Pass --yes to remove the items marked 'remove'." unless @apply
+  end
+
+  private
+
+  def prune_worktrees
+    worktrees.each do |worktree|
+      reason = keep_reason(worktree)
+      if reason
+        puts "keep    #{worktree[:path]} (#{reason})"
+      else
+        puts "remove  #{worktree[:path]}"
+        remove(worktree[:path]) if @apply
+      end
+    end
+  end
+
+  # Without --force, git still removes ignored files, but it refuses when a file
+  # changed after keep_reason looked. The other worktrees do not wait for it.
+  def remove(path)
+    output, status = Open3.capture2e("git", "worktree", "remove", path)
+    puts "keep    #{path} (git refused: #{output.lines.first&.strip})" unless status.success?
+  end
+
+  # The first entry is the main checkout, which never goes.
+  def worktrees
+    git("worktree", "list", "--porcelain").split("\n\n").drop(1).map do |entry|
+      { path: entry[/^worktree (.+)$/, 1], head: entry[/^HEAD (\h+)$/, 1], locked: entry.match?(/^locked/) }
+    end
+  end
+
+  def keep_reason(worktree)
+    path = worktree[:path]
+    return "folder is missing, run git worktree prune" unless Dir.exist?(path)
+    return "locked" if worktree[:locked]
+    return "you are in it" if "#{Dir.pwd}/".start_with?("#{File.realpath(path)}/")
+    return "no merged pull request has its commit" unless merged?(worktree[:head])
+    return "HEAD moved in the last #{@days} days" if recent?(path)
+
+    leftover = leftovers(path)
+    "has #{leftover.first}#{" and #{leftover.size - 1} more" if leftover.size > 1}" if leftover.any?
+  end
+
+  # GitHub squashes, so the commit is not on main. A new worktree with no
+  # commits of its own does sit on a commit of main, and it stays.
+  def merged?(head)
+    return true if merged_heads.include?(head)
+    return false if head.match?(/\A0+\z/) || ancestor?(head, "origin/main")
+
+    # Some last commits exist only on GitHub, after "Update branch".
+    contained_in = git("for-each-ref", "--contains", head, "--format=%(objectname)", "refs/remotes").split
+    contained_in.intersect?(merged_heads)
+  end
+
+  def ancestor?(commit, of)
+    system("git", "merge-base", "--is-ancestor", commit, of, err: File::NULL)
+  end
+
+  # Only pull requests into main. A stacked pull request that is merged into the
+  # branch of another one says nothing about that other one.
+  def merged_heads
+    @merged_heads ||= JSON.parse(
+      capture("gh", "pr", "list", "--state", "merged", "--base", "main", "--limit", "2000", "--json", "headRefOid")
+    ).map { |pull_request| pull_request["headRefOid"] }
+  end
+
+  # Reads the last reflog entry, because git gc rewrites the file and its mtime.
+  # An empty log means that gc expired every entry, so the worktree is old.
+  def recent?(path)
+    log = File.join(git("-C", path, "rev-parse", "--absolute-git-dir").strip, "logs", "HEAD")
+    return true unless File.exist?(log)
+
+    entry = File.readlines(log, chomp: true).last
+    return false unless entry
+
+    # An entry without a message ends after the time zone. Keep the worktree
+    # when the entry has no time that this can read.
+    moved_at = entry[/> (\d+) [+-]\d{4}(?=\t|\z)/, 1]
+    moved_at.nil? || moved_at.to_i > Time.now.to_i - (@days * DAY)
+  end
+
+  # Changed, untracked and ignored files that no command makes again.
+  def leftovers(path)
+    status = git("--no-optional-locks", "-C", path, "status", "--porcelain", "--untracked-files=all",
+                 "--ignored=matching", "--no-renames", "-z")
+    hidden_files(path) + status.split("\0").filter_map do |line|
+      file = line[3..]
+      next if line.start_with?("!!") && (file.match?(REGENERATED) || same_as_main?(path, file))
+
+      file
+    end
+  end
+
+  # Files with the skip-worktree or assume-unchanged bit. git status does not
+  # show their changes.
+  def hidden_files(path)
+    git("-C", path, "ls-files", "-v").lines(chomp: true).grep(/\A[a-zS] /).map { |line| line[2..] }
+  end
+
+  # A link, or an equal copy of a file in the main checkout (.env).
+  def same_as_main?(path, file)
+    copy = File.join(path, file.chomp("/"))
+    original = File.join(main_checkout, file)
+    File.symlink?(copy) || (File.file?(copy) && File.file?(original) && FileUtils.identical?(copy, original))
+  end
+
+  def main_checkout
+    @main_checkout ||= git("worktree", "list", "--porcelain")[/\Aworktree (.+)$/, 1]
+  end
+
+  def prune_databases
+    require "pg"
+    connection = PG.connect(**{ dbname: "postgres", host: ENV.fetch("POSTGRES_HOST", "localhost"),
+                                port: ENV.fetch("POSTGRES_PORT", 5432), user: ENV["POSTGRES_USER"],
+                                password: ENV["POSTGRES_PASSWORD"] }.compact)
+    old_databases(connection).each do |name|
+      puts "remove  database #{name}"
+      # Without FORCE, Postgres refuses when a session connects in between.
+      connection.exec("DROP DATABASE IF EXISTS #{connection.quote_ident(name)}") if @apply
+    rescue PG::Error => e
+      puts "keep    database #{name} (#{e.message.lines.first.strip})"
+    end
+  rescue PG::Error => e
+    warn "Skipped the databases: #{e.message.lines.first}"
+  end
+
+  # The folder of a database changes when Postgres adds or removes a file in it:
+  # db:test:prepare does, and so does a full spec run (the migration specs).
+  def old_databases(connection)
+    connection.exec_params(<<~'SQL', [ @db_days ]).column_values(0)
+      SELECT datname FROM pg_database
+      WHERE datname LIKE 'calendar\_test\_%'
+        AND (pg_stat_file('base/' || oid, true)).modification < now() - $1::int * interval '1 day'
+        AND NOT EXISTS (SELECT 1 FROM pg_stat_activity WHERE pg_stat_activity.datid = pg_database.oid)
+      ORDER BY datname
+    SQL
+  end
+
+  def git(*arguments) = capture("git", *arguments)
+
+  def capture(*command)
+    output, status = Open3.capture2(*command)
+    abort "#{command.first(3).join(" ")} failed" unless status.success?
+    output
+  end
+end
+
+options = { apply: false, days: 2, db_days: 14 }
+OptionParser.new do |parser|
+  parser.on("--yes", "Remove. Without it, only show the plan.") { options[:apply] = true }
+  parser.on("--days N", Integer, "Keep a worktree whose HEAD moved in the last N days (2)") { |days| options[:days] = days }
+  parser.on("--db-days N", Integer, "Keep a database used in the last N days (14)") { |days| options[:db_days] = days }
+end.parse!
+
+PruneWorktrees.new(**options).run

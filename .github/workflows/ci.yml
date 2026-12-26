@@ -5,6 +5,14 @@ on:
   push:
     branches: [ main ]
 
+# A new push to a pull request or to main cancels the older run. On main this
+# loses nothing: Deploy skips every commit that main has moved past, so only
+# the run for the newest commit can deploy (.github/workflows/deploy.yml). A re-run of an
+# older run waits instead: if it cancelled the newest run, nothing would deploy.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
+
 jobs:
   scan_ruby:
     runs-on: ubuntu-latest
@@ -21,8 +29,28 @@ jobs:
       - name: Scan for common Rails security vulnerabilities using static analysis
         run: bin/brakeman --no-pager
 
+      # A new advisory turns the audit red without a change in the repo. So the
+      # audit runs until these gems pass once, and then not again until they
+      # change. Gems that failed stay red on each later commit, so they never
+      # reach a deploy. gem-audit.yml checks main each day.
+      - name: Look for an earlier gem audit that passed
+        id: gem-audit
+        uses: actions/cache/restore@v6
+        with:
+          path: tmp/gem-audit-passed
+          key: gem-audit-${{ hashFiles('Gemfile', 'Gemfile.lock', 'config/bundler-audit.yml', 'bin/bundler-audit') }}
+          lookup-only: true
+
       - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
+        if: steps.gem-audit.outputs.cache-hit != 'true'
+        run: bin/bundler-audit && touch tmp/gem-audit-passed
+
+      - name: Remember that these gems passed
+        if: steps.gem-audit.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: tmp/gem-audit-passed
+          key: ${{ steps.gem-audit.outputs.cache-primary-key }}
 
       - name: Scan for vulnerable JavaScript packages
         run: bin/importmap audit
@@ -85,9 +113,6 @@ jobs:
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
-
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -101,6 +126,12 @@ jobs:
           RAILS_ENV: test
           HASHID_SALT: ci_test_salt
         run: bin/rails tailwindcss:build
+
+      - name: Check autoloading
+        env:
+          RAILS_ENV: test
+          HASHID_SALT: ci_test_salt
+        run: bin/rails zeitwerk:check
 
       - name: Run tests
         env:
@@ -125,24 +156,3 @@ jobs:
           name: rspec-logs
           path: tmp/rspec-*
           if-no-files-found: ignore
-
-  zeitwerk:
-    runs-on: ubuntu-latest
-    env:
-      RAILS_ENV: test
-      HASHID_SALT: ci_test_salt
-
-    steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
-
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Check autoloading
-        run: bin/rails zeitwerk:check

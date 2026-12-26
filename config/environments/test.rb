@@ -5,6 +5,10 @@ Rails.application.configure do
 
   config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
 
+  # At the default level, debug, one full spec run writes about 65 MB of SQL
+  # to log/test.log. Set RAILS_LOG_LEVEL=debug to see it.
+  config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "warn")
+
   config.consider_all_requests_local = true
   config.cache_store = :null_store
 

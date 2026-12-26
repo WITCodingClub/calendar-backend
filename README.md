@@ -40,6 +40,7 @@ Run `mise tasks` to see all tasks. Common tasks:
 | `mise run security` | Runs Brakeman and bundler-audit |
 | `mise run ci` | Runs lint, security, and tests |
 | `mise run db:reset` | Drops, creates, and seeds the development database |
+| `bin/prune-worktrees` | Lists worktrees of merged PRs and old test databases. Add `--yes` to remove them. |
 
 Put personal overrides in `mise.local.toml`. Git ignores that file.
 
