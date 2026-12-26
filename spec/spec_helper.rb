@@ -28,5 +28,9 @@ RSpec.configure do |config|
   config.disable_monkey_patching!
   config.warnings = true
   config.order = :random
+
+  # Keeps the result of each example, so --only-failures and --next-failure
+  # work after a failed run.
+  config.example_status_persistence_file_path = "tmp/rspec_examples.txt"
   Kernel.srand config.seed
 end
