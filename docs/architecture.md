@@ -143,6 +143,7 @@ Issue #699 set these rules for the dashboard and the sign-in pages. The admin pa
   | `back_link` | A link back to the parent page, when the page has no `page_header` |
   | `section_card` | A card with a titled header. The block is the body |
   | `list_link_row` | One link row with a title, a hint, and a chevron |
+  | `search_form` | The search card of a list page. The block adds the filters |
   | `empty_state` | A card for a list with no items. The block holds the next step |
   | `status_card` | The result card of the OAuth and passkey pages |
 

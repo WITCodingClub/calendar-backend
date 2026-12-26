@@ -4,29 +4,10 @@
 <% grid_last  = schedule.month_date.end_of_month.end_of_week(:monday) %>
 <% cal_weeks  = (grid_first..grid_last).each_slice(7).to_a %>
 
-<%# Navigation %>
-<div class="flex items-center justify-between">
-  <%= link_to path_for.call(view: "month", term_uid: schedule.selected_term.uid, month: prev_month.strftime("%Y-%m")),
-      "aria-label": "Previous month",
-      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
-    <%= icon(:chevron_left, css_class: "w-4 h-4") %>
-    Prev
-  <% end %>
-
-  <div class="text-center">
-    <span class="font-semibold text-on-surface"><%= schedule.month_date.strftime("%B %Y") %></span>
-    <% if schedule.month_date == schedule.today.beginning_of_month %>
-      <span class="ml-2 text-xs bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">This month</span>
-    <% end %>
-  </div>
-
-  <%= link_to path_for.call(view: "month", term_uid: schedule.selected_term.uid, month: next_month.strftime("%Y-%m")),
-      "aria-label": "Next month",
-      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
-    Next
-    <%= icon(:chevron_right, css_class: "w-4 h-4") %>
-  <% end %>
-</div>
+<%= render "dashboard/schedules/period_nav", unit: "month", current: schedule.month_date == schedule.today.beginning_of_month,
+    title: schedule.month_date.strftime("%B %Y"),
+    prev_path: path_for.call(view: "month", term_uid: schedule.selected_term.uid, month: prev_month.strftime("%Y-%m")),
+    next_path: path_for.call(view: "month", term_uid: schedule.selected_term.uid, month: next_month.strftime("%Y-%m")) %>
 
 <div class="m3-card overflow-hidden">
   <%# Weekday headers. Each day cell below is a list with the date as its
@@ -37,7 +18,6 @@
     <% end %>
   </div>
 
-  <%# Calendar rows %>
   <div class="divide-y divide-outline-variant">
     <% cal_weeks.each do |week| %>
       <div class="grid grid-cols-7 divide-x divide-outline-variant">

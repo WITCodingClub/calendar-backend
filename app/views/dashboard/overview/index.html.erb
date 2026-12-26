@@ -39,14 +39,13 @@
     </section>
   <% end %>
 
-  <!-- Status cards -->
   <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
     <% if @current_term %>
       <div class="m3-card p-4">
         <p class="m3-label">Current Term</p>
         <p class="text-lg font-semibold text-on-surface"><%= @current_term.name %></p>
         <% if @enrollment_count %>
-          <p class="text-sm text-on-surface-variant mt-1"><%= @enrollment_count %> course<%= @enrollment_count == 1 ? "" : "s" %></p>
+          <p class="text-sm text-on-surface-variant mt-1"><%= pluralize(@enrollment_count, "course") %></p>
         <% end %>
       </div>
     <% end %>
@@ -76,7 +75,6 @@
     </div>
   </div>
 
-  <!-- Quick nav -->
   <div class="m3-card divide-y divide-outline-variant overflow-hidden">
     <%= render "shared/list_link_row", path: dashboard_schedule_path, title: "My Schedule", hint: "View courses and meeting times" %>
     <%= render "shared/list_link_row", path: dashboard_calendar_preferences_path, title: "Calendar Preferences", hint: "Customize event titles, colors, and reminders" %>

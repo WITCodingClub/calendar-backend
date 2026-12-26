@@ -9,11 +9,7 @@
     <%= render "shared/empty_state", icon: :clipboard_check, message: "No finals schedule yet.",
         hint: "The Registrar publishes it near the end of each term." %>
   <% else %>
-    <%= form_with url: dashboard_finals_path, method: :get, class: "m3-card p-4 flex flex-col sm:flex-row gap-3 sm:items-end" do |f| %>
-      <div class="flex-1">
-        <%= f.label :q, "Search", class: "m3-label" %>
-        <%= f.search_field :q, value: @query, placeholder: "COMP 2350, a title, or a CRN", class: "m3-input w-full" %>
-      </div>
+    <%= render layout: "shared/search_form", locals: { url: dashboard_finals_path, placeholder: "COMP 2350, a title, or a CRN", query: @query } do |f| %>
       <div>
         <%= f.label :term_uid, "Term", class: "m3-label" %>
         <%= f.select :term_uid, options_for_select(@terms.map { |term| [ term.name, term.uid ] }, @term.uid), {}, class: "m3-select w-full" %>
@@ -22,7 +18,6 @@
         <%= f.check_box :mine, { checked: @mine }, "1", nil %>
         Only my exams
       </label>
-      <%= f.submit "Search", name: nil, class: "m3-btn-filled" %>
     <% end %>
 
     <h2 class="text-lg font-semibold text-on-surface" id="finals-term">Finals in <%= @term.name %></h2>

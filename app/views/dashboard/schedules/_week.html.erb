@@ -7,31 +7,10 @@
 <% next_week       = schedule.week_start + 7 %>
 <% this_week_start = schedule.today.beginning_of_week(:monday) %>
 
-<%# Navigation %>
-<div class="flex items-center justify-between">
-  <%= link_to path_for.call(view: "week", term_uid: schedule.selected_term.uid, week_start: prev_week.iso8601),
-      "aria-label": "Previous week",
-      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
-    <%= icon(:chevron_left, css_class: "w-4 h-4") %>
-    Prev
-  <% end %>
-
-  <div class="text-center">
-    <span class="font-semibold text-on-surface">
-      <%= schedule.week_start.strftime("%b %-d") %> – <%= week_days.last.strftime("%b %-d, %Y") %>
-    </span>
-    <% if schedule.week_start == this_week_start %>
-      <span class="ml-2 text-xs bg-primary-container text-on-primary-container px-2 py-0.5 rounded-full">This week</span>
-    <% end %>
-  </div>
-
-  <%= link_to path_for.call(view: "week", term_uid: schedule.selected_term.uid, week_start: next_week.iso8601),
-      "aria-label": "Next week",
-      class: "flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm text-on-surface-variant hover:bg-surface-container-high transition-colors" do %>
-    Next
-    <%= icon(:chevron_right, css_class: "w-4 h-4") %>
-  <% end %>
-</div>
+<%= render "dashboard/schedules/period_nav", unit: "week", current: schedule.week_start == this_week_start,
+    title: "#{schedule.week_start.strftime("%b %-d")} – #{week_days.last.strftime("%b %-d, %Y")}",
+    prev_path: path_for.call(view: "week", term_uid: schedule.selected_term.uid, week_start: prev_week.iso8601),
+    next_path: path_for.call(view: "week", term_uid: schedule.selected_term.uid, week_start: next_week.iso8601) %>
 
 <% if schedule.courses.empty? %>
   <%= render "shared/empty_state",
@@ -63,11 +42,9 @@
           <% end %>
         </div>
 
-        <%# Time grid %>
         <div class="overflow-y-auto" style="max-height: 560px">
           <div class="flex">
 
-            <%# Hour labels %>
             <div class="flex-shrink-0 relative bg-surface-container-low border-r border-outline-variant" aria-hidden="true"
                  style="width: 52px; height: <%= grid_total_px %>px">
               <% (grid_start_hr...grid_end_hr).each do |hour| %>
@@ -78,7 +55,6 @@
               <% end %>
             </div>
 
-            <%# Day columns %>
             <% week_days.each do |day| %>
               <% no_class = schedule.no_class_dates.include?(day) %>
               <% sessions = schedule_sessions_on(schedule, day) %>
@@ -98,7 +74,6 @@
                   <% end %>
                 </div>
 
-                <%# No-class overlay %>
                 <% if no_class %>
                   <div class="absolute inset-0 bg-surface-container/40 pointer-events-none flex items-center justify-center" aria-hidden="true">
                     <span class="text-xs text-on-surface-variant select-none"
@@ -106,7 +81,6 @@
                   </div>
                 <% end %>
 
-                <%# Course blocks %>
                 <ul class="absolute inset-0" aria-label="<%= day.strftime("%A, %B %-d") %>">
                   <% if no_class %>
                     <li class="sr-only">No classes</li>
@@ -117,7 +91,6 @@
                   <% sessions.each do |entry| %>
                     <% course = entry[:course] %>
                     <% mt     = entry[:meeting_time] %>
-                    <% next unless mt[:begin_time].present? && mt[:end_time].present? %>
                     <% bh, bm = mt[:begin_time].split(":").map(&:to_i) %>
                     <% eh, em = mt[:end_time].split(":").map(&:to_i) %>
                     <% b_min  = bh * 60 + bm %>

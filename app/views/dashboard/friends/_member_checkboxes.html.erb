@@ -1,0 +1,11 @@
+<%# The friend checkboxes of a group form. Both forms post member_ids[], with a
+    blank value so that no checked box sends an empty list. Locals: friends,
+    id_prefix, checked_ids. %>
+<%= hidden_field_tag "member_ids[]", "", id: nil %>
+<% friends.each do |friend| %>
+  <label class="flex items-center gap-1 text-xs text-on-surface-variant">
+    <%= check_box_tag "member_ids[]", friend.public_id, checked_ids.include?(friend.id),
+        id: "#{id_prefix}_friend_#{friend.public_id}" %>
+    <%= friend.full_name %>
+  </label>
+<% end %>

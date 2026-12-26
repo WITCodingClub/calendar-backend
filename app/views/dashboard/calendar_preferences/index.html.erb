@@ -8,12 +8,10 @@
       title: "Global Defaults",
       description: "Applied to your classes unless overridden per event type. University calendar events keep their own defaults." do %>
     <div class="px-5 py-4">
-      <%= form_with url: dashboard_calendar_preference_path("global"), method: :patch, class: "space-y-4" do |f| %>
+      <%= form_with model: @global_pref, url: dashboard_calendar_preference_path("global"), method: :patch, class: "space-y-4" do |f| %>
         <div>
           <%= f.label :title_template, "Event title template", class: "m3-label" %>
           <%= f.text_field :title_template,
-              name: "calendar_preference[title_template]",
-              value: @global_pref.title_template,
               placeholder: "{{subject}} {{course_number}} — {{title}}",
               aria: { describedby: "template-tokens" },
               class: "m3-input" %>
@@ -21,8 +19,6 @@
         <div>
           <%= f.label :description_template, "Description template", class: "m3-label" %>
           <%= f.text_area :description_template,
-              name: "calendar_preference[description_template]",
-              value: @global_pref.description_template,
               rows: 3,
               aria: { describedby: "template-tokens" },
               class: "m3-input" %>
@@ -30,8 +26,6 @@
         <div>
           <%= f.label :location_template, "Location template", class: "m3-label" %>
           <%= f.text_field :location_template,
-              name: "calendar_preference[location_template]",
-              value: @global_pref.location_template,
               placeholder: "{{building}} {{room}}",
               aria: { describedby: "template-tokens" },
               class: "m3-input" %>

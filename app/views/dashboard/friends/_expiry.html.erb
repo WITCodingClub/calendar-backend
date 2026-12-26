@@ -1,0 +1,11 @@
+<%# The end date of a friendship or a request. Locals: friendship, friend (the
+    other person), expiry_enabled. %>
+<% if friendship.temporary? %>
+  <p class="text-xs text-on-surface-variant">Ends on <%= friendship.expires_at.to_date.to_fs(:long) %></p>
+<% end %>
+<% if friendship.expiry_proposal? %>
+  <%= render "dashboard/friends/expiry_proposal", friendship: friendship, friend: friend %>
+<% end %>
+<% if expiry_enabled %>
+  <%= render "dashboard/friends/expiry_controls", friendship: friendship, friend: friend %>
+<% end %>

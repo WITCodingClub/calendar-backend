@@ -20,13 +20,7 @@
     <% if friends.any? %>
       <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
         <legend class="sr-only">Friends to put in the new group</legend>
-        <%= hidden_field_tag "member_ids[]", "", id: nil %>
-        <% friends.each do |friend| %>
-          <label class="flex items-center gap-1 text-xs text-on-surface-variant">
-            <%= check_box_tag "member_ids[]", friend.public_id, false, id: "new_group_friend_#{friend.public_id}" %>
-            <%= friend.full_name %>
-          </label>
-        <% end %>
+        <%= render "member_checkboxes", friends: friends, id_prefix: "new_group", checked_ids: [] %>
       </fieldset>
     <% end %>
   <% end %>
@@ -108,14 +102,7 @@
               <p class="text-xs text-on-surface-variant">Leave the end date empty to keep the group. When the date passes, the group is removed. Your friends stay.</p>
               <fieldset class="flex flex-wrap gap-x-4 gap-y-1">
                 <legend class="sr-only">Friends in <%= group.name %></legend>
-                <%= hidden_field_tag "member_ids[]", "", id: nil %>
-                <% friends.each do |friend| %>
-                  <label class="flex items-center gap-1 text-xs text-on-surface-variant">
-                    <%= check_box_tag "member_ids[]", friend.public_id, member_ids.include?(friend.id),
-                        id: "group_#{group.public_id}_friend_#{friend.public_id}" %>
-                    <%= friend.full_name %>
-                  </label>
-                <% end %>
+                <%= render "member_checkboxes", friends: friends, id_prefix: "group_#{group.public_id}", checked_ids: member_ids %>
               </fieldset>
             <% end %>
           </details>

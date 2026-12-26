@@ -5,11 +5,7 @@
       title: "University Events",
       description: "Holidays, term dates, registration, deadlines, and campus events from the WIT calendar." %>
 
-  <%= form_with url: dashboard_university_events_path, method: :get, class: "m3-card p-4 flex flex-col sm:flex-row gap-3 sm:items-end" do |f| %>
-    <div class="flex-1">
-      <%= f.label :q, "Search", class: "m3-label" %>
-      <%= f.search_field :q, value: @query, placeholder: "Thanksgiving", class: "m3-input w-full" %>
-    </div>
+  <%= render layout: "shared/search_form", locals: { url: dashboard_university_events_path, placeholder: "Thanksgiving", query: @query } do |f| %>
     <div>
       <%= f.label :category, "Type", class: "m3-label" %>
       <%= f.select :category, options_for_select(UniversityCalendarEvent::CATEGORIES.map { |category| [ event_category_label(category), category ] }, @category), { include_blank: "All types" }, class: "m3-select w-full" %>
@@ -18,7 +14,6 @@
       <%= f.check_box :past, { checked: @past }, "1", nil %>
       Past events
     </label>
-    <%= f.submit "Search", name: nil, class: "m3-btn-filled" %>
   <% end %>
 
   <% if @events.empty? %>
