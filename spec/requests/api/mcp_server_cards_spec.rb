@@ -37,10 +37,8 @@ RSpec.describe "MCP Server Card", type: :request do
 
     it "gives the same version and description as serverInfo at initialize" do
       token = create(:oauth_access_token, resource_owner_id: create(:user).id)
-      post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: "initialize",
-                                 params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "spec", version: "1" } } }.to_json,
-                       headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
-                                  "Authorization" => "Bearer #{token.plaintext_token}" }
+      mcp_post("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "spec", version: "1" } },
+               token: token.plaintext_token)
       server_info = response.parsed_body.dig("result", "serverInfo")
 
       get "/api/mcp/server-card"

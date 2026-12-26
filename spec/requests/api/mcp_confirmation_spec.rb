@@ -11,17 +11,6 @@ RSpec.describe "Api::Mcp confirmation of a write tool", type: :request do
   let(:elicitation) { { elicitation: { form: {} } } }
   let(:arguments) { { disabled: true, duration_hours: 2 } }
 
-  def headers_for(access_token, modern:, tool: "set_notifications")
-    headers = {
-      "Content-Type"  => "application/json",
-      "Accept"        => "application/json, text/event-stream",
-      "Authorization" => "Bearer #{access_token.plaintext_token}"
-    }
-    return headers unless modern
-
-    headers.merge("MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => "tools/call", "Mcp-Name" => tool)
-  end
-
   # A tools/call on the 2026-07-28 wire, with the client capabilities in _meta.
   def modern_call(capabilities: elicitation, args: arguments, retry_with: nil, access_token: token, tool: "set_notifications")
     params = {
@@ -33,14 +22,13 @@ RSpec.describe "Api::Mcp confirmation of a write tool", type: :request do
       }
     }
     params.merge!(retry_with) if retry_with
-    post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: "tools/call", params: params }.to_json,
-                     headers: headers_for(access_token, modern: true, tool: tool)
+    mcp_post("tools/call", params, token:   access_token.plaintext_token,
+                                   headers: { "MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => "tools/call", "Mcp-Name" => tool })
     response.parsed_body
   end
 
   def legacy_call
-    post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "set_notifications", arguments: arguments } }.to_json,
-                     headers: headers_for(token, modern: false)
+    mcp_post("tools/call", { name: "set_notifications", arguments: arguments }, token: token.plaintext_token)
     response.parsed_body
   end
 

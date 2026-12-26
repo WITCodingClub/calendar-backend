@@ -7,8 +7,6 @@ RSpec.describe McpTools::SetNotifications do
 
   let(:user) { create(:user, :with_calendar) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   it "needs the notifications:write scope" do
     result = described_class.call(server_context: mcp_context(user, scopes: %w[catalog settings:write]), disabled: true)
 

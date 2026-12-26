@@ -5,21 +5,7 @@ require "rails_helper"
 RSpec.describe "Signing in to the dashboard with Google", type: :request do
   let(:email) { "webui@wit.edu" }
 
-  before do
-    OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-      provider:    "google_oauth2",
-      uid:         "google-uid-123",
-      info:        { email: email, first_name: "Web", last_name: "User" },
-      credentials: { token: "access-token", expires_at: 1.hour.from_now.to_i },
-      extra:       { raw_info: { granted_scopes: "email profile" } }
-    )
-  end
-
-  after do
-    OmniAuth.config.mock_auth[:google_oauth2] = nil
-    OmniAuth.config.test_mode = false
-  end
+  before { mock_google_sign_in(uid: "google-uid-123", email: email) }
 
   it "keeps the person signed in after the idle timeout" do
     get "/auth/google_oauth2/callback"
@@ -43,15 +29,7 @@ RSpec.describe "Signing in to the dashboard with Google", type: :request do
     end
   end
   context "when calendar scopes are granted and the Google account is on another user" do
-    before do
-      OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-        provider:    "google_oauth2",
-        uid:         "google-uid-123",
-        info:        { email: email, first_name: "Web", last_name: "User" },
-        credentials: { token: "access-token", expires_at: 1.hour.from_now.to_i },
-        extra:       { raw_info: { granted_scopes: "email profile calendar" } }
-      )
-    end
+    before { mock_google_sign_in(uid: "google-uid-123", email: email, granted_scopes: "email profile calendar") }
 
     it "signs the person in and keeps the other user's credential" do
       other = create(:oauth_credential, uid: "google-uid-123")

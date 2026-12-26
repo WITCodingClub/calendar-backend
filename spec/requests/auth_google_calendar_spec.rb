@@ -11,19 +11,8 @@ RSpec.describe "Adding a Google account to a user", :memory_cache, type: :reques
 
   before do
     allow(GoogleCalendar::Provider).to receive(:new).and_return(service)
-    OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-      provider:    "google_oauth2",
-      uid:         uid,
-      info:        { email: chosen_email, first_name: "Other", last_name: "Account" },
-      credentials: { token: "new-access-token", refresh_token: "new-refresh-token", expires_at: 1.hour.from_now.to_i },
-      extra:       { raw_info: { granted_scopes: "email profile calendar" } }
-    )
-  end
-
-  after do
-    OmniAuth.config.mock_auth[:google_oauth2] = nil
-    OmniAuth.config.test_mode = false
+    mock_google_sign_in(uid: uid, email: chosen_email, granted_scopes: "email profile calendar",
+                        token: "new-access-token", refresh_token: "new-refresh-token")
   end
 
   def failure_message

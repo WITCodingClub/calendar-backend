@@ -1,37 +1,20 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "webauthn/fake_client"
 
 RSpec.describe "Api::Passkeys", type: :request do
   ORIGIN = "http://localhost:3000"
 
   let(:user) { create(:user) }
-  let(:headers) { { "Authorization" => "Bearer #{api_token_for(user)}" } }
+  let(:headers) { auth_headers_for(user) }
   let(:authenticator) { WebAuthn::FakeAuthenticator.new }
   let(:client) { WebAuthn::FakeClient.new(ORIGIN, authenticator: authenticator) }
 
   def unrelated_challenge = SecureRandom.urlsafe_base64(32)
 
-  # Runs the full registration ceremony and returns the stored passkey.
-  def register(nickname: nil, as: headers, with: client)
-    post "/api/user/passkeys/registration_options", headers: as
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-
-    credential = with.create(challenge: challenge)
-
-    post "/api/user/passkeys",
-         params:  { handle: handle, nickname: nickname, credential: credential },
-         headers: as,
-         as:      :json
-
-    Passkey.find_by(external_id: credential["id"])
-  end
-
   describe "registration" do
     it "stores a passkey for the signed-in user" do
-      passkey = register(nickname: "Work laptop")
+      passkey = register_passkey(user, client, nickname: "Work laptop")
 
       expect(response).to have_http_status(:created)
       expect(passkey.user).to eq(user)
@@ -40,7 +23,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "keeps counting past the second unnamed passkey" do
-      3.times { register(with: WebAuthn::FakeClient.new(ORIGIN)) }
+      3.times { register_passkey(user, WebAuthn::FakeClient.new(ORIGIN)) }
 
       expect(user.passkeys.pluck(:nickname)).to contain_exactly("Passkey", "Passkey 2", "Passkey 3")
     end
@@ -82,7 +65,7 @@ RSpec.describe "Api::Passkeys", type: :request do
       challenge = json.dig("options", "challenge")
 
       intruder = create(:user)
-      intruder_headers = { "Authorization" => "Bearer #{api_token_for(intruder)}" }
+      intruder_headers = auth_headers_for(intruder)
 
       post "/api/user/passkeys",
            params: { handle: handle, credential: client.create(challenge: challenge) },
@@ -95,7 +78,7 @@ RSpec.describe "Api::Passkeys", type: :request do
 
   describe "sign-in" do
     it "returns a token for the passkey's owner" do
-      passkey = register
+      passkey = register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       handle    = json["handle"]
@@ -112,7 +95,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "refuses a challenge that was already spent" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       handle    = json["handle"]
@@ -129,7 +112,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "refuses a ceremony run from an origin we do not allow" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       handle    = json["handle"]
@@ -147,7 +130,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "expires a challenge that sat unused" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       handle    = json["handle"]
@@ -164,7 +147,7 @@ RSpec.describe "Api::Passkeys", type: :request do
 
   describe "managing passkeys" do
     it "lists only the signed-in user's passkeys" do
-      register(nickname: "Mine")
+      register_passkey(user, client, nickname: "Mine")
 
       other = create(:user)
       create(:passkey, user: other, nickname: "Theirs")
@@ -223,7 +206,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "revokes the sessions that the removed passkey opened" do
-      passkey = register
+      passkey = register_passkey(user, client)
       post "/api/user/passkeys/authentication_options"
       post "/api/user/passkeys/authenticate",
            params: { handle: json["handle"], credential: client.get(challenge: json.dig("options", "challenge")) },
@@ -327,17 +310,17 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "rejects a nickname the user already uses" do
-      register(nickname: "Laptop")
+      register_passkey(user, client, nickname: "Laptop")
       expect(response).to have_http_status(:created)
 
-      register(nickname: "laptop", with: WebAuthn::FakeClient.new(ORIGIN))
+      register_passkey(user, WebAuthn::FakeClient.new(ORIGIN), nickname: "laptop")
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(user.passkeys.count).to eq(1)
     end
 
     it "rejects a credential that is already registered" do
-      register
+      register_passkey(user, client)
       duplicate = Passkey.last
 
       post "/api/user/passkeys/registration_options", headers: headers
@@ -350,7 +333,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "trims the nickname" do
-      passkey = register(nickname: "  Desk key  ")
+      passkey = register_passkey(user, client, nickname: "  Desk key  ")
 
       expect(passkey.nickname).to eq("Desk key")
     end
@@ -358,7 +341,7 @@ RSpec.describe "Api::Passkeys", type: :request do
 
   describe "sign-in errors" do
     it "rejects a missing or unknown handle" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authenticate", params: { credential: client.get(challenge: unrelated_challenge) }, as: :json
       expect(response).to have_http_status(:unauthorized)
@@ -392,7 +375,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "rejects a registration handle used for sign-in" do
-      register
+      register_passkey(user, client)
       post "/api/user/passkeys/registration_options", headers: headers
 
       post "/api/user/passkeys/authenticate",
@@ -429,7 +412,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "rejects an assertion signed for another challenge" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       handle = json["handle"]
@@ -442,7 +425,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "rejects a replayed assertion whose sign count did not advance" do
-      passkey = register
+      passkey = register_passkey(user, client)
 
       post "/api/user/passkeys/authentication_options"
       post "/api/user/passkeys/authenticate",
@@ -573,7 +556,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "returns a code instead of a token when the page asks for one" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: true), as: :json
 
@@ -583,7 +566,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "trades the code for a token exactly once" do
-      register
+      register_passkey(user, client)
       post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: "true"), as: :json
       code = json["code"]
 
@@ -598,7 +581,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "ends the session that the code opened when the passkey is removed" do
-      passkey = register
+      passkey = register_passkey(user, client)
       post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: true), as: :json
       post "/api/user/passkeys/exchange", params: { code: json["code"] }, as: :json
       token = json["jwt"]
@@ -610,7 +593,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "refuses the code when the passkey is removed during the exchange" do
-      passkey = register
+      passkey = register_passkey(user, client)
       code = PasskeyHandoff.issue!(user: user, purpose: "session", passkey: passkey)
       # The controller read the passkey, and then another request removed it.
       allow(PasskeyHandoff).to receive(:consume).and_wrap_original do |original, **args|
@@ -624,7 +607,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "refuses the code when the passkey was removed before the exchange" do
-      passkey = register
+      passkey = register_passkey(user, client)
       post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: true), as: :json
       code = json["code"]
 
@@ -635,7 +618,7 @@ RSpec.describe "Api::Passkeys", type: :request do
     end
 
     it "returns a token when the handoff flag is false" do
-      register
+      register_passkey(user, client)
 
       post "/api/user/passkeys/authenticate", params: sign_in_params(handoff: "false"), as: :json
 

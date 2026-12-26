@@ -6,10 +6,6 @@ RSpec.describe McpTools::ListTermElectives do
   let(:user) { create(:user) }
   let(:term) { create(:term) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
-  def text(result) = result.content.first[:text]
-
   before do
     list = create(:term_elective_list, term: term, school: "SCDS")
     create(:term_elective_course, term_elective_list: list, subject_code: "COMP", course_number: 2000, heading: "NET Elective")

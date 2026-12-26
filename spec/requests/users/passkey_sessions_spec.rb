@@ -1,24 +1,10 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "webauthn/fake_client"
 
 RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
   let(:user) { create(:user, :with_processed_courses) }
   let(:client) { WebAuthn::FakeClient.new("http://localhost:3000") }
-
-  # Registers a credential the way the API does, so sign-in has something real.
-  def register_passkey(for_user: user, with: client)
-    token = api_token_for(for_user)
-    post "/api/user/passkeys/registration_options", headers: { "Authorization" => "Bearer #{token}" }
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-    post "/api/user/passkeys",
-         params:  { handle: handle, credential: with.create(challenge: challenge) },
-         headers: { "Authorization" => "Bearer #{token}" },
-         as:      :json
-    for_user.passkeys.last
-  end
 
   it "offers the passkey button on the sign-in page" do
     get "/users/sign_in"
@@ -27,7 +13,7 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
   end
 
   it "signs the person in and sends them where they belong" do
-    passkey = register_passkey
+    passkey = register_passkey(user, client)
 
     post "/users/passkey/options"
     expect(response).to have_http_status(:ok)
@@ -48,7 +34,7 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
   end
 
   it "remembers the person past the idle timeout" do
-    register_passkey
+    register_passkey(user, client)
 
     post "/users/passkey/options"
     handle    = json["handle"]

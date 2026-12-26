@@ -5,13 +5,7 @@ require "rails_helper"
 RSpec.describe "Api::Mcp", type: :request do
   let(:user)  { create(:user) }
   let(:token) { create(:oauth_access_token, resource_owner_id: user.id) }
-  let(:headers) do
-    {
-      "Content-Type"  => "application/json",
-      "Accept"        => "application/json, text/event-stream",
-      "Authorization" => "Bearer #{token.plaintext_token}"
-    }
-  end
+  let(:headers) { mcp_request_headers(token.plaintext_token) }
 
   def rpc(method, params = {}, with: headers)
     post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: method, params: params }.to_json, headers: with

@@ -4,7 +4,7 @@ require "rails_helper"
 
 RSpec.describe "Api::CalendarPreferences", type: :request do
   let(:user) { create(:user, :with_calendar) }
-  let(:headers) { { "Authorization" => "Bearer #{api_token_for(user)}" } }
+  let(:headers) { auth_headers_for(user) }
 
   def university_preference = user.calendar_preferences.find_by(scope: :uni_cal_global)
 

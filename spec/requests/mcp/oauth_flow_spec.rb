@@ -12,27 +12,7 @@ RSpec.describe "MCP OAuth flow", type: :request do
   let(:resource) { "http://www.example.com/api/mcp" }
   let(:mcp_headers) { { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream" } }
 
-  before do
-    OmniAuth.config.test_mode = true
-    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-      provider:    "google_oauth2",
-      uid:         "google-uid-mcp",
-      info:        { email: "mcp.student@wit.edu", first_name: "Mcp", last_name: "Student" },
-      credentials: { token: "synthetic-access-token", expires_at: 1.hour.from_now.to_i },
-      extra:       { raw_info: { granted_scopes: "email profile" } }
-    )
-  end
-
-  after do
-    OmniAuth.config.mock_auth[:google_oauth2] = nil
-    OmniAuth.config.test_mode = false
-  end
-
-  def mcp_call(token, method, params = {})
-    post "/api/mcp",
-         params:  { jsonrpc: "2.0", id: 1, method: method, params: params }.to_json,
-         headers: mcp_headers.merge("Authorization" => "Bearer #{token}")
-  end
+  before { mock_google_sign_in(uid: "google-uid-mcp", email: "mcp.student@wit.edu") }
 
   def authorize_params(client_id)
     {
@@ -108,12 +88,12 @@ RSpec.describe "MCP OAuth flow", type: :request do
 
     # 7. The MCP server answers with the tools. A tool whose box was not
     # checked answers a tool error.
-    mcp_call(tokens["access_token"], "tools/list")
+    mcp_post("tools/list", token: tokens["access_token"])
     expect(response).to have_http_status(:ok)
     tool_names = response.parsed_body.dig("result", "tools").pluck("name")
     expect(tool_names).to match_array(McpTools.names)
 
-    mcp_call(tokens["access_token"], "tools/call", { name: "list_friends", arguments: {} })
+    mcp_post("tools/call", { name: "list_friends", arguments: {} }, token: tokens["access_token"])
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body.dig("result", "isError")).to be(true)
     expect(response.parsed_body.dig("result", "content", 0, "text")).to include('"Your friends" permission')
@@ -128,7 +108,7 @@ RSpec.describe "MCP OAuth flow", type: :request do
     refreshed = response.parsed_body
     expect(refreshed["refresh_token"]).not_to eq(tokens["refresh_token"])
 
-    mcp_call(refreshed["access_token"], "tools/list")
+    mcp_post("tools/list", token: refreshed["access_token"])
     expect(response).to have_http_status(:ok)
 
     # 9. The old refresh token stops working once the new token is used.
@@ -144,7 +124,7 @@ RSpec.describe "MCP OAuth flow", type: :request do
     delete dashboard_connected_app_path(application)
     expect(response).to redirect_to(dashboard_settings_path)
 
-    mcp_call(refreshed["access_token"], "tools/list")
+    mcp_post("tools/list", token: refreshed["access_token"])
     expect(response).to have_http_status(:unauthorized)
     expect(response.headers["WWW-Authenticate"]).to include('error="invalid_token"')
   end
@@ -192,7 +172,7 @@ RSpec.describe "MCP OAuth flow", type: :request do
     }
 
     expect(response).to have_http_status(:ok)
-    mcp_call(response.parsed_body["access_token"], "tools/list")
+    mcp_post("tools/list", token: response.parsed_body["access_token"])
     expect(response).to have_http_status(:ok)
   end
 end

@@ -34,10 +34,6 @@ RSpec.describe GoogleCalendar::Provider do
     provider.update_specific_events([ event ], force: force)
   end
 
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: { "Content-Type" => "application/json" } }
-  end
-
   describe "#create" do
     it "inserts the event and tracks it with a row" do
       insert = stub_request(:post, events_url)

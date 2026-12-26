@@ -7,10 +7,6 @@ RSpec.describe McpTools::ListPrograms do
   let!(:older) { create(:catalog_year, :imported, start_year: 2023) }
   let!(:newer) { create(:catalog_year, :imported, start_year: 2024) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
-  def text(result) = result.content.first[:text]
-
   before do
     major = create(:degree_program, slug: "widget-design-bs", name: "Widget Design, B.S.")
     create(:requirement_set, degree_program: major, catalog_year: newer, name: "Widget Design, B.S.")

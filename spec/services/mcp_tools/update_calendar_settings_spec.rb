@@ -7,8 +7,6 @@ RSpec.describe McpTools::UpdateCalendarSettings do
 
   let(:user) { create(:user) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   it "needs the settings:write scope" do
     result = described_class.call(server_context: mcp_context(user, scopes: %w[catalog]), level: "all_classes", color: "sage")
 

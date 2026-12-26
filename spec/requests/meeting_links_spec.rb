@@ -184,21 +184,7 @@ RSpec.describe "Public meeting link page", type: :request do
   end
 
   describe "signing in from the link" do
-    before do
-      OmniAuth.config.test_mode = true
-      OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-        provider:    "google_oauth2",
-        uid:         "google-uid-guest",
-        info:        { email: "signed.guest@wit.edu", first_name: "Signed", last_name: "Guest" },
-        credentials: { token: "synthetic-access-token", expires_at: 1.hour.from_now.to_i },
-        extra:       { raw_info: { granted_scopes: "email profile" } }
-      )
-    end
-
-    after do
-      OmniAuth.config.mock_auth[:google_oauth2] = nil
-      OmniAuth.config.test_mode = false
-    end
+    before { mock_google_sign_in(uid: "google-uid-guest", email: "signed.guest@wit.edu") }
 
     it "sends the guest to sign in, then back to the link" do
       get "#{path}/sign_in"

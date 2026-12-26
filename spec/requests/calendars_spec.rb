@@ -47,13 +47,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
     }.to_h
   end
 
-  def final_exam_queries
-    count = 0
-    counter = ->(*, payload) { count += 1 if payload[:sql].include?(%("final_exams")) && !payload[:cached] }
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
-    count
-  end
-
   it "ends each class the day before its own final" do
     user = student_in(%w[11111 22222 33333])
     final_for(11111, Date.new(2026, 12, 10))
@@ -75,8 +68,8 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
     three = student_in(%w[22222 33333 44444])
     %w[11111 22222 33333 44444].each_with_index { |crn, i| final_for(crn, Date.new(2026, 12, 3 + i)) }
 
-    one_count   = final_exam_queries { get "/calendar/#{one.calendar_token}" }
-    three_count = final_exam_queries { get "/calendar/#{three.calendar_token}" }
+    one_count   = count_queries(matching: /"final_exams"/) { get "/calendar/#{one.calendar_token}" }
+    three_count = count_queries(matching: /"final_exams"/) { get "/calendar/#{three.calendar_token}" }
 
     expect(response).to have_http_status(:ok)
     expect(three_count).to eq(one_count)

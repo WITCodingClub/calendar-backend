@@ -6,10 +6,6 @@ RSpec.describe McpTools::FindSchedules, :schedule_builder do
   let(:user) { create(:user) }
   let(:term) { create(:term) }
 
-  def call(scopes: McpTools::Scopes::NAMES, **arguments)
-    described_class.call(server_context: mcp_context(user, scopes: scopes), **arguments)
-  end
-
   before do
     create(:catalog_course, subject_code: "COMP", course_number: 3350)
     lecture = create(:course, term: term, crn: 20410, subject: "Computer Science (COMP)", course_number: 3350)

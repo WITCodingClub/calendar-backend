@@ -7,8 +7,6 @@ RSpec.describe McpTools::UniversityEvents do
 
   around { |example| travel_to(Time.zone.local(2026, 10, 14, 12)) { example.run } }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   def event(summary, on:, category: "holiday")
     create(:university_calendar_event, summary: summary, category: category,
                                        start_time: on.in_time_zone.change(hour: 9), end_time: on.in_time_zone.change(hour: 10))

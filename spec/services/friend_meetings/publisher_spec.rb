@@ -42,10 +42,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
 
   def publication(provider) = meeting.publications.find_by!(provider: provider)
 
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: { "Content-Type" => "application/json" } }
-  end
-
   describe "#calendar_providers" do
     it "lists the providers that have a course calendar" do
       with_both_calendars

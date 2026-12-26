@@ -7,12 +7,6 @@ RSpec.describe McpTools::MyDegreeProgress, :degree_planning do
   let!(:catalog_year) { create(:catalog_year, :imported, start_year: 2025) }
   let(:major) { create(:degree_program, slug: "widget-design-bs") }
 
-  def call(scopes: McpTools::Scopes::NAMES, **arguments)
-    described_class.call(server_context: mcp_context(user, scopes: scopes), **arguments)
-  end
-
-  def text(result) = result.content.first[:text]
-
   it "needs the programs:read scope, which a legacy read token does not have" do
     result = call(scopes: McpTools::Scopes.expand("read"))
 

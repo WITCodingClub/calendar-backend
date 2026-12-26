@@ -91,70 +91,30 @@ RSpec.describe MeetingLinks::Booking do
   end
 end
 
-# Two guests pick at the same moment. Each thread has its own database
-# connection, so this group runs outside the test transaction and removes its
-# own rows.
-RSpec.describe MeetingLinks::Booking, "with two guests at once" do
-  self.use_transactional_tests = false
-
-  let!(:owner) { create(:user) }
-  let!(:link) do
-    create(:meeting_link, user: owner, starts_on: 2.days.from_now.to_date.next_weekday, ends_on: 2.days.from_now.to_date.next_weekday)
-  end
-
-  before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
-
-  after do
-    MeetingLink.where(user: owner).delete_all
-    FriendMeeting.where(user: owner).destroy_all
-    owner.destroy!
-  end
-
-  it "books exactly one meeting" do
-    slots   = MeetingLinks::Slots.new(link).call.first(2)
+# For the groups below: each books two times at the same moment. Each thread
+# has its own database connection.
+module SimultaneousBookings
+  # Runs the block once for each input, all released together, and returns the
+  # results.
+  def run_together(inputs)
     ready   = Queue.new
     go      = Queue.new
     results = Queue.new
 
-    threads = slots.each_with_index.map do |slot, index|
+    threads = inputs.each_with_index.map do |input, index|
       Thread.new do
         ActiveRecord::Base.connection_pool.with_connection do
           ready << true
           go.pop
-          described_class.call(link: MeetingLink.find(link.id), start_time: slot.start_time.iso8601,
-                               guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
-          results << :booked
-        rescue described_class::Gone
-          results << :gone
+          results << yield(input, index)
         end
       end
     end
 
-    2.times { ready.pop }
-    2.times { go << true }
+    inputs.size.times { ready.pop }
+    inputs.size.times { go << true }
     threads.each(&:join)
-
-    expect(Array.new(results.size) { results.pop }).to contain_exactly(:booked, :gone)
-    expect(FriendMeeting.where(user: owner).count).to eq(1)
-    expect(link.reload.friend_meeting).to be_present
-  end
-end
-
-# Two guests pick the same time on two links of the same owner. Each link
-# row is its own lock, so only a lock on the owner stops a double booking.
-RSpec.describe MeetingLinks::Booking, "with two links of one owner at once" do
-  self.use_transactional_tests = false
-
-  let!(:owner) { create(:user) }
-  let(:day)    { 2.days.from_now.to_date.next_weekday }
-  let!(:links) { create_list(:meeting_link, 2, user: owner, starts_on: day, ends_on: day) }
-
-  before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
-
-  after do
-    MeetingLink.where(user: owner).delete_all
-    FriendMeeting.where(user: owner).destroy_all
-    owner.destroy!
+    Array.new(results.size) { results.pop }
   end
 
   # Each booking waits after it finds the slot free, so without the owner
@@ -174,33 +134,78 @@ RSpec.describe MeetingLinks::Booking, "with two links of one owner at once" do
       slots
     end
   end
+end
 
-  it "books the slot once and tells the second guest to pick another time" do
-    start   = MeetingLinks::Slots.new(links.first).call.first.start_time.iso8601
-    ready   = Queue.new
-    go      = Queue.new
-    results = Queue.new
-    slow_down_slot_checks
+# Two guests pick at the same moment. Each thread has its own database
+# connection, so this group runs outside the test transaction and removes its
+# own rows.
+RSpec.describe MeetingLinks::Booking, "with two guests at once" do
+  include SimultaneousBookings
 
-    threads = links.each_with_index.map do |link, index|
-      Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          ready << true
-          go.pop
-          described_class.call(link: MeetingLink.find(link.id), start_time: start,
-                               guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
-          results << :booked
-        rescue described_class::Invalid
-          results << :taken
-        end
-      end
+  self.use_transactional_tests = false
+
+  let!(:owner) { create(:user) }
+  let!(:link) do
+    create(:meeting_link, user: owner, starts_on: 2.days.from_now.to_date.next_weekday, ends_on: 2.days.from_now.to_date.next_weekday)
+  end
+
+  before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
+
+  after do
+    MeetingLink.where(user: owner).delete_all
+    FriendMeeting.where(user: owner).destroy_all
+    owner.destroy!
+  end
+
+  it "books exactly one meeting" do
+    slots = MeetingLinks::Slots.new(link).call.first(2)
+
+    results = run_together(slots) do |slot, index|
+      described_class.call(link: MeetingLink.find(link.id), start_time: slot.start_time.iso8601,
+                           guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
+      :booked
+    rescue described_class::Gone
+      :gone
     end
 
-    2.times { ready.pop }
-    2.times { go << true }
-    threads.each(&:join)
+    expect(results).to contain_exactly(:booked, :gone)
+    expect(FriendMeeting.where(user: owner).count).to eq(1)
+    expect(link.reload.friend_meeting).to be_present
+  end
+end
 
-    expect(Array.new(results.size) { results.pop }).to contain_exactly(:booked, :taken)
+# Two guests pick the same time on two links of the same owner. Each link
+# row is its own lock, so only a lock on the owner stops a double booking.
+RSpec.describe MeetingLinks::Booking, "with two links of one owner at once" do
+  include SimultaneousBookings
+
+  self.use_transactional_tests = false
+
+  let!(:owner) { create(:user) }
+  let(:day)    { 2.days.from_now.to_date.next_weekday }
+  let!(:links) { create_list(:meeting_link, 2, user: owner, starts_on: day, ends_on: day) }
+
+  before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
+
+  after do
+    MeetingLink.where(user: owner).delete_all
+    FriendMeeting.where(user: owner).destroy_all
+    owner.destroy!
+  end
+
+  it "books the slot once and tells the second guest to pick another time" do
+    start = MeetingLinks::Slots.new(links.first).call.first.start_time.iso8601
+    slow_down_slot_checks
+
+    results = run_together(links) do |link, index|
+      described_class.call(link: MeetingLink.find(link.id), start_time: start,
+                           guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
+      :booked
+    rescue described_class::Invalid
+      :taken
+    end
+
+    expect(results).to contain_exactly(:booked, :taken)
     expect(FriendMeeting.where(user: owner).count).to eq(1)
   end
 end
@@ -209,6 +214,8 @@ end
 # link takes a key share lock on the guest's user row (the foreign key), so
 # a booking that locked only its owner could deadlock with the other one.
 RSpec.describe MeetingLinks::Booking, "with two people booking each other at once" do
+  include SimultaneousBookings
+
   self.use_transactional_tests = false
 
   let!(:first_person)  { create(:user) }
@@ -226,48 +233,19 @@ RSpec.describe MeetingLinks::Booking, "with two people booking each other at onc
     people.each(&:destroy!)
   end
 
-  def slow_down_slot_checks
-    both_checked = Concurrent::CountDownLatch.new(2)
-    allow(MeetingLinks::Slots).to receive(:new).and_wrap_original do |original, *args, **options|
-      slots = original.call(*args, **options)
-      allow(slots).to receive(:find).and_wrap_original do |find, *find_args|
-        found = find.call(*find_args)
-        # Wait for the other booking's check. A lock holds the other booking
-        # back, so this waits out the timeout and then saves.
-        both_checked.count_down
-        both_checked.wait(0.5)
-        found
-      end
-      slots
-    end
-  end
-
   it "books both without a deadlock" do
-    slots   = MeetingLinks::Slots.new(first_link).call
-    ready   = Queue.new
-    go      = Queue.new
-    results = Queue.new
+    slots = MeetingLinks::Slots.new(first_link).call
     slow_down_slot_checks
 
     bookings = [ [ second_link, first_person, slots.first ], [ first_link, second_person, slots.last ] ]
-    threads  = bookings.each_with_index.map do |(link, guest, slot), index|
-      Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          ready << true
-          go.pop
-          described_class.call(link: MeetingLink.find(link.id), start_time: slot.start_time.iso8601, guest_user: guest,
-                               guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
-          results << :booked
-        rescue StandardError => e
-          results << e.class
-        end
-      end
+    results  = run_together(bookings) do |(link, guest, slot), index|
+      described_class.call(link: MeetingLink.find(link.id), start_time: slot.start_time.iso8601, guest_user: guest,
+                           guest_name: "Sample Guest #{index}", guest_email: "guest#{index}@example.com")
+      :booked
+    rescue StandardError => e
+      e.class
     end
 
-    2.times { ready.pop }
-    2.times { go << true }
-    threads.each(&:join)
-
-    expect(Array.new(results.size) { results.pop }).to eq(%i[booked booked])
+    expect(results).to eq(%i[booked booked])
   end
 end

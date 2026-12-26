@@ -24,6 +24,10 @@ module GoogleApiStubs
   def google_revoke_url
     GOOGLE_REVOKE_URL
   end
+
+  def google_error(status)
+    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: { "Content-Type" => "application/json" } }
+  end
 end
 
 RSpec.configure do |config|
