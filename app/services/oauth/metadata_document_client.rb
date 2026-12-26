@@ -41,7 +41,8 @@ module Oauth
       document
     rescue JSON::ParserError
       raise FetchError, "the client metadata document is not valid JSON"
-    rescue Timeout::Error, SystemCallError, SocketError, OpenSSL::SSL::SSLError, IOError, Net::HTTPBadResponse, Zlib::Error => e
+    rescue Timeout::Error, SystemCallError, SocketError, OpenSSL::SSL::SSLError, IOError, Zlib::Error,
+           Net::HTTPBadResponse, Net::HTTPHeaderSyntaxError, Net::ProtocolError => e
       raise FetchError, "could not fetch the client metadata document (#{e.class.name})"
     end
 

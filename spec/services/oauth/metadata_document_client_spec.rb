@@ -69,10 +69,12 @@ RSpec.describe Oauth::MetadataDocumentClient do
     expect { fetch }.to raise_error(described_class::FetchError, /could not fetch.*Timeout::Error/)
   end
 
-  it "turns a body that does not decompress into a fetch error" do
-    stub_request(:get, url).to_raise(Zlib::GzipFile::Error.new("not in gzip format"))
+  it "turns a body that does not decompress or a malformed header into a fetch error" do
+    [ Zlib::DataError.new("incorrect header check"), Net::HTTPHeaderSyntaxError.new("wrong Content-Length format") ].each do |error|
+      stub_request(:get, url).to_raise(error)
 
-    expect { fetch }.to raise_error(described_class::FetchError, /could not fetch/)
+      expect { fetch }.to raise_error(described_class::FetchError, /could not fetch.*#{error.class}/)
+    end
   end
 
   describe ".blocked?" do
