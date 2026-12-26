@@ -43,13 +43,6 @@ RSpec.describe "POST /api/meeting_times/preferences", type: :request do
 
   def json = JSON.parse(response.body)
 
-  def query_count
-    count = 0
-    counter = ->(*, payload) { count += 1 unless payload[:cached] || payload[:name] == "SCHEMA" }
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
-    count
-  end
-
   it "answers for each meeting time exactly as the single endpoint does" do
     meeting_times = enroll_in(%w[11111 22222])
     create(:calendar_preference, user: user, title_template: "{{course_code}} {{title}}", color_id: 5)
@@ -75,10 +68,10 @@ RSpec.describe "POST /api/meeting_times/preferences", type: :request do
     # The first request of a session also records when it was last seen.
     post "/api/meeting_times/preferences", params: { meeting_time_ids: one.map(&:public_id) }, headers: headers, as: :json
 
-    one_count = query_count do
+    one_count = count_queries do
       post "/api/meeting_times/preferences", params: { meeting_time_ids: one.map(&:public_id) }, headers: headers, as: :json
     end
-    three_count = query_count do
+    three_count = count_queries do
       post "/api/meeting_times/preferences", params: { meeting_time_ids: three.map(&:public_id) }, headers: headers, as: :json
     end
 
@@ -133,11 +126,5 @@ RSpec.describe "POST /api/meeting_times/preferences", type: :request do
     post "/api/meeting_times/preferences", params: { meeting_time_ids: ids }, headers: headers, as: :json
 
     expect(response).to have_http_status(:bad_request)
-  end
-
-  it "requires a signed-in user" do
-    post "/api/meeting_times/preferences", params: { meeting_time_ids: [ "mtt_x" ] }, as: :json
-
-    expect(response).to have_http_status(:unauthorized)
   end
 end

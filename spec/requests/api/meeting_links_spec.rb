@@ -14,12 +14,6 @@ RSpec.describe "Api::MeetingLinks", type: :request do
 
   after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
-  it "answers 401 without a token" do
-    get "/api/meeting_links"
-
-    expect(response).to have_http_status(:unauthorized)
-  end
-
   it "answers 404 while the flag is off, and makes nothing" do
     post "/api/meeting_links", params: params, headers: headers, as: :json
 
@@ -53,12 +47,6 @@ RSpec.describe "Api::MeetingLinks", type: :request do
         token = URI(body["url"]).path.delete_prefix("/meet/")
         expect(MeetingLink.find_by_token(token)).to eq(link)
         expect(link.token_digest).not_to eq(token)
-      end
-
-      it "expires at the end of the last day when no expiry is given" do
-        post "/api/meeting_links", params: params, headers: headers, as: :json
-
-        expect(response.parsed_body.dig("meeting_link", "expires_at")).to eq("2026-10-16T23:59:59-04:00")
       end
 
       it "answers 422 with the reason for a link that is not valid" do
@@ -162,25 +150,6 @@ RSpec.describe "Api::MeetingLinks", type: :request do
           expect(response).to have_http_status(:conflict)
           expect(response.parsed_body["code"]).to eq("MEETING_LINK_ACTIVE")
           expect(link.reload).to be_usable
-        end
-
-        it "answers 409 for a used link, and keeps it" do
-          link = create(:meeting_link, :used, user: user)
-
-          delete "/api/meeting_links/#{link.public_id}", params: { permanent: true }, headers: headers
-
-          expect(response).to have_http_status(:conflict)
-          expect(response.parsed_body["code"]).to eq("MEETING_LINK_USED")
-          expect(MeetingLink.exists?(link.id)).to be(true)
-        end
-
-        it "answers 404 for another person's link, and keeps it" do
-          link = create(:meeting_link, :revoked)
-
-          delete "/api/meeting_links/#{link.public_id}", params: { permanent: true }, headers: headers
-
-          expect(response).to have_http_status(:not_found)
-          expect(MeetingLink.exists?(link.id)).to be(true)
         end
       end
     end

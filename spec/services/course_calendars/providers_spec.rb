@@ -66,8 +66,6 @@ RSpec.describe CourseCalendars::Providers do
   end
 
   describe ".syncs?" do
-    let(:user) { create(:user) }
-
     it "is false for a person whose Microsoft calendar the flag keeps out" do
       create(:course_calendar, :microsoft, oauth_credential: create(:oauth_credential, :microsoft, user: user))
 

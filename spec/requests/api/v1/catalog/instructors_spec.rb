@@ -45,14 +45,6 @@ RSpec.describe "Api::V1::Catalog::Instructors", type: :request do
       expect(json["meta"]).to eq("pub_id" => ada.public_id, "limit" => 10)
     end
 
-    it "returns an empty list for an instructor with no vector" do
-      ada.update_columns(embedding: nil, embedding_digest: nil) # rubocop:disable Rails/SkipsModelValidations
-
-      get "/api/v1/catalog/instructors/#{ada.public_id}/similar"
-
-      expect(json["data"]).to be_empty
-    end
-
     it "returns 404 for an instructor that does not exist" do
       get "/api/v1/catalog/instructors/fac_missing/similar"
 

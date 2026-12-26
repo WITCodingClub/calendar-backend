@@ -309,8 +309,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
   end
 
   describe "#remove" do
-    let(:destinations) { %w[google microsoft ics] }
-
     it "deletes each provider event with a cancellation, then the meeting" do
       with_both_calendars
       create(:calendar_event, :for_friend_meeting, friend_meeting: meeting, course_calendar: google_calendar, external_event_id: "gcal_synthetic_meeting")

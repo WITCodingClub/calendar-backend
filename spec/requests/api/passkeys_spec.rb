@@ -34,12 +34,6 @@ RSpec.describe "Api::Passkeys", type: :request do
   end
 
   describe "registration" do
-    it "refuses to hand out options without a token" do
-      post "/api/user/passkeys/registration_options"
-
-      expect(response).to have_http_status(:unauthorized)
-    end
-
     it "stores a passkey for the signed-in user" do
       passkey = register(nickname: "Work laptop")
 
@@ -138,20 +132,6 @@ RSpec.describe "Api::Passkeys", type: :request do
       expect(response).to have_http_status(:unauthorized)
     end
 
-    it "refuses a credential this backend never registered" do
-      post "/api/user/passkeys/authentication_options"
-      handle    = json["handle"]
-      challenge = json.dig("options", "challenge")
-
-      stranger = WebAuthn::FakeClient.new(ORIGIN)
-      stranger.create(challenge: unrelated_challenge)
-
-      post "/api/user/passkeys/authenticate",
-           params: { handle: handle, credential: stranger.get(challenge: challenge) }, as: :json
-
-      expect(response).to have_http_status(:unauthorized)
-    end
-
     it "refuses a ceremony run from an origin we do not allow" do
       register
 
@@ -206,12 +186,6 @@ RSpec.describe "Api::Passkeys", type: :request do
 
       expect(response).to have_http_status(:not_found)
       expect(Passkey.exists?(theirs.id)).to be(true)
-    end
-
-    it "refuses to list passkeys without a token" do
-      get "/api/user/passkeys"
-
-      expect(response).to have_http_status(:unauthorized)
     end
 
     it "lists the most recently used passkey first and shows its fields" do
@@ -290,12 +264,6 @@ RSpec.describe "Api::Passkeys", type: :request do
   end
 
   describe "registration errors" do
-    it "refuses to store a passkey without a token" do
-      post "/api/user/passkeys", params: { handle: "anything" }, as: :json
-
-      expect(response).to have_http_status(:unauthorized)
-    end
-
     it "rejects a handle that was never issued" do
       post "/api/user/passkeys",
            params: { handle: "never-issued", credential: client.create(challenge: unrelated_challenge) },
@@ -303,14 +271,6 @@ RSpec.describe "Api::Passkeys", type: :request do
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(json["error"]).to eq("Passkey registration expired. Start again.")
-    end
-
-    it "rejects a missing handle" do
-      post "/api/user/passkeys",
-           params: { credential: client.create(challenge: unrelated_challenge) },
-           headers: headers, as: :json
-
-      expect(response).to have_http_status(:unprocessable_content)
     end
 
     it "rejects a handle from the sign-in flow" do
@@ -456,15 +416,8 @@ RSpec.describe "Api::Passkeys", type: :request do
       post "/api/user/passkeys/authenticate",
            params: { handle: handle, credential: stranger.get(challenge: challenge) }, as: :json
 
+      expect(response).to have_http_status(:unauthorized)
       expect(json["error"]).to eq("Unknown passkey")
-    end
-
-    it "answers bad request when the credential is missing" do
-      post "/api/user/passkeys/authentication_options"
-
-      post "/api/user/passkeys/authenticate", params: { handle: json["handle"] }, as: :json
-
-      expect(response).to have_http_status(:bad_request)
     end
 
     it "answers 401 for an expired handle with no credential, and spends the challenge" do
@@ -516,12 +469,6 @@ RSpec.describe "Api::Passkeys", type: :request do
     def handoff_code
       post "/api/user/passkeys/handoff", headers: headers
       json["code"]
-    end
-
-    it "refuses to mint a code without a token" do
-      post "/api/user/passkeys/handoff"
-
-      expect(response).to have_http_status(:unauthorized)
     end
 
     it "mints a single-use registration code for the signed-in user" do

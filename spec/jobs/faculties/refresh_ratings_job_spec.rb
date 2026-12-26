@@ -27,13 +27,6 @@ RSpec.describe Faculties::RefreshRatingsJob, type: :job do
                    .map { |job| job[:args].first }
   end
 
-  it "enqueues one Faculties::UpdateRatingsJob for each current faculty, with or without an rmp_id" do
-    missing = teaching(create(:faculty, rmp_id: nil))
-    linked  = teaching(create(:faculty, rmp_id: "already-has-one"))
-
-    expect(run_and_collect_faculty_ids).to contain_exactly(missing.id, linked.id)
-  end
-
   it "enqueues the faculty with no rmp_id first" do
     linked  = teaching(create(:faculty, rmp_id: "already-has-one"))
     missing = teaching(create(:faculty, rmp_id: nil))

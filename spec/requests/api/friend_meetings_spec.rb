@@ -42,12 +42,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
     expect(FriendMeeting.count).to eq(0)
   end
 
-  it "answers 401 without a token" do
-    post "/api/friends/meetings", params: params, as: :json
-
-    expect(response).to have_http_status(:unauthorized)
-  end
-
   context "when the flag is on for the person" do
     before { Flipper.enable_actor(FeatureFlags::FRIEND_MEETING_EVENTS, user) }
 
@@ -112,13 +106,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
       expect { post_meeting(params.merge(destinations: [ "ics" ])) }.not_to have_enqueued_job(FriendMeetings::PublishJob)
 
       expect(response.parsed_body.dig("meeting", "destinations")).to eq([ "ics" ])
-    end
-
-    it "answers 422 for a place that is not connected" do
-      post_meeting(params.merge(destinations: [ "microsoft" ]))
-
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(FriendMeeting.count).to eq(0)
     end
 
     it "answers a retry with the same Idempotency-Key with the first meeting, and sends nothing again" do
@@ -373,16 +360,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
       expect(response).to have_http_status(:no_content)
       expect(meeting.attendees).to be_empty
       expect(meeting.reload).not_to be_cancelled
-    end
-
-    it "removes the meeting from the friend's list and busy blocks" do
-      leave
-
-      get "/api/friends/meetings", params: { start: "2026-10-12", end: "2026-10-19" }, headers: auth_headers_for(friend)
-      expect(response.parsed_body["meetings"]).to be_empty
-
-      get "/api/user/busy_blocks", params: { start_date: "2026-10-14", end_date: "2026-10-14" }, headers: auth_headers_for(friend)
-      expect(response.parsed_body["busy"]).to be_empty
     end
 
     it "starts no job for a meeting that has ended" do

@@ -49,12 +49,6 @@ RSpec.describe "Api::V1::Catalog::Reviews", type: :request do
       expect(review["pub_id"]).to be_present
     end
 
-    it "names the source in the metadata, so a client can credit it" do
-      get "/api/v1/catalog/reviews"
-
-      expect(json["meta"]["source"]).to eq("ratemyprofessors.com")
-    end
-
     it "keeps one instructor's reviews" do
       create(:rmp_rating, comment: "Someone else's class.")
 

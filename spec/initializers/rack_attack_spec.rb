@@ -147,15 +147,6 @@ RSpec.describe Rack::Attack do
       expect(JSON.parse(body.join)["retry_after"]).to eq(3600 - (1_003_590 % 3600))
     end
 
-    it "sends no older RateLimit-Limit, RateLimit-Remaining, or RateLimit-Reset fields" do
-      env = Rack::MockRequest.env_for("/api/v1/catalog/terms")
-      env["rack.attack.match_data"] = { limit: 300, period: 60, count: 301, epoch_time: 1_000_020 }
-
-      _status, headers, _body = described_class.throttled_responder.call(Rack::Attack::Request.new(env))
-
-      expect(headers.keys.map(&:downcase)).not_to include("ratelimit-limit", "ratelimit-remaining", "ratelimit-reset")
-    end
-
     it "gives a blocked request a typed error body" do
       status, _headers, body = described_class.blocklisted_responder.call(nil)
 

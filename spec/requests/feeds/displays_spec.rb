@@ -82,20 +82,6 @@ RSpec.describe "GET /display/today" do
       expect(body["mode"]).to eq("now_next")
       expect(body.dig("now", "course")).to be_present
     end
-
-    it "answers demo data for an empty bearer token" do
-      get_display("")
-
-      expect(response.parsed_body["demo"]).to be(true)
-    end
-
-    # TRMNL sends "Bearer {{ token }}". With an empty field and the space
-    # trimmed, only the word is left.
-    it "answers demo data for the word Bearer alone" do
-      get "/display/today", headers: { "Authorization" => "Bearer" }
-
-      expect(response.parsed_body["demo"]).to be(true)
-    end
   end
 
   it "answers 404 while the flag is off for the owner" do

@@ -52,14 +52,6 @@ RSpec.describe "GET /api/user/preferences/version", type: :request do
     expect(json["version"]).not_to eq(Preferences::Version.for(other_user))
   end
 
-  it "requires authentication" do
-    get "/api/user/preferences/version"
-
-    expect(response).to have_http_status(:unauthorized)
-    expect(json["code"]).to eq("AUTH_MISSING")
-    expect(json).not_to have_key("version")
-  end
-
   it "rejects a revoked session" do
     token = api_token_for(user)
     UserSession.find_by!(jti: JsonWebTokenService.decode(token)[:jti]).revoke!

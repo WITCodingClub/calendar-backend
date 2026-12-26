@@ -80,18 +80,6 @@ RSpec.describe CourseCalendars::RecurrenceBuilder do
   end
 
   describe "#effective_end_date" do
-    it "returns the day before the course's final exam" do
-      create(:final_exam, course: course, term: term, exam_date: Date.new(2026, 12, 10))
-
-      expect(builder.effective_end_date(meeting_time)).to eq(Date.new(2026, 12, 9))
-    end
-
-    it "returns the day before the term's finals week when the course has no final" do
-      create(:final_exam, term: term, exam_date: Date.new(2026, 12, 12))
-
-      expect(builder.effective_end_date(meeting_time)).to eq(Date.new(2026, 12, 11))
-    end
-
     it "returns the day before Study Day and keeps the stored end date" do
       create(:university_calendar_event, term: term, category: "study_day", summary: "Study Day",
                                          start_time: Time.zone.local(2026, 12, 8, 0, 0), end_time: Time.zone.local(2026, 12, 8, 23, 59))

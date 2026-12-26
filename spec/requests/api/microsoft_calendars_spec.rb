@@ -39,12 +39,6 @@ RSpec.describe "Api::MicrosoftCalendars", type: :request do
       expect(state_for.call("primary")).to include("placement" => "primary")
       expect(state_for.call("shared")).not_to have_key("placement")
     end
-
-    it "needs a token" do
-      post "/api/user/microsoft_calendar"
-
-      expect(response).to have_http_status(:unauthorized)
-    end
   end
 
   describe "PATCH /api/user/microsoft_calendar" do

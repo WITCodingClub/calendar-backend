@@ -8,7 +8,6 @@ RSpec.describe "ICS calendar feed university events", type: :request do
   let(:course) { create(:course, term: term) }
 
   before do
-    allow(CourseCalendars::SyncJob).to receive(:perform_later)
     create(:enrollment, user: user, course: course, term: term)
     create(:university_calendar_event, summary: "Registration Opens", category: "registration",
                                        start_time: Time.zone.local(2026, 10, 1, 9), end_time: Time.zone.local(2026, 10, 1, 10))

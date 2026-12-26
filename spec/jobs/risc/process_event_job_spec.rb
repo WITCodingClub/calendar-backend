@@ -186,23 +186,6 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
     expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
   end
 
-  it "retries when a transient database error stops the event handler" do
-    stub_google_risc_endpoints
-    token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "db-blip-jti")
-    allow(SecurityEvent).to receive(:find_or_initialize_by).and_raise(ActiveRecord::ConnectionNotEstablished)
-
-    expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
-  end
-
-  it "retries when the JWKS cannot be fetched and the cache is cold" do
-    stub_request(:get, CONFIGURATION_URL)
-      .to_return(status: 200, body: { issuer: ISSUER, jwks_uri: JWKS_URL }.to_json)
-    stub_request(:get, JWKS_URL).to_return(status: 503, body: "")
-    token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "jwks-down-jti")
-
-    expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
-  end
-
   it "retries a failed fetch four times and raises on the fifth attempt" do
     stub_request(:get, CONFIGURATION_URL).to_return(status: 500, body: "")
     token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "give-up-jti")

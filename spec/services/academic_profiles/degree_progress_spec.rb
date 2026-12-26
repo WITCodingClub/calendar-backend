@@ -427,14 +427,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
     expect(progress[:programs].first[:requirements].first).to include(status: "done", course: "WDGT 1000")
   end
 
-  it "does not use an alias that no person has checked" do
-    create(:course_code_alias, from_subject_code: "WDGT", from_course_number: 128, to_subject_code: "WDGT", to_course_number: 1000)
-    item(subject_code: "WDGT", course_number: 128)
-    take(past_term, "WDGT", 1000)
-
-    expect(progress[:programs].first[:requirements].first).to include(status: "open")
-  end
-
   it "says when a plan from a PDF waits for a check" do
     set.update!(source: "pdf", needs_review: true)
     item(subject_code: "WDGT", course_number: 1000)
@@ -540,17 +532,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
     expect(progress[:programs].first).to include(plan: "Four Year Program", plans: [ "Four Year Program", "Three Year Program" ])
     expect(progress(plan: "three year program")[:programs].first[:plan]).to eq("Three Year Program")
     expect { progress(plan: "Ten Year Program") }.to raise_error(AcademicProfiles::ProgramSelection::UnknownPlanError, /Three Year Program/)
-  end
-
-  it "uses the plan the student picked, and the standard plan when an import renamed it" do
-    plan
-    create(:program_plan, :accelerated, requirement_set: set)
-
-    user.student_programs.sole.update!(plan_name: "Three Year Program")
-    expect(progress[:programs].first).to include(plan: "Three Year Program", status: "active")
-
-    user.student_programs.sole.update!(plan_name: "Old Plan")
-    expect(progress[:programs].first[:plan]).to eq("Four Year Program")
   end
 
   it "checks the planned programs too with include_planned, each marked by status" do

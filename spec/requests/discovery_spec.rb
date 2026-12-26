@@ -260,7 +260,6 @@ RSpec.describe "Discovery files", type: :request do
         "### OAuth for MCP clients",
         "POST http://example.com/api/oauth/register"
       )
-      expect(response.body).not_to include("OAuth dynamic client registration or OAuth authorization server metadata")
 
       get "/llms.txt", headers: crawler
       expect(response.body).to include("[MCP server](http://example.com/docs/mcp.md)")

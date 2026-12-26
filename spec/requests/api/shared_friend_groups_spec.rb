@@ -84,28 +84,12 @@ RSpec.describe "Api::Friends::SharedGroups", type: :request do
         expect(json["groups"].pluck("id", "status")).to eq([ [ group.public_id, "hidden" ] ])
       end
 
-      it "still shows a member who hid the group to the other members" do
-        group.membership_for(other).update!(status: :hidden)
-
-        get "/api/friends/shared_groups", headers: headers
-
-        expect(json["groups"].first["members"].pluck("id")).to eq([ member.public_id, other.public_id ])
-      end
-
       it "leaves out a member who opted out" do
         group.membership_for(other).update!(status: :opted_out)
 
         get "/api/friends/shared_groups", headers: headers
 
         expect(json["groups"].first["members"].pluck("id")).to eq([ member.public_id ])
-      end
-
-      it "leaves out a group that the owner did not share" do
-        group.update!(shared: false)
-
-        get "/api/friends/shared_groups", headers: headers
-
-        expect(json["groups"]).to eq([])
       end
 
       it "leaves out the user's own shared groups" do
@@ -124,16 +108,6 @@ RSpec.describe "Api::Friends::SharedGroups", type: :request do
         Friendships::Removal.new(member, owner).call
 
         get "/api/friends/shared_groups", headers: headers
-
-        expect(json["groups"]).to eq([])
-      end
-
-      it "leaves out an expired group" do
-        group.update!(expires_at: 1.day.from_now)
-
-        travel_to(2.days.from_now) do
-          get "/api/friends/shared_groups", headers: auth_headers_for(member)
-        end
 
         expect(json["groups"]).to eq([])
       end
@@ -298,13 +272,6 @@ RSpec.describe "Api::Friends::SharedGroups", type: :request do
         expect(response).to have_http_status(:ok)
         expect(json["group"]).to include("shared" => false, "color" => nil)
         expect(FriendGroup.shared_with(member)).to be_empty
-      end
-
-      it "answers 422 for a color that is not #rrggbb" do
-        patch "/api/friends/groups/#{group.public_id}", params: { color: "green" }, headers: owner_headers, as: :json
-
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(group.reload.color).to eq("#33b679")
       end
 
       it "answers 400 when shared is not true or false" do

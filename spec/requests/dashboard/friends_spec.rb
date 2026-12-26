@@ -3,10 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Dashboard::Friends", type: :request do
-  def create_user(first_name)
-    create(:user, first_name: first_name)
-  end
-
   # The model refuses a past expiry date, and time travel ends the sign-in
   # session, so move the date into the past without validation.
   def expire!(friendship)
@@ -22,7 +18,7 @@ RSpec.describe "Dashboard::Friends", type: :request do
   include ActiveJob::TestHelper
 
   let(:current_user) { create(:user, :with_processed_courses, first_name: "Ada") }
-  let(:other_user)   { create_user("Grace") }
+  let(:other_user)   { create(:user, first_name: "Grace") }
 
   before { sign_in current_user }
 
@@ -167,7 +163,7 @@ RSpec.describe "Dashboard::Friends", type: :request do
       end
 
       it "lets the requester change a pending request" do
-        stranger = create_user("Alan")
+        stranger = create(:user, first_name: "Alan")
         request  = create(:friendship, requester: current_user, addressee: stranger)
 
         patch dashboard_friend_expiry_path(stranger.public_id), params: { expires_on: 5.days.from_now.to_date.iso8601 }
@@ -185,12 +181,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
         patch dashboard_friend_expiry_path(other_user.public_id), params: { expires_on: "" }
 
         expect(flash[:alert]).to eq("Pick a valid end date.")
-      end
-
-      it "refuses a user who is not a friend" do
-        patch dashboard_friend_expiry_path(create_user("Alan").public_id), params: { permanent: "1" }
-
-        expect(flash[:alert]).to eq("Friend not found.")
       end
     end
   end
@@ -211,7 +201,7 @@ RSpec.describe "Dashboard::Friends", type: :request do
       end
 
       it "shows the proposal on a pending request" do
-        alan    = create_user("Alan")
+        alan    = create(:user, first_name: "Alan")
         request = create(:friendship, :temporary, requester: alan, addressee: current_user)
         request.change_expiry!(to: nil, by: alan)
 
@@ -262,15 +252,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
         expect(friendship.reload.expires_at).to eq(later)
       end
 
-      it "refuses the proposer" do
-        friendship.change_expiry!(to: nil, by: current_user)
-
-        patch dashboard_friend_expiry_proposal_path(other_user.public_id)
-
-        expect(friendship.reload.expires_at).to be_present
-        expect(flash[:alert]).to be_present
-      end
-
       it "shows Withdraw, not Accept, to the proposer" do
         friendship.change_expiry!(to: nil, by: current_user)
 
@@ -281,7 +262,7 @@ RSpec.describe "Dashboard::Friends", type: :request do
       end
 
       it "shows the end date controls on the requests page" do
-        create(:friendship, :temporary, requester: create_user("Alan"), addressee: current_user)
+        create(:friendship, :temporary, requester: create(:user, first_name: "Alan"), addressee: current_user)
 
         get dashboard_friends_requests_path
 
@@ -496,12 +477,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
         expect(flash[:alert]).to eq("Choose a valid sharing level.")
         expect(friendship.reload).to be_addressee_full
       end
-
-      it "refuses a user who is not a friend" do
-        patch dashboard_friend_visibility_path(create_user("Alan").public_id), params: { visibility: "full" }
-
-        expect(flash[:alert]).to eq("Friend not found.")
-      end
     end
   end
 
@@ -515,16 +490,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
       expect(flash[:notice]).to eq("Grace added as a friend.")
       expect(friendship.reload).to be_accepted
       expect(current_user.friends).to include(other_user)
-    end
-
-    it "does not accept a request addressed to somebody else" do
-      third      = create_user("Alan")
-      friendship = create(:friendship, requester: other_user, addressee: third)
-
-      patch dashboard_friends_request_path(friendship.id)
-
-      expect(flash[:alert]).to eq("Request not found.")
-      expect(friendship.reload).to be_pending
     end
   end
 

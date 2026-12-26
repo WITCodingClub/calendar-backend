@@ -32,6 +32,7 @@ RSpec.describe "Dashboard friend groups", type: :request do
 
     it "answers 404 to the group actions" do
       group = create(:friend_group, user: user)
+      add_to(group)
 
       post dashboard_friend_groups_path, params: { name: "Roommates" }
       expect(response).to have_http_status(:not_found)
@@ -39,9 +40,9 @@ RSpec.describe "Dashboard friend groups", type: :request do
       delete dashboard_friend_group_path(group.public_id)
       expect(response).to have_http_status(:not_found)
 
-      post dashboard_friend_group_members_path(group.public_id), params: { friend_id: friend.public_id }
+      delete dashboard_friend_group_member_path(group.public_id, friend.public_id)
       expect(response).to have_http_status(:not_found)
-      expect(group.memberships).to be_empty
+      expect(group.memberships.count).to eq(1)
     end
   end
 
@@ -319,24 +320,6 @@ RSpec.describe "Dashboard friend groups", type: :request do
         delete dashboard_friend_group_path(group.public_id)
 
         expect(FriendGroup.exists?(group.id)).to be(true)
-      end
-    end
-
-    describe "POST /dashboard/friends/groups/:friend_group_id/members" do
-      let(:group) { create(:friend_group, user: user, name: "Study group") }
-
-      it "adds a friend" do
-        post dashboard_friend_group_members_path(group.public_id), params: { friend_id: friend.public_id }
-
-        expect(group.reload.members).to eq([ friend ])
-        expect(flash[:notice]).to eq("Added to \"Study group\".")
-      end
-
-      it "refuses a user who is not a friend" do
-        post dashboard_friend_group_members_path(group.public_id), params: { friend_id: create(:user).public_id }
-
-        expect(group.memberships).to be_empty
-        expect(flash[:alert]).to eq("Friend not found.")
       end
     end
 

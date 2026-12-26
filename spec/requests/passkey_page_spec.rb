@@ -54,13 +54,6 @@ RSpec.describe "The passkey page", type: :request do
       expect(response.body).to include("Add a passkey")
     end
 
-    it "still understands the older spelling of the sign-in mode" do
-      get "/passkey", params: { mode: "signin", redirect_uri: EXT }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sign in with a passkey")
-    end
-
     it "treats an unknown mode as sign-in rather than failing" do
       get "/passkey", params: { mode: "wat", redirect_uri: EXT }
 

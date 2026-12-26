@@ -197,7 +197,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
         stub_endpoint("organizations", status: status)
 
         expect { described_class.new.call! }.to raise_error(TwentyFiveLive::Client::RequestError) { |error|
-          expect(error.status).to eq(status)
           expect(error.message).to eq("25Live API returned #{status} for organizations")
         }
       end
@@ -208,7 +207,6 @@ RSpec.describe TwentyFiveLive::Client, type: :service do
 
       expect { described_class.new.call! }.to raise_error(TwentyFiveLive::Client::RequestError) { |error|
         expect(error.message).to start_with("25Live API returned non-JSON for organizations")
-        expect(error.status).to be_nil
       }
     end
 

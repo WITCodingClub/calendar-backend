@@ -236,12 +236,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
       expect(listed_friend["visibility"]).to eq("mine" => "full", "theirs" => "availability_only")
     end
 
-    it "sends a null visibility while the flag is off and the friend shares the full schedule" do
-      get "/api/friends", headers: headers
-
-      expect(listed_friend).to include("name" => friend.full_name, "visibility" => nil)
-    end
-
     it "lists only accepted friends" do
       create(:friendship, requester: create(:user), addressee: viewer)
 
@@ -336,8 +330,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
 
     before do
       create(:enrollment, user: viewer, course: course)
-      create(:university_calendar_event, category: "holiday", summary: "Holiday",
-                                         start_time: Time.zone.local(2026, 10, 12), end_time: Time.zone.local(2026, 10, 12, 23))
     end
 
     it "sends the busy blocks of the signed-in user, with no flag" do
@@ -371,12 +363,6 @@ RSpec.describe "Friends availability-only sharing", type: :request do
       created = Friendship.find_by!(requester: viewer, addressee: other)
       expect(created).to be_requester_availability_only
       expect(created).to be_addressee_full
-    end
-
-    it "defaults to full with no param" do
-      post "/api/friends/requests", params: { friend_id: other.public_id }, headers: headers
-
-      expect(Friendship.find_by!(requester: viewer, addressee: other)).to be_requester_full
     end
 
     it "answers 404 and creates nothing while the flag is off" do

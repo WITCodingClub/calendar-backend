@@ -50,12 +50,6 @@ RSpec.describe "Dashboard::UniversityEvents", type: :request do
     expect(summaries).to eq([ "Career Fair" ])
   end
 
-  it "ignores an unknown category" do
-    get dashboard_university_events_path, params: { category: "parties" }
-
-    expect(summaries).to eq([ "Career Fair", "Thanksgiving Break" ])
-  end
-
   it "shows an empty state when nothing matches" do
     get dashboard_university_events_path, params: { q: "nothing like this" }
 

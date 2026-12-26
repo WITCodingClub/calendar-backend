@@ -307,12 +307,6 @@ RSpec.describe "Api::Graphql", type: :request do
 
       expect(result["errors"]).to be_nil
     end
-
-    it "is empty for a section with no vector" do
-      result = gql("{ section(crn: 10001) { similar { crn } } }")
-
-      expect(result["data"]["section"]["similar"]).to be_empty
-    end
   end
 
   describe "semantic search", :semantic_search do

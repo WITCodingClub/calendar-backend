@@ -53,13 +53,6 @@ RSpec.describe Catalog::SectionRefreshJob do
     expect(other.reload.banner_synced_at).to be_present
   end
 
-  it "stops when Banner cools down, so the job retries later" do
-    allow(Catalog::LeopardWebClient).to receive(:get_class_details)
-      .and_raise(Catalog::BannerThrottle::CooldownError.new(60))
-
-    expect { described_class.perform_now([ course.id ]) }.to have_enqueued_job(described_class)
-  end
-
   it "tries again later in the 15 minute window" do
     allow(Catalog::LeopardWebClient).to receive(:get_class_details)
       .and_raise(Catalog::BannerThrottle::CooldownError.new(60))

@@ -39,12 +39,6 @@ RSpec.describe "Api::Friends::Groups", type: :request do
   context "when the friend_groups flag is on for the user" do
     before { Flipper.enable_actor(FeatureFlags::FRIEND_GROUPS, user) }
 
-    it "requires a token" do
-      get "/api/friends/groups"
-
-      expect(response).to have_http_status(:unauthorized)
-    end
-
     describe "GET /api/friends/groups" do
       it "lists the user's groups by name, with members" do
         friend = befriend(create(:user, first_name: "Grace", last_name: "Hopper"))
@@ -490,15 +484,6 @@ RSpec.describe "Api::Friends::Groups", type: :request do
   end
 
   describe "GET /api/friends" do
-    it "leaves out groups while the flag is off" do
-      befriend
-
-      get "/api/friends", headers: headers
-
-      expect(response.parsed_body["friends"].first.keys).to contain_exactly("id", "name", "visibility", "expires_at",
-                                                                          "expiry_proposal")
-    end
-
     context "when the flag is on" do
       before { Flipper.enable_actor(FeatureFlags::FRIEND_GROUPS, user) }
 

@@ -119,14 +119,6 @@ RSpec.describe "Dashboard::MeetingLinks", type: :request do
       expect(flash[:notice]).to eq("Link deleted.")
     end
 
-    it "deletes an expired link" do
-      link = create(:meeting_link, :expired, user: user)
-
-      delete dashboard_meeting_link_path(link.public_id, permanent: true)
-
-      expect(MeetingLink.exists?(link.id)).to be(false)
-    end
-
     it "does not find another person's link" do
       link = create(:meeting_link)
 

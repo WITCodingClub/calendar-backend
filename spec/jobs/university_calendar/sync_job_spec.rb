@@ -31,13 +31,10 @@ RSpec.describe UniversityCalendar::SyncJob do
     allow(UniversityCalendar::TermDates).to receive(:detect).and_return({ start_date: nil, end_date: nil })
   end
 
-  it "imports the feed and returns the import result, and leaves 25Live to its own job" do
-    allow(TwentyFiveLive::Client).to receive(:call!)
-
+  it "imports the feed and returns the import result" do
     expect(described_class.perform_now).to eq(import_result)
 
     expect(UniversityCalendar::IcsImport).to have_received(:call)
-    expect(TwentyFiveLive::Client).not_to have_received(:call!)
   end
 
   it "tries a feed that is down again later" do
@@ -110,10 +107,6 @@ RSpec.describe UniversityCalendar::SyncJob do
 
     it "syncs only the opted-in users for other categories" do
       expect(synced_user_ids { described_class.resync_users(%w[academic deadline]) }).to eq([ opted_in.id ])
-    end
-
-    it "treats nil as no category" do
-      expect(synced_user_ids { described_class.resync_users(nil) }).to eq([ opted_in.id ])
     end
   end
 

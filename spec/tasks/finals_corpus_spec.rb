@@ -11,10 +11,6 @@ RSpec.describe "finals rake tasks" do
   let(:status) { instance_double(Process::Status, success?: true) }
   let(:pdf_text) { file_fixture("finals_schedules/spring_2026.txt").read }
 
-  before do
-    allow(Open3).to receive(:capture3).with("pdftotext", "-layout", anything, "-").and_return([ pdf_text, "", status ])
-  end
-
   around do |example|
     keys  = %w[DIR]
     saved = keys.to_h { |key| [ key, ENV.fetch(key, nil) ] }

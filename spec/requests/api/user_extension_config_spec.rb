@@ -8,10 +8,6 @@ RSpec.describe "Api::ExtensionConfigs", type: :request do
 
   def json = JSON.parse(response.body)
 
-  before do
-    allow(CourseCalendars::SyncJob).to receive(:perform_later)
-  end
-
   describe "GET /api/user/extension_config" do
     it "lists only the categories that sync" do
       get "/api/user/extension_config", headers: headers

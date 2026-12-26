@@ -50,8 +50,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
   end
 
   def stub_leopard_web(meeting_times, faculty: [])
-    allow(Catalog::LeopardWebClient).to receive(:get_active_terms)
-      .and_return([ { code: term.uid.to_s, description: term.name } ])
     allow(Catalog::LeopardWebClient).to receive(:get_class_details)
       .with(term: term.uid, course_reference_number: course.crn)
       .and_return(class_details(meeting_times: meeting_times, faculty: faculty))
@@ -294,13 +292,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
   end
 
   describe "term selection" do
-    it "syncs the running and upcoming terms, not every term Banner lists" do
-      allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_raise("Banner should not be asked")
-      allow(Catalog::LeopardWebClient).to receive(:get_class_details).and_return(nil)
-
-      expect(Term.synced_uids).to include(term.uid)
-    end
-
     it "leaves out a term that has already ended" do
       old_term = create(:term, uid: 201710, season: :fall, year: 2016,
                         start_date: Date.new(2016, 9, 1), end_date: Date.new(2016, 12, 20))

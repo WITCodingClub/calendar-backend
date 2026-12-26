@@ -7,8 +7,6 @@ RSpec.describe Preferences::Version do
 
   let(:user) { create(:user) }
 
-  before { allow(CourseCalendars::SyncJob).to receive(:perform_later) }
-
   {
     title_template: "Saved title",
     description_template: "Saved description",

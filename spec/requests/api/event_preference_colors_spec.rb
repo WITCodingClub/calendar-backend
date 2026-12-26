@@ -12,10 +12,6 @@ RSpec.describe "Event preference colors", type: :request do
 
   def json = JSON.parse(response.body)
 
-  before do
-    allow(CourseCalendars::SyncJob).to receive(:perform_later)
-  end
-
   it "saves a custom color and returns it as hex" do
     put url, params: { event_preference: { color_id: "#1A2B3C" } }, headers: headers, as: :json
 

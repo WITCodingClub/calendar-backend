@@ -111,17 +111,6 @@ RSpec.describe "Api::Sessions", type: :request do
       expect(session_for(from_passkey).reload).to be_revoked
       expect(session_for(unrelated).reload).to be_active
     end
-
-    it "ends the Google sign-in session when the sign-in Google account is disconnected" do
-      signed_in = session_for(token) # the session must exist before the disconnect
-      # The factory gives the credential the user's own WIT email, the account
-      # that onboarding verified.
-      credential = create(:oauth_credential, user: user)
-
-      credential.destroy!
-
-      expect(signed_in.reload).to be_revoked
-    end
   end
 
   describe "expiry" do

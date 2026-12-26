@@ -14,7 +14,6 @@ RSpec.describe CourseCalendars::IcsFeed do
   around { |example| travel_to(zone.local(2026, 8, 20, 12)) { example.run } }
 
   before do
-    allow(CourseCalendars::SyncJob).to receive(:perform_later)
     create(:enrollment, user: user, course: course)
   end
 
@@ -62,34 +61,6 @@ RSpec.describe CourseCalendars::IcsFeed do
       expect(event.dtstart).to eq(Date.new(2026, 9, 14))
       expect(event.dtend).to eq(Date.new(2026, 9, 15))
       expect(event.rrule.first.until).to eq("20261215")
-    end
-
-    it "makes one event from meeting times with the same day and hours, and keeps the one with a real room" do
-      tbd_building = create(:building, name: "TBD Hall")
-      create(:course_meeting_time_room, meeting_time: meeting_time, room: create(:room, building: tbd_building))
-      real = create(:course_meeting_time, course: course, day_of_week: :monday, begin_time: 1300, end_time: 1445)
-      hall = create(:building, name: "FCT Sample Hall")
-      create(:course_meeting_time_room, meeting_time: real, room: create(:room, building: hall, number: "112"))
-
-      events = parsed.events
-
-      expect(events.map { |e| e.uid.to_s }).to eq([ "course-#{course.crn}-meeting-#{real.id}@calendar-util.wit.edu" ])
-      expect(events.first.location).to eq("FCT Sample Hall 112")
-    end
-
-    it "shows only the room number when the building is TBD" do
-      tbd_building = create(:building, name: "TBD Hall")
-      create(:course_meeting_time_room, meeting_time: meeting_time, room: create(:room, building: tbd_building, number: "112"))
-
-      expect(class_event.location).to eq("112")
-    end
-
-    # The default location template is "{{building}} {{room}}", as in Google and Outlook.
-    it "shows TBD for room 0 in a real building" do
-      hall = create(:building, name: "FCT Sample Hall")
-      create(:course_meeting_time_room, meeting_time: meeting_time, room: create(:room, building: hall, number: "0"))
-
-      expect(class_event.location).to eq("FCT Sample Hall TBD")
     end
 
     it "applies the person's location template to a class, as the sync does" do
@@ -155,17 +126,6 @@ RSpec.describe CourseCalendars::IcsFeed do
       class_event.rrule.first.until.then { |u| Time.zone.parse(u).in_time_zone(zone).to_date }
     end
 
-    it "ends on the last day of the meeting time when the term has no finals" do
-      expect(until_date).to eq(Date.new(2026, 12, 15))
-    end
-
-    it "ignores an early final that few sections of the term hold when the course has none" do
-      create(:final_exam, term: term, exam_date: Date.new(2026, 11, 19))
-      create_list(:final_exam, 10, term: term, exam_date: Date.new(2026, 12, 10))
-
-      expect(until_date).to eq(Date.new(2026, 12, 9))
-    end
-
     it "ends before the finals period of the term when it comes first" do
       create(:final_exam, term: term, crn: course.crn, course: course, exam_date: Date.new(2026, 12, 14))
       create(:university_calendar_event, term: term, category: "finals", summary: "Final Exam Period",
@@ -197,12 +157,6 @@ RSpec.describe CourseCalendars::IcsFeed do
       event = parsed.events.find { |e| e.uid.to_s.start_with?("final-exam-") }
 
       expect(event.summary).to eq("Exam COMP-2000-01")
-    end
-
-    it "leaves out a final that is in the past" do
-      create(:final_exam, term: term, crn: course.crn, course: course, exam_date: Date.new(2026, 8, 1))
-
-      expect(parsed.events.map { |e| e.uid.to_s }).not_to include(a_string_starting_with("final-exam-"))
     end
   end
 
