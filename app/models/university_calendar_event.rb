@@ -102,7 +102,11 @@ class UniversityCalendarEvent < ApplicationRecord
 
   # The dates of one no-class event, from no_class_spans_between. The ICS feed
   # reads updated_at for the LAST-MODIFIED of a class event.
-  NoClassSpan = Data.define(:start_time, :end_time, :updated_at)
+  NoClassSpan = Data.define(:start_time, :end_time, :updated_at) do
+    # Every date the event covers. An end date before the start date gives the
+    # start date.
+    def dates = start_time.to_date..[ end_time.to_date, start_time.to_date ].max
+  end
 
   after_commit { self.class.expire_no_class_spans_cache }
 
@@ -115,7 +119,6 @@ class UniversityCalendarEvent < ApplicationRecord
 
   scope :upcoming,      -> { where(start_time: Time.current.beginning_of_day..) }
   scope :holidays,      -> { where(category: HOLIDAY) }
-  scope :finals,        -> { where(category: "finals") }
   # The study days and finals events that end a term's classes, whatever
   # their title. UniversityCalendar::Category puts a finals schedule
   # announcement in "academic", so it is not one of them.
@@ -175,9 +178,8 @@ class UniversityCalendarEvent < ApplicationRecord
   # Every date inside the range that a holiday, study day, or finals event covers.
   def self.no_class_dates_between(start_date, end_date)
     no_class_spans_between(start_date, end_date).flat_map do |span|
-      first = span.start_time.in_time_zone.to_date
-      last  = [ span.end_time.in_time_zone.to_date, first ].max
-      ([ first, start_date.to_date ].max..[ last, end_date.to_date ].min).to_a
+      dates = span.dates
+      ([ dates.begin, start_date.to_date ].max..[ dates.end, end_date.to_date ].min).to_a
     end.uniq
   end
 

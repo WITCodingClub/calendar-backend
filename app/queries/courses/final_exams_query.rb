@@ -9,6 +9,15 @@ module Courses
       @term = term
     end
 
+    # The body of GET /api/user/finals and the my_finals MCP tool.
+    def payload
+      {
+        term_uid:           @term.uid,
+        schedule_published: @term.finals_published?,
+        finals:             EnrolledFinalExamSerializer.render_collection(call)
+      }
+    end
+
     def call
       FinalExam
         .where(term: @term, course_id: @user.enrollments.where(term_id: @term.id).select(:course_id))

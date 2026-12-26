@@ -147,7 +147,7 @@ The number of queries does not change with the number of friends. `Courses::Proc
 
 ## Code
 
-- `BusyBlocks` (`app/services/busy_blocks.rb`) computes the blocks for one user and a date range. It loads no course record. Each kind of busy time is a source in `BusyBlocks.sources` (`MeetingSource`, `FinalExamSource`, `FriendMeetingSource`). A source is a class with `.call(user, from, to)` that returns `BusyBlocks::Interval` values. To add a new kind of busy time, add a source to that list. Other features, such as a one-time meeting link (#652), can use the service.
+- `BusyBlocks` (`app/services/busy_blocks.rb`) computes the blocks for one user and a date range. It loads no course record. Each kind of busy time is a source in `BusyBlocks.sources` (`MeetingSource`, `FinalExamSource`, `FriendMeetingSource`). The comment on the `BusyBlocks` class gives the contract of a source and how to add one. Other features, such as a one-time meeting link (#652), can use the service.
 - `Friendship.accepted_between(user, other)` is the one lookup of an accepted friendship. The API and the dashboard use it.
 - `BusyBlocksSerializer` and `FriendshipVisibilitySerializer` render the API answers.
 - `Friendship#visibility_set_by`, `#update_visibility_for!` and `#full_schedule_visible_to?` hold the rules.

@@ -20,21 +20,21 @@ module McpTools
     # A template in a confirmation message is escaped, so a newline cannot
     # change the layout, and cut to this length. Its lines come last.
     TEMPLATE_PREVIEW_LENGTH = 120
-    TEMPLATE_COLUMNS = %i[title_template description_template location_template].freeze
+    TEMPLATE_COLUMNS = PreferenceFields::TEMPLATE_FIELDS.keys.freeze
 
     TEMPLATE_HINT = "Liquid variables: #{Preferences::TemplateRenderer::ALLOWED_VARIABLES.map { |v| "{{#{v}}}" }.join(', ')}. " \
                     "Tags: only {% if %} and {% unless %}, with elsif and else."
 
     SETTING_PROPERTIES = {
-      title_template:       { type: "string", maxLength: 500, description: "The event title. #{TEMPLATE_HINT}" },
-      description_template: { type: "string", maxLength: 2000, description: "The event description, same variables." },
-      location_template:    { type: "string", maxLength: 500, description: "The event location, same variables." },
+      title_template:       { type: "string", maxLength: PreferenceFields::TEMPLATE_FIELDS[:title_template], description: "The event title. #{TEMPLATE_HINT}" },
+      description_template: { type: "string", maxLength: PreferenceFields::TEMPLATE_FIELDS[:description_template], description: "The event description, same variables." },
+      location_template:    { type: "string", maxLength: PreferenceFields::TEMPLATE_FIELDS[:location_template], description: "The event location, same variables." },
       color:                {
         type:        "string",
         description: "A color name (#{Preferences::Colors::NAMES.keys.join(', ')}), a Google Calendar " \
                      "color id from 1 to 11, or a #rrggbb hex color."
       },
-      visibility:           { type: "string", enum: %w[default public private], description: "Who can see the event details." },
+      visibility:           { type: "string", enum: PreferenceFields::VISIBILITIES, description: "Who can see the event details." },
       reminders:            {
         type:        "array",
         maxItems:    5,
@@ -43,7 +43,7 @@ module McpTools
           type:       "object",
           properties: {
             time:   { type: "number", exclusiveMinimum: 0 },
-            type:   { type: "string", enum: %w[minutes hours days] },
+            type:   { type: "string", enum: Preferences::Reminders::TIME_TYPES },
             method: { type: "string", enum: %w[notification email] }
           },
           required:   %w[time type method]
@@ -80,7 +80,7 @@ module McpTools
     # The row keeps its values.
     def validate_settings!(preference, attributes)
       preference.assign_attributes(attributes)
-      return if setting_blank?(preference) || preference.valid?
+      return if !preference.any_preference_set? || preference.valid?
 
       raise ToolError, preference.errors.full_messages.to_sentence
     ensure
@@ -147,7 +147,7 @@ module McpTools
     def apply_settings!(preference, attributes)
       preference.assign_attributes(attributes)
 
-      if setting_blank?(preference)
+      if !preference.any_preference_set?
         preference.destroy! if preference.persisted?
         :deleted
       else
@@ -182,12 +182,6 @@ module McpTools
       when "reminders" then :reminder_settings
       else field.to_sym
       end
-    end
-
-    # A reminder list of [] means "no reminders", so only nil counts as unset.
-    def setting_blank?(preference)
-      %i[title_template description_template location_template color_id visibility].all? { |f| preference[f].blank? } &&
-        preference.reminder_settings.nil?
     end
 
     def parse_color(value)

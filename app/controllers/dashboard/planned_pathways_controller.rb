@@ -30,7 +30,8 @@ module Dashboard
 
     # id is the pathway slug.
     def destroy
-      pathway, programs = AcademicProfiles::PlannedPrograms.new(current_user).find_pathway(params[:id])
+      planned = AcademicProfiles::PlannedPrograms.new(current_user)
+      pathway, programs = planned.find_pathway(params[:id])
       if programs.nil?
         # The lookup is limited to the student's own planned rows, so there
         # is no record to authorize.
@@ -39,7 +40,7 @@ module Dashboard
       end
 
       programs.each { |program| authorize program, :destroy? }
-      StudentProgram.transaction { programs.each(&:destroy!) }
+      planned.remove_pathway!(programs)
       redirect_to dashboard_programs_path(anchor: "planned-programs"), notice: "#{pathway.name} removed from your planned programs."
     end
   end

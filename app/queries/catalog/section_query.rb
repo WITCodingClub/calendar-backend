@@ -136,9 +136,7 @@ module Catalog
     end
 
     def apply_search(relation, query)
-      return relation if query.blank?
-
-      term = "%#{sanitize_like(query.to_s.strip)}%"
+      term = "%#{ActiveRecord::Base.sanitize_sql_like(query.to_s.strip)}%"
       relation.where(
         "courses.title ILIKE :q OR courses.subject ILIKE :q OR CAST(courses.course_number AS TEXT) ILIKE :q",
         q: term
@@ -168,7 +166,7 @@ module Catalog
     def apply_instructor(relation, instructor)
       return relation if instructor.blank?
 
-      term = "%#{sanitize_like(instructor.to_s.strip)}%"
+      term = "%#{ActiveRecord::Base.sanitize_sql_like(instructor.to_s.strip)}%"
       relation.where(
         id: Course.joins(:faculties).where(
           "faculties.first_name ILIKE :q OR faculties.last_name ILIKE :q OR faculties.display_name ILIKE :q",
@@ -227,10 +225,6 @@ module Catalog
 
     def day_values(days)
       Array(days).compact_blank.map { |day| Params.day(day) }
-    end
-
-    def sanitize_like(value)
-      ActiveRecord::Base.sanitize_sql_like(value)
     end
   end
 end

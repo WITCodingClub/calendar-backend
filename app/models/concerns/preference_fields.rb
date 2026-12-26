@@ -53,7 +53,6 @@ module PreferenceFields
   end
 
   def normalize_reminder_methods
-    return if reminder_settings.blank?
     return unless reminder_settings.is_a?(Array)
 
     self.reminder_settings = reminder_settings.map do |reminder|

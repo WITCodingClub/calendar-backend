@@ -111,10 +111,7 @@ module Catalog
       relation = relation.where(degree_programs: { kind: validated(kind, DegreeProgram::KINDS, "kind") }) if kind.present?
       relation = relation.where(degree_programs: { level: validated(level, DegreeProgram::LEVELS, "level") }) if level.present?
       relation = relation.where(degree_programs: { parent_program_id: parent_id(parent) }) if parent.present?
-      q.to_s.split.each do |word|
-        pattern = "%#{RequirementSet.sanitize_sql_like(word)}%"
-        relation = relation.where("requirement_sets.name ILIKE :p OR degree_programs.slug ILIKE :p", p: pattern)
-      end
+      relation = WordSearch.call(relation, q, "requirement_sets.name", "degree_programs.slug")
       relation.order("requirement_sets.name")
     end
 

@@ -174,13 +174,7 @@ module CourseCalendars
       return [] if target_wday.nil?
 
       holidays_for_meeting_time(meeting_time).flat_map do |holiday|
-        if holiday.end_time && holiday.start_time.to_date != holiday.end_time.to_date
-          (holiday.start_time.to_date..holiday.end_time.to_date).select { |date| date.wday == target_wday }
-        elsif holiday.start_time.wday == target_wday
-          [ holiday.start_time.to_date ]
-        else
-          []
-        end
+        holiday.dates.select { |date| date.wday == target_wday }
       end
     end
 

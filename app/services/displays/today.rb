@@ -36,15 +36,9 @@ module Displays
 
     def meetings_on(date)
       times = Course::MeetingTime
-              .joins(course: :enrollments)
-              .where(enrollments: { user_id: @user.id })
-              .where(courses: { status: "active" })
+              .timed_for_users_between(@user.id, date, date)
               .where(day_of_week: date.wday)
-              .where(start_date: ..date.in_time_zone.end_of_day)
-              .where(end_date: date.in_time_zone.beginning_of_day..)
-              .where.not(begin_time: Course::MeetingTime::ALL_DAY_BEGIN, end_time: Course::MeetingTime::ALL_DAY_END)
               .includes(rooms: :building, course: :faculties)
-              .distinct
 
       # One meeting for each course and hours. A TBD row can sit next to the
       # real one (Course#filtered_meeting_times), and the real one wins.

@@ -96,20 +96,8 @@ module Courses
           season: enrollment.term.season,
           year: enrollment.term.year
         },
-        professor: build_professor_data(faculty),
+        professor: FacultySerializer.new(faculty).as_json,
         meeting_times: build_meeting_times_data(course.filtered_meeting_times)
-      }
-    end
-
-    def build_professor_data(faculty)
-      return nil unless faculty
-
-      {
-        pub_id: faculty.public_id,
-        first_name: faculty.first_name,
-        last_name: faculty.last_name,
-        email: faculty.email,
-        rmp_id: faculty.rmp_id
       }
     end
 

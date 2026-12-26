@@ -61,7 +61,7 @@ module AcademicProfiles
           uid = TermCode.parse(@rows[index][:term])
           next if uid.nil?
 
-          @placed[index] = uid
+          place(index, uid)
           next unless uid >= first_term
 
           if work_term?(index)
@@ -70,7 +70,6 @@ module AcademicProfiles
             @credits[uid] += Rules.credits(@rows[index])
             @counts[uid] += 1
           end
-          keys(index).each { |key| @placed_at[key] = [ @placed_at[key], uid ].compact.min }
         end
       end
 
@@ -96,6 +95,8 @@ module AcademicProfiles
       # previous co-op is over and its prerequisites are placed. A term with
       # classes the student registered for gets no co-op.
       def co_op_term?(uid)
+        # A student cannot usually take classes in a co-op term without
+        # approval, so a co-op term gets no classes.
         return true if @co_op_terms.include?(uid)
         return false unless co_op_usable?(uid) && @counts[uid].zero?
 
@@ -142,10 +143,6 @@ module AcademicProfiles
       # offered. The term is full when the next row would go over its load,
       # but a term with no row takes one, so the walk moves on.
       def place_classes(uid)
-        # A student cannot usually take classes in a co-op term without
-        # approval, so a co-op term gets no classes.
-        return if @co_op_terms.include?(uid)
-
         place_optional(uid, work_term: false) if plan_loads.key?(uid) && optional_planned_in?(uid)
         limit = [ load(uid), Rules::MAX_TERM_CREDITS ].min
         queue.each do |index|

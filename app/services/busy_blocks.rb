@@ -52,6 +52,18 @@ class BusyBlocks
     end
   end
 
+  # Joins the [from, to] pairs that overlap or touch. The pairs must be in one
+  # unit. Catalog::ScheduleOptions::Ranking uses it too.
+  def self.merge(ranges)
+    ranges.sort.each_with_object([]) do |(begin_time, end_time), merged|
+      if merged.any? && begin_time <= merged.last[1]
+        merged.last[1] = [ merged.last[1], end_time ].max
+      else
+        merged << [ begin_time, end_time ]
+      end
+    end
+  end
+
   def initialize(user, from:, to:)
     DateRange.check!(from, to)
 
@@ -69,20 +81,8 @@ class BusyBlocks
 
     (@from..@to).flat_map do |date|
       ranges = by_date.fetch(date, []).map { |interval| [ interval.begin_time, interval.end_time ] }
-      merge(ranges).map do |begin_time, end_time|
+      self.class.merge(ranges).map do |begin_time, end_time|
         Block.new(date: date, start: Hhmm.format(begin_time), end: Hhmm.format(end_time))
-      end
-    end
-  end
-
-  private
-
-  def merge(ranges)
-    ranges.sort.each_with_object([]) do |(begin_time, end_time), merged|
-      if merged.any? && begin_time <= merged.last[1]
-        merged.last[1] = [ merged.last[1], end_time ].max
-      else
-        merged << [ begin_time, end_time ]
       end
     end
   end

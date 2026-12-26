@@ -126,7 +126,7 @@ module McpTools
                 "#{rows.map(&:name).to_sentence} from your planned programs."
       version = rows.map { |row| record_version(row) }.max
       with_confirmation(message, unchanged: -> { current(nil) }, version: version) do
-        StudentProgram.transaction { rows.each(&:destroy!) }
+        planned.remove_pathway!(rows)
         current(nil, "removed", pathway)
       end
     end

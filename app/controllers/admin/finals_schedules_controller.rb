@@ -15,22 +15,20 @@ module Admin
       end
 
       @finals_schedules = @finals_schedules.page(params[:page]).per(10)
-      @terms = available_terms
+      @terms = Term.reverse_chronological
     end
 
     def show
       authorize @finals_schedule
 
-      @final_exams = FinalExam.where(term: @finals_schedule.term)
-                              .includes(course: :faculties)
-                              .order(:exam_date, :start_time)
+      @final_exams = FinalsSchedules::FinalExamQuery.new.call(term: @finals_schedule.term)
       @resync_batch = @finals_schedule.resync_batch
     end
 
     def new
       @finals_schedule = FinalsSchedule.new
       authorize @finals_schedule
-      @terms = available_terms
+      @terms = Term.reverse_chronological
     end
 
     def create
@@ -41,7 +39,7 @@ module Admin
       attach_pdf_with_conventional_name(@finals_schedule)
 
       unless @finals_schedule.save
-        @terms = available_terms
+        @terms = Term.reverse_chronological
         render :new, status: :unprocessable_content
         return
       end
@@ -60,9 +58,7 @@ module Admin
     def confirm_replace
       authorize @finals_schedule
 
-      @existing_exams = FinalExam.where(term_id: @finals_schedule.term_id)
-                                 .includes(course: :faculties)
-                                 .order(:exam_date, :start_time)
+      @existing_exams = FinalsSchedules::FinalExamQuery.new.call(term: @finals_schedule.term)
     end
 
     def process_schedule
@@ -98,10 +94,6 @@ module Admin
       else
         finals_schedule.pdf_file.attach(uploaded_file)
       end
-    end
-
-    def available_terms
-      Term.reverse_chronological
     end
   end
 end

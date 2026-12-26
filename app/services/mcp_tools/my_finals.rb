@@ -23,12 +23,7 @@ module McpTools
       authorize user, :show?
       term = find_term(term_uid)
 
-      exams = Courses::FinalExamsQuery.new(user, term).call
-      {
-        term_uid:           term.uid,
-        schedule_published: term.finals_published?,
-        finals:             EnrolledFinalExamSerializer.render_collection(exams)
-      }
+      Courses::FinalExamsQuery.new(user, term).payload
     end
   end
 end

@@ -59,10 +59,7 @@ module Catalog
       subject_code, course_number = CourseCode.parse(q)
       return relation.where(subject_code: subject_code, course_number: course_number) if subject_code
 
-      q.to_s.split.reduce(relation) do |scope, word|
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(word)}%"
-        scope.where("catalog_courses.title ILIKE :q OR catalog_courses.subject_code ILIKE :q", q: pattern)
-      end
+      WordSearch.call(relation, q, "catalog_courses.title", "catalog_courses.subject_code")
     end
 
     def offered_in(relation, term_uid)

@@ -16,7 +16,7 @@ module Friendships
     def found? = friendship.present?
 
     # The friend group memberships go with the friendship, and the two users
-    # come off each other's future meetings (Friendship callbacks).
+    # come off all of each other's meetings (Friendship callbacks).
     def call
       friendship.destroy!
     end

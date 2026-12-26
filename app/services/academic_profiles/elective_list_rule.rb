@@ -42,7 +42,5 @@ module AcademicProfiles
 
     # true for a list that names courses or subjects, not any course.
     def names_courses? = @keys.any? || @group.subject_codes.any?
-
-    def name = @group.name
   end
 end
