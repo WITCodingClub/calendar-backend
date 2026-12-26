@@ -9,13 +9,15 @@ namespace :oauth do
       exit 1
     end
 
-    # A person can have a Google and a Microsoft credential with one email.
-    credentials = OauthCredential.where(email: email).order(:id).to_a
+    # A person can have a Google and a Microsoft credential with one email, and
+    # Microsoft can send it with other letter case.
+    credentials = OauthCredential.where("LOWER(email) = ?", email.strip.downcase).order(:id).to_a
     if credentials.empty?
       puts "No credential found for #{email}"
       exit 1
     end
 
+    failed = []
     credentials.each do |credential|
       puts "Found credential for #{email} (User: #{credential.user.email})"
       puts "Provider: #{credential.provider}"
@@ -23,7 +25,13 @@ namespace :oauth do
 
       OauthCredentials::RevokeJob.perform_now(credential.id)
       puts "✓ Revoked and deleted #{credential.provider} credential for #{email}"
+    rescue => e
+      Rails.error.report(e, handled: true, context: { oauth_credential_id: credential.id })
+      failed << credential.id
+      puts "✗ Could not revoke credential #{credential.id}: #{e.class}"
     end
+
+    exit 1 if failed.any?
   end
 
   desc "Revoke and delete all OAuth credentials for a user"
@@ -112,7 +120,7 @@ namespace :oauth do
       exit 1
     end
 
-    credentials = OauthCredential.where(email: email).order(:id).to_a
+    credentials = OauthCredential.where("LOWER(email) = ?", email.strip.downcase).order(:id).to_a
     if credentials.empty?
       puts "No credential found for #{email}"
       exit 1

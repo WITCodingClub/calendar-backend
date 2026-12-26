@@ -24,12 +24,15 @@ RSpec.describe "Google RISC webhook", type: :request do
   end
 
   it "answers 503 when the queue does not take the job, so that Google can send the event again" do
-    allow(Risc::ProcessEventJob).to receive(:perform_later).and_raise(ActiveRecord::ConnectionNotEstablished)
-    deliver(token)
-    expect(response).to have_http_status(:service_unavailable)
+    # Active Job raises the first error and keeps the second one on the job.
+    [ ActiveRecord::ConnectionNotEstablished, ActiveJob::EnqueueError ].each do |error|
+      allow(ActiveJob::Base.queue_adapter).to receive(:enqueue).and_raise(error)
 
-    allow(Risc::ProcessEventJob).to receive(:perform_later).and_return(false)
-    deliver(token)
-    expect(response).to have_http_status(:service_unavailable)
+      allow(Rails.error).to receive(:report)
+      deliver(token)
+
+      expect(Rails.error).to have_received(:report).with(an_instance_of(error), handled: true)
+      expect(response).to have_http_status(:service_unavailable)
+    end
   end
 end

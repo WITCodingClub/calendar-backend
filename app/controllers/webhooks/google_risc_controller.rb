@@ -11,8 +11,9 @@ module Webhooks
       token = extract_token_from_request
       return render json: { error: "Security event token missing" }, status: :bad_request if token.nil?
 
-      # perform_later returns false for some enqueue errors and raises the others.
-      head Risc::ProcessEventJob.perform_later(token) ? :accepted : :service_unavailable
+      # perform_later raises some enqueue errors and keeps the others on the job.
+      Risc::ProcessEventJob.perform_later(token) { |job| raise job.enqueue_error if job.enqueue_error }
+      head :accepted
     rescue => e
       # The token is not at fault. A 4xx would tell Google that it is, and the
       # event, which can name a hijacked account, would be lost.
