@@ -118,6 +118,14 @@ jobs:
           path: tmp/capybara
           if-no-files-found: ignore
 
+      - name: Upload the spec logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rspec-logs
+          path: tmp/rspec-*
+          if-no-files-found: ignore
+
   zeitwerk:
     runs-on: ubuntu-latest
     env:

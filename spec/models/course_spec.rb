@@ -114,6 +114,18 @@ RSpec.describe Course, type: :model do
       expect(course.reload.filtered_meeting_times).to contain_exactly(real, other_day)
       expect(no_room).to be_tbd_location
     end
+
+    it "keeps the row saved first when two have a real room, in any load order" do
+      course = create(:course)
+      first, second = %w[101 102].map do |number|
+        create(:course_meeting_time, course: course, day_of_week: :monday, begin_time: 900, end_time: 1015).tap do |row|
+          create(:course_meeting_time_room, meeting_time: row, room: create(:room, number: number))
+        end
+      end
+      course.association(:meeting_times).target = [ second, first ]
+
+      expect(course.filtered_meeting_times).to eq([ first ])
+    end
   end
 
   describe "#catalog_course" do
