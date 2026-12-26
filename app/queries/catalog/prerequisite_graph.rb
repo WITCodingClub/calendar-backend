@@ -83,13 +83,11 @@ module Catalog
       @edges          = {}
       @truncated      = false
       @hidden_unlocks = 0
-      @layers         = { course.code => 0 }
 
       add_node(course, course.code)
       walk_prerequisites
       assign_prerequisite_layers
       add_unlocks
-      drop_backward_edges
     end
 
     # Breadth first, in memory. ancestors loads every course the walk can
@@ -191,11 +189,6 @@ module Catalog
         refs = PrerequisiteTree.new(unlocked.prerequisites).requirements.select { |subject, number, _| subject == course.subject_code && number == course.course_number }
         add_edge(course.code, unlocked.code, refs.empty? || refs.any?(&:last))
       end
-    end
-
-    # A last guard: an edge that still points right to left is not drawn.
-    def drop_backward_edges
-      @edges.select! { |_, edge| @nodes[edge.from].layer < @nodes[edge.to].layer }
     end
 
     def add_node(catalog_course, code, layer: 0)

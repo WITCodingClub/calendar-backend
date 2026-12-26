@@ -21,7 +21,6 @@ module Admin
       title_differs: "Both have the course. The titles differ in more than case and punctuation.",
       credits_differ: "Both have the course. Banner's credits are outside the catalog's credits."
     }.freeze
-    SEASON_LABELS = { "fall" => "Fall", "spring" => "Spring", "summer" => "Summer" }.freeze
     LIKELY_KINDS = {
       special_topics: [ "Special topics", :info ],
       same_number: [ "Same number", :warning ],
@@ -59,16 +58,9 @@ module Admin
       SOURCE_LABELS.fetch(source.to_s, source.to_s)
     end
 
-    # "4" or "3-4" credits.
-    def credit_range(min, max)
-      return nil if min.nil?
-
-      max.nil? || max == min ? min.to_s : "#{min}-#{max}"
-    end
-
     # "Year 1, Fall" for a term of a plan.
     def plan_term_label(term)
-      "Year #{term[:year]}, #{SEASON_LABELS.fetch(term[:season].to_s, term[:season].to_s.capitalize)}"
+      "Year #{term[:year]}, #{term[:season].to_s.capitalize}"
     end
   end
 end

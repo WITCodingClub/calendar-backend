@@ -6,8 +6,6 @@ module DegreeRequirements
   # table.sc_courselist, and the minimum ("select four") is only in the
   # heading above a list. docs/degree-requirements.md shows the row shapes.
   class ProgramPageParser
-    require "nokogiri"
-
     Page = Data.define(:name, :start_year, :school_name, :department_name, :description,
                        :total_credits, :plans, :groups, :hss_requirement, :digest)
     Plan = Data.define(:name, :years, :accelerated, :total_credits, :items)
@@ -84,7 +82,7 @@ module DegreeRequirements
       groups = assign_groups_to_plans(groups, plans.size)
       plans = PlaceholderLinker.call(plans, groups)
 
-      Page.new(name: squish((@doc.at_css("h1.page-title") || @doc.at_css("h1"))&.text), start_year: CatalogSource.page_start_year(@html),
+      Page.new(name: ((@doc.at_css("h1.page-title") || @doc.at_css("h1"))&.text).to_s.squish, start_year: CatalogSource.page_start_year(@html),
                school_name: breadcrumb[0], department_name: breadcrumb[1], description: description,
                total_credits: total_credits(plans), plans: plans, groups: groups,
                hss_requirement: HssNoteParser.new(@html).call,
@@ -97,7 +95,7 @@ module DegreeRequirements
     # program directly under a school has no department.
     def breadcrumb
       @breadcrumb ||= begin
-        crumbs = @doc.css("#breadcrumb li").map { |li| squish(li.text.delete_suffix("//")).delete_suffix("//").strip }
+        crumbs = @doc.css("#breadcrumb li").map { |li| li.text.delete_suffix("//").squish.delete_suffix("//").strip }
         middle = crumbs[1...-1] || []
         [ middle[0].presence, middle[1].presence ]
       end
@@ -105,11 +103,11 @@ module DegreeRequirements
 
     def description
       node = @doc.at_css("#programoverviewtextcontainer")
-      squish(node&.text).presence&.truncate(DESCRIPTION_LIMIT)
+      (node&.text).to_s.squish.presence&.truncate(DESCRIPTION_LIMIT)
     end
 
     def total_credits(plans)
-      text = squish(@content.text)
+      text = @content.text.to_s.squish
       text[/total credits(?: for (?:the )?degree| required)?:?\s*(\d+)/i, 1]&.to_i || plans.first&.total_credits
     end
 
@@ -145,7 +143,7 @@ module DegreeRequirements
 
       min, max = credits_of(row.at_css("td.hourscol")&.text)
       indented = code_cell.element_children.first&.[]("class").to_s.include?("blockindent")
-      footnote = row.css("sup").map { |sup| squish(sup.text) }.compact_blank.join(",").presence
+      footnote = row.css("sup").map { |sup| sup.text.squish }.compact_blank.join(",").presence
       base = { year_index: year_index, season: season, group_index: nil, subject_code: nil, course_number: nil, options: [] }
 
       if (comment = code_cell.at_css("span.comment"))
@@ -173,21 +171,18 @@ module DegreeRequirements
         return
       end
 
-      title = squish(row.at_css("td.titlecol")&.text)
+      title = (row.at_css("td.titlecol")&.text).to_s.squish
       if codes.size > 1 && spaced_text(code_cell).match?(/\bor\b/i)
         options = codes.map { |subject, number| { "subject_code" => subject, "course_number" => number } }
         items << Item.new(**base, footnote: footnote, kind: "choice", options: options, label: title, min_credits: min, max_credits: max)
-      elsif codes.size > 1
+      else
         # "MATH1776 & MATH1777" takes both. The row's credits are for the
         # pair, so each course row has none.
+        min = max = nil if codes.size > 1
         codes.each do |subject, number|
           items << Item.new(**base, footnote: footnote, kind: "course", subject_code: subject, course_number: number,
-                                    label: title, min_credits: nil, max_credits: nil)
+                                    label: title, min_credits: min, max_credits: max)
         end
-      else
-        subject, number = codes.first
-        items << Item.new(**base, footnote: footnote, kind: "course", subject_code: subject, course_number: number,
-                                  label: title, min_credits: min, max_credits: max)
       end
     end
 
@@ -236,7 +231,7 @@ module DegreeRequirements
 
     def new_group(text, plan_index, min_credits: nil)
       text = text.presence || "Course List"
-      courses, credits = minimum(text)
+      courses, credits = self.class.minimum(text)
       Group.new(name: group_name(text), heading: text, min_courses: courses, min_credits: min_credits || credits,
                 notes: nil, plan_index: plan_index, courses: [])
     end
@@ -248,8 +243,6 @@ module DegreeRequirements
       name = text.split(/,|:|\bselect\b|\*{3}/i).first.to_s.strip
       (name.presence || text).truncate(NAME_LIMIT, separator: " ")
     end
-
-    def minimum(text) = self.class.minimum(text)
 
     # A list printed under a plan belongs to it only when the page has more
     # than one plan. With one plan, every list is for the whole program.
@@ -266,10 +259,10 @@ module DegreeRequirements
     # a note is not.
     def paragraph_heading(table)
       node = table.previous_element
-      node = node.previous_element if node&.name == "p" && squish(node.text).to_s.match?(LIST_START)
+      node = node.previous_element if node&.name == "p" && node.text.to_s.squish.match?(LIST_START)
       return nil if node.nil? || node.name != "p"
 
-      text = squish(node.text).to_s.sub(/\A[¹²³⁴⁵*†\s]+/, "").delete_suffix(":")
+      text = node.text.to_s.squish.sub(/\A[¹²³⁴⁵*†\s]+/, "").delete_suffix(":")
       named = text.match?(/\b(?:electives?|courses|concentration|domain)\b/i) && !text.match?(/[.!?]\z/)
       text if named && text.size <= NAME_LIMIT
     end
@@ -301,17 +294,13 @@ module DegreeRequirements
     def label_text(node)
       copy = node.dup
       copy.css("sup").each(&:remove)
-      squish(copy.text)
+      copy.text.squish
     end
 
     # The text of a node with a space between its parts, so "COMP1100<br>or"
     # does not read as "COMP1100or".
     def spaced_text(node)
-      squish(node.xpath(".//text()").map(&:text).join(" "))
-    end
-
-    def squish(text)
-      text.to_s.gsub(/[[:space:]]+/, " ").strip
+      node.xpath(".//text()").map(&:text).join(" ").squish
     end
   end
 end

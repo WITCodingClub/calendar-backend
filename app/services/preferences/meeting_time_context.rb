@@ -34,12 +34,12 @@ module Preferences
         faculty: faculty&.full_name || "",
         faculty_email: faculty&.email || "",
         all_faculty: course.faculties.map(&:full_name).join(", "),
-        start_time: record.begin_time ? record.fmt_begin_time : "",
-        end_time: record.end_time ? record.fmt_end_time : "",
-        day: record.day_of_week&.titleize || "",
-        day_abbr: record.day_of_week&.first(3)&.capitalize || "",
-        term: course.term&.name || "",
-        schedule_type: course.schedule_type&.capitalize || "",
+        start_time: record.fmt_begin_time,
+        end_time: record.fmt_end_time,
+        day: record.day_of_week.titleize,
+        day_abbr: record.day_of_week.first(3).capitalize,
+        term: course.term.name,
+        schedule_type: course.schedule_type.capitalize,
         schedule_type_short: schedule_type_short(course.schedule_type),
         event_type: "class",
         is_final_exam: false,
@@ -51,7 +51,7 @@ module Preferences
       }
     end
 
-    def event_type = record.course&.schedule_type
+    def event_type = record.course.schedule_type
 
     # The person's default color for lectures or labs, else the color of the
     # meeting's own schedule type.
@@ -64,8 +64,6 @@ module Preferences
     private
 
     def schedule_type_short(schedule_type)
-      return "" if schedule_type.nil?
-
       schedule_type == "laboratory" ? "Lab" : schedule_type.capitalize
     end
   end

@@ -40,11 +40,8 @@ class BusyBlocks
 
     private
 
-    # FriendMeeting.inviting, for many users at once.
     def meetings
-      inviting = FriendMeeting.live.where(invite_friends: true)
-                              .where(id: FriendMeetingAttendee.where(user_id: @user_ids).select(:friend_meeting_id))
-      FriendMeeting.live.where(user_id: @user_ids).or(inviting)
+      FriendMeeting.live.where(user_id: @user_ids).or(FriendMeeting.live.inviting(@user_ids))
                    .overlapping(@range_start, @range_end).to_a
     end
 

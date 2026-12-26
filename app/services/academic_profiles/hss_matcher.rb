@@ -11,9 +11,9 @@ module AcademicProfiles
   # "subject_codes", "courses" }, with courses such as "PHIL4401".
   class HssMatcher
     # The categories of the major, or the Humanities and Social Sciences
-    # categories when there is no set or it has no HSS requirement.
+    # categories when the set has no HSS requirement.
     def self.categories(set)
-      (set&.hss_requirement.presence || DegreeRequirements::HssNoteParser.default)["categories"]
+      (set.hss_requirement.presence || DegreeRequirements::HssNoteParser.default)["categories"]
     end
 
     # A category with no subject and no course, such as "Writing intensive",

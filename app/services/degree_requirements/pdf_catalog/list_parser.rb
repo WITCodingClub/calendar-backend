@@ -127,7 +127,7 @@ module DegreeRequirements
         title = title_index && TITLE.match(clean(title_index))
         prelude = ((title_index || heading_index)...heading_index).map { |i| clean(i) }.join(" ")
         name = title && (title[3] ? title[3].squeeze(" ") : "#{title[1].strip} (#{title[2]})")
-        { title: name, code: title && title[2], page: page_of(heading_index), first_line: heading_index,
+        { title: name, code: title && title[2], page: PdfCatalog.page_of(@lines, heading_index), first_line: heading_index,
           default_credits: prelude.match?(DEFAULT_FOUR) ? 4 : nil, semesters: [] }
       end
 
@@ -139,9 +139,7 @@ module DegreeRequirements
 
       def build(program, known)
         items = program[:semesters].flat_map { |semester, total| fill_credits(semester, total, known) }
-        plan = ProgramPageParser::Plan.new(name: program[:title], years: items.map(&:year_index).max,
-                                           accelerated: program[:title].match?(/three[\s-]year|accelerated/i),
-                                           total_credits: ItemBuilder.total_credits(items), items: items)
+        plan = ItemBuilder.plan(program[:title], items, accelerated: program[:title].match?(/three[\s-]year|accelerated/i))
         Program.new(title: program[:title], code: program[:code], page: program[:page], plan: plan,
                     lines: @origin[program[:first_line]]..@origin[program[:last_line]])
       end
@@ -183,7 +181,7 @@ module DegreeRequirements
           @row_lines << (index - 1)
           @last_row = index - 1
 
-          cell = cell_for(match, default_credits).merge(page: page)
+          cell = cell_for(match).merge(page: page)
           if join_next && ItemBuilder::COURSE.match?(cell[:code]) && ItemBuilder::COURSE.match?(cells.last[:code].split(" or ").last)
             cells.last[:code] = "#{cells.last[:code]} or #{cell[:code]}"
           else
@@ -193,7 +191,7 @@ module DegreeRequirements
           # ELECTIVE, Engineering 4cr.".
           if (two = cells.last[:title].match(/\A(.*?\d\s*cr\.)\s+(?=\S)/)) && (second = ITEM.match(two.post_match))
             cells.last[:title] = two[1]
-            cells << cell_for(second, default_credits).merge(page: page, x: cells.last[:x])
+            cells << cell_for(second).merge(page: page, x: cells.last[:x])
           end
           # "ENGR1800, Introduction to MATLAB OR" joins the next line to it.
           join_next = cells.last[:title].match?(/\s+or\z/i)
@@ -302,7 +300,7 @@ module DegreeRequirements
         match if match && (match[:sep].start_with?(",") || line.match?(CREDITS))
       end
 
-      def cell_for(match, _default_credits)
+      def cell_for(match)
         code = match[:code].squeeze(" ")
         { code: CODE_TYPOS.fetch(code.delete(" "), code), title: match[:title].to_s.strip, x: match.begin(:code) }
       end
@@ -322,11 +320,6 @@ module DegreeRequirements
       def title_before(index, previous_heading, lines = TITLE_LINES)
         floor = [ index - lines, (previous_heading || -1) + 1, 0 ].max
         (index - 1).downto(floor).find { |i| !@row_lines.include?(i) && clean(i).match?(TITLE) }
-      end
-
-      def page_of(index)
-        @page_starts ||= @lines.each_index.select { |i| @lines[i].include?("\f") }
-        1 + @page_starts.count { |start| start <= index }
       end
 
       def clean(index) = @lines[index].to_s.delete("\f")

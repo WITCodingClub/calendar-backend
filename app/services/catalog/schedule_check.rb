@@ -32,7 +32,7 @@ module Catalog
         conflicts:       conflicts,
         link_problems:   link_problems,
         duplicates:      duplicates,
-        totals:          totals
+        totals:          ScheduleRules.totals(sections)
       }
     end
 
@@ -67,18 +67,16 @@ module Catalog
         title:         course.title,
         schedule_type: course.schedule_type,
         credit_hours:  course.credit_hours,
-        meeting_times: meetings(course).map { |mt| MeetingTimeSerializer.new(mt).as_json.slice(:day, :begin_time, :end_time) }
+        meeting_times: ScheduleRules.meetings(course).map { |mt| MeetingTimeSerializer.new(mt).as_json.slice(:day, :begin_time, :end_time) }
       }
     end
-
-    def meetings(course) = ScheduleRules.meetings(course)
 
     # Two sections conflict when they meet on the same day at overlapping
     # times, during overlapping dates. Half-term sections in different halves
     # do not conflict.
     def conflicts
       sections.combination(2).flat_map do |a, b|
-        meetings(a).product(meetings(b)).filter_map do |x, y|
+        ScheduleRules.meetings(a).product(ScheduleRules.meetings(b)).filter_map do |x, y|
           next unless ScheduleRules.overlap?(x, y)
 
           {
@@ -129,7 +127,5 @@ module Catalog
                 { course_code: code(group.first).split("-").first, crns: group.map(&:crn) }
               end
     end
-
-    def totals = ScheduleRules.totals(sections)
   end
 end

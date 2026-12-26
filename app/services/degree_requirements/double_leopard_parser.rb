@@ -11,8 +11,6 @@ module DegreeRequirements
   # Dual Degree". max_shared_courses is the number in "Take up to two courses
   # during your senior year", or nil when the page does not say.
   class DoubleLeopardParser
-    require "nokogiri"
-
     HEADING = /double leopard programs/i
     SHARED_COURSES = /up to (\w+) (?:graduate )?courses/i
     NUMBERS = %w[zero one two three four five six].freeze

@@ -48,32 +48,16 @@ module CourseCalendars
     end
 
     def find_first_meeting_date(meeting_time)
-      return nil if meeting_time.day_of_week.blank?
-
-      # The enum stores the Date#wday number (Sunday is 0).
-      target_wday = Course::MeetingTime.day_of_weeks[meeting_time.day_of_week]
-      current_date = meeting_time.start_date.to_date
-
-      7.times do
-        return current_date if current_date.wday == target_wday
-
-        current_date += 1.day
-      end
-
-      nil
+      meeting_time.start_date.to_date.yesterday.next_occurring(meeting_time.day_of_week.to_sym)
     end
 
     def time_on(date, time_int)
-      return nil unless date && time_int
-
       Hhmm.on(date, time_int, zone: SchoolTimeZone.zone)
     end
 
     # The weekly rule of the meeting time, until effective_end_date, without
     # the no-class days. start_time is the first meeting.
     def recurrence_for(meeting_time, start_time)
-      return nil if meeting_time.day_of_week.blank?
-
       exdates = holiday_dates(meeting_time).map do |date|
         SchoolTimeZone.zone.local(date.year, date.month, date.day, start_time.hour, start_time.min, 0)
       end
@@ -89,23 +73,21 @@ module CourseCalendars
       # The course's own final first; else the term's finals week, so that a
       # course with no linked exam still ends when finals start.
       course = meeting_time.course
-      if course
-        course_final = final_exam_date_for_course(course.id)
-        if course_final && course_final < recurrence_end
-          recurrence_end = course_final - 1.day
-        else
-          term_finals_start = earliest_final_exam_date_for_term(course.term_id)
-          if term_finals_start && term_finals_start < recurrence_end
-            recurrence_end = term_finals_start - 1.day
-          end
+      course_final = final_exam_date_for_course(course.id)
+      if course_final && course_final < recurrence_end
+        recurrence_end = course_final - 1.day
+      else
+        term_finals_start = earliest_final_exam_date_for_term(course.term_id)
+        if term_finals_start && term_finals_start < recurrence_end
+          recurrence_end = term_finals_start - 1.day
         end
+      end
 
-        # Study Day is a WIT no-class day before finals week, so classes also
-        # end the day before the term's end-of-term finals block.
-        study_day = earliest_finals_period_event_for_term(course.term_id)
-        if study_day && (study_day - 1.day) < recurrence_end
-          recurrence_end = study_day - 1.day
-        end
+      # Study Day is a WIT no-class day before finals week, so classes also
+      # end the day before the term's end-of-term finals block.
+      study_day = earliest_finals_period_event_for_term(course.term_id)
+      if study_day && (study_day - 1.day) < recurrence_end
+        recurrence_end = study_day - 1.day
       end
 
       recurrence_end
@@ -115,8 +97,6 @@ module CourseCalendars
     # that a no-class event covers. These are the EXDATEs that calendar sync
     # adds, without the dates after the class stops.
     def excluded_dates(meeting_time)
-      return [] if meeting_time.day_of_week.blank?
-
       range = meeting_time.start_date.to_date..effective_end_date(meeting_time)
       holiday_dates(meeting_time).select { |date| range.cover?(date) }.uniq.sort
     end
@@ -144,12 +124,8 @@ module CourseCalendars
     end
 
     def final_exam_date_for_course(course_id)
-      @course_final_dates ||= {}
-      return @course_final_dates[course_id] if @course_final_dates.key?(course_id)
-
-      @course_final_dates[course_id] = ::FinalExam.where(course_id: course_id)
-                                                  .where.not(exam_date: nil)
-                                                  .minimum(:exam_date)
+      preload_final_exam_dates!([ course_id ]) unless @course_final_dates&.key?(course_id)
+      @course_final_dates[course_id]
     end
 
     def earliest_final_exam_date_for_term(term_id)
@@ -171,16 +147,9 @@ module CourseCalendars
     # @return [Array<Date>]
     def holiday_dates(meeting_time)
       target_wday = Course::MeetingTime.day_of_weeks[meeting_time.day_of_week]
-      return [] if target_wday.nil?
 
       holidays_for_meeting_time(meeting_time).flat_map do |holiday|
-        if holiday.end_time && holiday.start_time.to_date != holiday.end_time.to_date
-          (holiday.start_time.to_date..holiday.end_time.to_date).select { |date| date.wday == target_wday }
-        elsif holiday.start_time.wday == target_wday
-          [ holiday.start_time.to_date ]
-        else
-          []
-        end
+        holiday.dates.select { |date| date.wday == target_wday }
       end
     end
 

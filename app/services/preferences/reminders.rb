@@ -4,7 +4,7 @@ module Preferences
   # The rules for a reminder setting, a list of hashes such as
   # [{ "time" => "30", "type" => "minutes", "method" => "popup" }].
   #
-  # "notification" is another name for "popup": old extension versions send it.
+  # "notification" is another name for "popup": the extension sends it.
   # The preference models check a list against these rules
   # (PreferenceFields), and each provider sends the result of
   # .for_sync in its own form.

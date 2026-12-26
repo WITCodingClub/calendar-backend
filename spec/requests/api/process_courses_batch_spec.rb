@@ -24,9 +24,9 @@ RSpec.describe "POST /api/process_courses/batch", type: :request do
           "room"      => "112",
           "startDate" => "09/08/2026",
           "endDate"   => "12/15/2026",
-          "startTime" => "1300",
+          "beginTime" => "1300",
           "endTime"   => "1445",
-          "days"      => { "monday" => true }
+          "monday" => true
         }
       ]
     }
@@ -97,7 +97,7 @@ RSpec.describe "POST /api/process_courses/batch", type: :request do
 
     it "marks the first term failed when Banner is down" do
       allow(Catalog::LeopardWebClient).to receive(:get_class_details)
-        .and_raise(Catalog::LeopardWebClient::RequestError.new("Banner is down", status: 503))
+        .and_raise(Catalog::LeopardWebClient::RequestError.new("Banner is down"))
 
       post_batch([ term_entry(202710) ])
 
@@ -127,7 +127,7 @@ RSpec.describe "POST /api/process_courses/batch", type: :request do
   describe "partial failure" do
     it "reports a Banner failure on the first term and still queues the others" do
       allow(Catalog::LeopardWebClient).to receive(:get_class_details)
-        .and_raise(Catalog::LeopardWebClient::RequestError.new("Banner is down", status: 503))
+        .and_raise(Catalog::LeopardWebClient::RequestError.new("Banner is down"))
 
       expect { post_batch([ term_entry(202710), term_entry(202720) ]) }
         .to have_enqueued_job(Courses::ProcessTermJob).once

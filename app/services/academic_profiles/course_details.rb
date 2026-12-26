@@ -46,19 +46,10 @@ module AcademicProfiles
     private
 
     def rows
-      @rows ||= begin
-        keys = @course_keys.expand(@keys)
-        if keys.empty?
-          {}
-        else
-          keys.group_by(&:first)
-              .map { |subject, list| CatalogCourse.where(subject_code: subject, course_number: list.map(&:last)) }
-              .reduce(:or)
-              .select(:id, :subject_code, :course_number, :title, :description, :credit_hours, :typically_offered,
-                      :details_fetched_at, :prerequisites)
-              .index_by(&:key)
-        end
-      end
+      @rows ||= CatalogCourse.by_codes(@course_keys.expand(@keys))
+                             .select(:id, :subject_code, :course_number, :title, :description, :credit_hours,
+                                     :typically_offered, :details_fetched_at, :prerequisites)
+                             .index_by(&:key)
     end
   end
 end

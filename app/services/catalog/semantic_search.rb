@@ -65,9 +65,7 @@ module Catalog
       return nil if vector.blank?
 
       ids = ranked_ids(scope, vector, limit: limit)
-      return scope.none if ids.empty?
-
-      scope.where(id: ids).in_order_of(:id, ids)
+      scope.in_order_of(:id, ids)
     end
 
     # The ids of the rows in `scope` closest to the vector, nearest first.

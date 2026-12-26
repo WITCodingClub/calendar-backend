@@ -12,8 +12,8 @@ RSpec.describe McpTools::Prompts do
   end
 
   it "lists each prompt one time, with a title, a description, and only optional arguments" do
-    expect(described_class.names).to be_present
-    expect(described_class.names).to eq(described_class.names.uniq)
+    expect(described_class.all.map(&:name_value)).to be_present
+    expect(described_class.all.map(&:name_value)).to eq(described_class.all.map(&:name_value).uniq)
     described_class.all.each do |prompt|
       expect(prompt.title).to be_present
       expect(prompt.description).to be_present

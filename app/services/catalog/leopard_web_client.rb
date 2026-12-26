@@ -2,19 +2,10 @@
 
 module Catalog
   class LeopardWebClient
-    require "faraday"
-    require "nokogiri"
-
     SSB_URL  = "https://selfservice.wit.edu/StudentRegistrationSsb/ssb/"
     BASE_URL = "#{SSB_URL}searchResults/".freeze
 
-    class RequestError < StandardError
-      attr_reader :status
-      def initialize(msg, status: nil)
-        @status = status
-        super(msg)
-      end
-    end
+    class RequestError < StandardError; end
 
     class SessionError < StandardError; end
     class ParseError < StandardError; end
@@ -87,12 +78,10 @@ module Catalog
         next [ page, response.body.to_s ] if response.status == 200
         next [ page, nil ] if OPTIONAL_COURSE_DETAIL_PAGES.include?(page)
 
-        raise RequestError.new("Banner #{path} answered #{response.status}", status: response.status)
+        raise RequestError, "Banner #{path} answered #{response.status}"
       end
     end
 
-    # v2: the list is an Array. The old key held a { success:, terms: } Hash,
-    # which an old deploy slot can still write.
     ACTIVE_TERMS_CACHE_KEY = "leopard_web/active_terms/v2"
 
     # Banner's terms, as { code:, description: }. Raises RequestError when
@@ -135,8 +124,8 @@ module Catalog
 
       # Banner gives the details, the meeting times, and the seats on three
       # separate requests. Send them together, not one after another. The
-      # results are still read in the old order, so a failed request or a
-      # missing section has the same effect as before.
+      # details are read first, so a missing section returns nil even when
+      # another request failed.
       connection
       response, meeting_times_attempt, enrollment_attempt = Concurrently.map(
         [
@@ -153,31 +142,11 @@ module Catalog
       meeting_times_data = meeting_times_attempt.value!
 
       if meeting_times_data.present? && meeting_times_data["fmt"].present?
-        details[:meeting_times] = meeting_times_data["fmt"].map do |mt_data|
-          mt = mt_data["meetingTime"]
-          next if mt.nil?
-
-          {
-            "building"             => mt["building"],
-            "building_description" => mt["buildingDescription"],
-            "campus"               => mt["campus"],
-            "campus_description"   => mt["campusDescription"],
-            "room"                 => mt["room"],
-            "startDate"            => mt["startDate"],
-            "endDate"              => mt["endDate"],
-            "startTime"            => mt["beginTime"],
-            "endTime"              => mt["endTime"],
-            "days"                 => {
-              "monday"    => mt["monday"],
-              "tuesday"   => mt["tuesday"],
-              "wednesday" => mt["wednesday"],
-              "thursday"  => mt["thursday"],
-              "friday"    => mt["friday"],
-              "saturday"  => mt["saturday"],
-              "sunday"    => mt["sunday"]
-            }
-          }
-        end.compact
+        # The type of a meeting is left out, so MeetingTimesIngest keeps the
+        # type of the course.
+        details[:meeting_times] = meeting_times_data["fmt"].filter_map do |entry|
+          entry["meetingTime"]&.except("meetingScheduleType", "scheduleType")
+        end
 
         details[:faculty] = extract_faculty(meeting_times_data["fmt"])
       end
@@ -221,7 +190,7 @@ module Catalog
     end
 
     def get_active_terms
-      response = terms_connection.get("courseSearch/getTerms", { searchTerm: "", offset: 1, max: 100 })
+      response = ssb_connection.get("courseSearch/getTerms", { searchTerm: "", offset: 1, max: 100 })
       handle_error(response) unless response.success?
 
       parse_json_response(response.body).map { |t| { code: t["code"], description: t["description"] } }
@@ -230,7 +199,7 @@ module Catalog
     def get_subjects
       raise ArgumentError, "term is required" unless term
 
-      response = terms_connection.get("classSearch/get_subject", {
+      response = ssb_connection.get("classSearch/get_subject", {
                                         searchTerm: "",
                                         term: term,
                                         offset: 1,
@@ -323,16 +292,10 @@ module Catalog
           parse_enrollment_info_html(response.body)
         when :json
           parse_json_response(response.body)
-        else
-          parse_response_body(response.body)
         end
       else
         handle_error(response)
       end
-    end
-
-    def parse_response_body(body)
-      body
     end
 
     def parse_json_response(body)
@@ -346,19 +309,19 @@ module Catalog
       return nil unless section
 
       {
-        associated_term: extract_labeled_value(section, "Associated Term:"),
         crn: section.at_css("#courseReferenceNumber")&.text&.strip,
-        campus: extract_labeled_value(section, "Campus:"),
         schedule_type: extract_labeled_value(section, "Schedule Type:"),
         section_number: section.at_css("#sectionNumber")&.text&.strip,
         subject: section.at_css("#subject")&.text&.strip,
-        course_number: section.at_css("#courseNumber")&.text&.strip,
         title: section.at_css("#courseTitle")&.text&.strip,
         credit_hours: extract_labeled_value(section, "Credit Hours:")&.to_i,
         grade_mode: extract_labeled_value(section, "Grade Mode:")
       }
     end
 
+    # Banner reports a negative count when a section holds more students than its
+    # cap, for example -8 of 15. Keep it, as Catalog::BannerSection does, so both write
+    # paths store the same number. The courses table allows a negative count.
     def parse_enrollment_info_html(html)
       doc = Nokogiri::HTML(html)
       section = doc.at_css('section[aria-labelledby="enrollmentInfo"]')
@@ -369,21 +332,14 @@ module Catalog
         enrollment: {
           actual: extract_span_value(section, "Enrollment Actual:")&.to_i,
           maximum: extract_span_value(section, "Enrollment Maximum:")&.to_i,
-          seats_available: seat_count(extract_span_value(section, "Enrollment Seats Available:"))
+          seats_available: extract_span_value(section, "Enrollment Seats Available:")&.to_i
         },
         waitlist: {
           capacity: extract_span_value(section, "Waitlist Capacity:")&.to_i,
           actual: extract_span_value(section, "Waitlist Actual:")&.to_i,
-          seats_available: seat_count(extract_span_value(section, "Waitlist Seats Available:"))
+          seats_available: extract_span_value(section, "Waitlist Seats Available:")&.to_i
         }
       }
-    end
-
-    # Banner reports a negative count when a section holds more students than its
-    # cap, for example -8 of 15. Keep it, as Catalog::BannerSection does, so both write
-    # paths store the same number. The courses table allows a negative count.
-    def seat_count(raw)
-      raw&.to_i
     end
 
     def extract_labeled_value(section, label)
@@ -412,14 +368,11 @@ module Catalog
     end
 
     def handle_error(response)
-      raise RequestError.new(
-        "LeopardWeb request failed with status #{response.status}: #{response.body}",
-        status: response.status
-      )
+      raise RequestError, "LeopardWeb request failed with status #{response.status}: #{response.body}"
     end
 
     def initialize_search_session!
-      response = session_connection.post("term/search") do |req|
+      response = ssb_connection.post("term/search") do |req|
         req.params["mode"] = "search"
         req.body = "term=#{term}"
       end
@@ -452,21 +405,14 @@ module Catalog
                              })
     end
 
-    def terms_connection
-      @terms_connection ||= banner_connection(SSB_URL)
-    end
-
-    def session_connection
-      @session_connection ||= banner_connection(SSB_URL)
+    def ssb_connection
+      @ssb_connection ||= banner_connection(SSB_URL)
     end
 
     def catalog_connection
       raise SessionError, "Session not initialized - call initialize_search_session! first" unless @session_cookie
 
-      return @catalog_connection if @catalog_connection_cookie == @session_cookie
-
-      @catalog_connection_cookie = @session_cookie
-      @catalog_connection = banner_connection(
+      @catalog_connection ||= banner_connection(
         SSB_URL,
         "Accept"           => "application/json, text/javascript, */*; q=0.01",
         "Accept-Language"  => "en-US,en;q=0.9",

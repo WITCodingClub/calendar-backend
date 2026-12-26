@@ -28,7 +28,7 @@ module DegreeRequirements
     PER_COURSE = 3
     SPECIAL_TOPICS_NUMBER = 800
 
-    Match = Data.define(:code, :title, :kind, :last_term, :sections)
+    Match = Data.define(:code, :title, :kind, :last_term)
 
     # A title without " - Lab", "-Lab", "_lab" or "Studio:Lab" at the end. Lab
     # needs a space or a mark before it, so "Matlab" stays whole.
@@ -52,7 +52,7 @@ module DegreeRequirements
         subject, number = row.code.split
         next if row.catalog_title.blank?
 
-        title = row.catalog_title.downcase.sub(%r{(\s*[-_/:]\s*|\s+)lab\s*\z}, "")
+        title = row.catalog_title.downcase.sub(Regexp.new(LAB_SUFFIX), "")
         [ row.code, subject, number.to_i, title, sequence(title) ]
       end
       return {} if courses.empty? || term_ids.empty?
@@ -61,9 +61,9 @@ module DegreeRequirements
       term_names = Term.where(uid: results.map { |result| result[4] }).to_h { |term| [ term.uid, term.name ] }
 
       results.group_by(&:first).transform_values do |matches|
-        matches.map do |_, code, number, title, last_uid, sections, catalog_number, score|
+        matches.map do |_, code, number, title, last_uid, catalog_number, score|
           Match.new(code: code, title: title, kind: kind(number.to_i, catalog_number.to_i, score.to_f),
-                    last_term: term_names[last_uid.to_i], sections: sections.to_i)
+                    last_term: term_names[last_uid.to_i])
         end
       end
     end
@@ -81,7 +81,7 @@ module DegreeRequirements
 
     # One row for each catalog course and each code with a similar title and
     # the same place in a sequence: [catalog code, section code, section
-    # number, title, last term uid, section count, catalog number, score].
+    # number, title, last term uid, catalog number, score].
     def sql(courses)
       connection = ActiveRecord::Base.connection
       values = courses.map do |code, subject, number, title, sequence|
@@ -98,19 +98,18 @@ module DegreeRequirements
                  COALESCE(CASE SUBSTRING(#{SECTION_TITLE} FROM '#{SEQUENCE}') #{roman}
                           ELSE SUBSTRING(#{SECTION_TITLE} FROM '#{SEQUENCE}') END, '') AS sequence,
                  MIN(courses.title) AS title,
-                 MAX(terms.uid) AS last_uid,
-                 COUNT(*) AS sections
+                 MAX(terms.uid) AS last_uid
           FROM courses
           JOIN terms ON terms.id = courses.term_id
           WHERE courses.term_id IN (#{term_ids.join(', ')})
           GROUP BY 1, 2, 3, 4
         )
-        SELECT wanted.code, found.code, found.course_number, found.title, found.last_uid, found.sections, wanted.number,
+        SELECT wanted.code, found.code, found.course_number, found.title, found.last_uid, wanted.number,
                found.score
         FROM (VALUES #{values}) AS wanted(code, subject, title, sequence, number)
         CROSS JOIN LATERAL (
           SELECT offered.code, offered.course_number, MIN(offered.title) AS title, MAX(offered.last_uid) AS last_uid,
-                 SUM(offered.sections) AS sections, MAX(similarity(offered.match_title, wanted.title)) AS score
+                 MAX(similarity(offered.match_title, wanted.title)) AS score
           FROM offered
           WHERE offered.code <> wanted.code
             AND offered.sequence = wanted.sequence

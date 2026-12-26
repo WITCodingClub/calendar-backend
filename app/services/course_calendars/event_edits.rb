@@ -20,7 +20,7 @@ module CourseCalendars
       # the same value here.
       fields << "summary"    if text_changed?(remote.summary, row.summary)
       fields << "location"   if text_changed?(remote.location, row.location)
-      fields << "start_time" if time_changed?(remote_start, row.start_time)
+      fields << "start_time" if time_changed?(remote.start_time, row.start_time)
       fields << "end_time"   if time_changed?(remote_end, row.end_time)
 
       Rails.logger.info({ message: "User edit detected", calendar_event_id: row.id, fields: fields }.to_json) if fields.any?
@@ -38,7 +38,7 @@ module CourseCalendars
 
     # The row values that describe the event as the person left it.
     def remote_attributes
-      { summary: remote.summary, location: remote.location, start_time: remote_start, end_time: remote_end }
+      { summary: remote.summary, location: remote.location, start_time: remote.start_time, end_time: remote_end }
     end
 
     private
@@ -47,10 +47,6 @@ module CourseCalendars
 
     def text_changed?(remote_value, row_value)
       remote_value.to_s.strip != row_value.to_s.strip
-    end
-
-    def remote_start
-      remote.start_time
     end
 
     # An all-day event ends at midnight after its last day. The app keeps a

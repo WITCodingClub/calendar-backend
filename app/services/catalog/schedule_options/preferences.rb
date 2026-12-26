@@ -91,12 +91,10 @@ module Catalog
         slots.count { |slot| avoid.any? { |range| range.covers?(slot) } }
       end
 
-      def soft? = avoid.any? || days != "any" || breaks != "any"
-
       # A label for the relax step: what the student allows when the rule goes.
       def relax_label(key)
         case key
-        when :day_off   then day_off_any? ? "Allow classes every weekday" : "Allow classes on #{list(day_off.map { |day| day.capitalize })}"
+        when :day_off   then day_off_any? ? "Allow classes every weekday" : "Allow classes on #{day_off.map { |day| day.capitalize }.to_sentence}"
         when :earliest  then "Allow classes before #{Ranking.clock(earliest)}"
         when :latest    then "Allow classes after #{Ranking.clock(latest)}"
         when :blocked   then "Allow classes in your blocked times"
@@ -116,8 +114,6 @@ module Catalog
             blocked.any? { |range| range.covers?(slot) }
         end
       end
-
-      def list(words) = words.to_sentence(two_words_connector: " and ", last_word_connector: ", and ")
 
       class << self
         private

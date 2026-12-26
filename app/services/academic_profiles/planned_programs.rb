@@ -92,6 +92,11 @@ module AcademicProfiles
       rows.empty? ? nil : [ rows.first.program_pathway, rows ]
     end
 
+    # Removes the planned rows of a pathway, from find_pathway, all or none.
+    def remove_pathway!(rows)
+      StudentProgram.transaction { rows.each(&:destroy!) }
+    end
+
     # Saves a row from build. The checks run again under a lock on the user,
     # so two adds at the same time cannot save the same program twice or
     # pass MAX_PLANNED. Raises InvalidProfileError.

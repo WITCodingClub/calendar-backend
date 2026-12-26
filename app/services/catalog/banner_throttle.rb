@@ -71,7 +71,7 @@ module Catalog
 
       def initialize(retry_after)
         @retry_after = retry_after
-        super("Banner is not answering. Try again in #{retry_after} seconds.", status: 503)
+        super("Banner is not answering. Try again in #{retry_after} seconds.")
       end
     end
 

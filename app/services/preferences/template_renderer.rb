@@ -84,8 +84,6 @@ module Preferences
         if tags.any?
           raise InvalidTemplateError, "Disallowed tags: #{tags.uniq.join(', ')}"
         end
-
-        true
       end
 
       def collect_tag_names(node, names = [])
@@ -93,7 +91,7 @@ module Preferences
 
         node.nodelist.each do |child|
           if child.is_a?(Liquid::Tag)
-            names << (child.respond_to?(:tag_name) ? child.tag_name : child.class.name.demodulize.underscore)
+            names << child.tag_name
           end
           collect_tag_names(child, names)
         end
@@ -119,12 +117,8 @@ module Preferences
           # Unless is an If. Its conditions name variables too.
           node.blocks.each { |condition| extract_variables_from_condition(condition, variables) }
           node.nodelist.each { |child| extract_variables_from_node(child, variables) }
-        when Liquid::Block, Liquid::Document, Liquid::BlockBody
+        when Liquid::Document, Liquid::BlockBody
           node.nodelist.each { |child| extract_variables_from_node(child, variables) }
-        when Liquid::Tag
-          if node.respond_to?(:nodelist)
-            node.nodelist.each { |child| extract_variables_from_node(child, variables) }
-          end
         end
       end
 

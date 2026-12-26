@@ -29,14 +29,15 @@ module Api
 
     # id is the pathway slug.
     def destroy
-      _pathway, programs = AcademicProfiles::PlannedPrograms.new(current_user).find_pathway(params[:id])
+      planned = AcademicProfiles::PlannedPrograms.new(current_user)
+      _pathway, programs = planned.find_pathway(params[:id])
       if programs.nil?
         render_error "Planned pathway not found", status: :not_found
         return
       end
 
       programs.each { |program| authorize program, :destroy? }
-      StudentProgram.transaction { programs.each(&:destroy!) }
+      planned.remove_pathway!(programs)
 
       head :no_content
     end

@@ -46,11 +46,7 @@ module AcademicProfiles
       @attempts ||= taken.group_by { |course| @course_keys.equivalents(course.key).min }.values.filter_map { |tries| best_attempt(tries) }
     end
 
-    def current_term
-      return @current_term if defined?(@current_term)
-
-      @current_term = Term.current
-    end
+    def current_term = Term.current
 
     private
 
@@ -83,22 +79,20 @@ module AcademicProfiles
     # Catalog::ScheduleCheck counts them), and not passed when any section
     # was not passed.
     def wit_courses
-      @wit_courses ||= begin
-        enrollments = @user.enrollments.includes(course: :term).to_a
-        outcomes = CourseOutcome.where(user: @user).to_h { |outcome| [ [ outcome.term_uid, outcome.crn ], outcome.outcome ] }
+      enrollments = @user.enrollments.includes(course: :term).to_a
+      outcomes = CourseOutcome.where(user: @user).to_h { |outcome| [ [ outcome.term_uid, outcome.crn ], outcome.outcome ] }
 
-        # A section stores the subject as Banner's label, "Computer Science
-        # (COMP)". The requirements name a course by its subject code.
-        sections = enrollments.map(&:course).uniq
-                              .group_by { |course| [ course.term_id, CourseCode.subject_of(course.subject).upcase, course.course_number ] }
-        sections.map do |(_, subject_code, _), group|
-          section_outcomes = group.to_h { |course| [ course, outcomes[[ course.term.uid, course.crn ]] ] }.compact
-          failed = section_outcomes.find { |_, outcome| CourseOutcome::PASSED.exclude?(outcome) }
-          course, outcome = failed || section_outcomes.first || [ group.first, nil ]
-          Taken.new(subject_code, course.course_number, course.title, course.term, course.crn,
-                    group.filter_map(&:credit_hours).max, status(course.term, outcome), outcome)
-        end.sort_by { |course| [ -course.term.uid, course.code ] }
-      end
+      # A section stores the subject as Banner's label, "Computer Science
+      # (COMP)". The requirements name a course by its subject code.
+      sections = enrollments.map(&:course).uniq
+                            .group_by { |course| [ course.term_id, CourseCode.subject_of(course.subject).upcase, course.course_number ] }
+      sections.map do |(_, subject_code, _), group|
+        section_outcomes = group.to_h { |course| [ course, outcomes[[ course.term.uid, course.crn ]] ] }.compact
+        failed = section_outcomes.find { |_, outcome| CourseOutcome::PASSED.exclude?(outcome) }
+        course, outcome = failed || section_outcomes.first || [ group.first, nil ]
+        Taken.new(subject_code, course.course_number, course.title, course.term, course.crn,
+                  group.filter_map(&:credit_hours).max, status(course.term, outcome), outcome)
+      end.sort_by { |course| [ -course.term.uid, course.code ] }
     end
 
     def status(term, outcome)

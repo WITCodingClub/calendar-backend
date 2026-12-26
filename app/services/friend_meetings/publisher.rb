@@ -117,8 +117,6 @@ module FriendMeetings
     # calendar. The course sync calls this, so a failure is reported and not
     # raised. A person with no meetings costs one indexed query.
     def publish_missing
-      return unless user.friend_meetings.exists?
-
       user.friend_meetings.live.not_ended.includes(:publications).find_each do |meeting|
         publish(meeting)
       rescue StandardError => e
@@ -135,8 +133,6 @@ module FriendMeetings
     # cancellation. The course sync calls this, so a failure is reported and
     # not raised.
     def remove_declined
-      return unless user.friend_meetings.where(invite_friends: true).exists?
-
       user.friend_meetings.live.not_ended.where(invite_friends: true).includes(:publications, :attendees).find_each do |meeting|
         remove_declined_from(meeting)
       rescue StandardError => e

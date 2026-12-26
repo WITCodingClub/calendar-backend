@@ -78,6 +78,13 @@ module DegreeRequirements
       end.map { |catalog, banner| row(catalog, banner) }
     end
 
+    # "4" or "3-4" credits, or nil without a minimum.
+    def self.credits(min, max)
+      return nil if min.nil?
+
+      max.nil? || max == min ? min.to_s : "#{min}-#{max}"
+    end
+
     private
 
     # Each catalog year course with the Banner course of the same code.
@@ -112,14 +119,8 @@ module DegreeRequirements
       Row.new(code: (catalog || banner).code,
               catalog_title: catalog&.title,
               banner_title: banner&.title,
-              catalog_credits: catalog && credits(catalog.min_credits, catalog.max_credits),
+              catalog_credits: catalog && self.class.credits(catalog.min_credits, catalog.max_credits),
               banner_credits: banner&.credit_hours)
-    end
-
-    def credits(min, max)
-      return nil if min.nil?
-
-      max.nil? || max == min ? min.to_s : "#{min}-#{max}"
     end
   end
 end

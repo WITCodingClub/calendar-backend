@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "faraday/retry"
-
 module MicrosoftGraph
   # A small JSON client for Microsoft Graph v1.0 that acts as one person.
   #

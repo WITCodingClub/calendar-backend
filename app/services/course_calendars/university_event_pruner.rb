@@ -34,8 +34,6 @@ module CourseCalendars
     # The ids, of the given ones, that the person's settings still want
     # (UniversityCalendarEvent.categories_wanted_by, the rule EventBuilder uses).
     def wanted_ids(candidate_ids)
-      return [] if candidate_ids.empty?
-
       UniversityCalendarEvent.where(id: candidate_ids).by_categories(UniversityCalendarEvent.categories_wanted_by(user)).ids
     end
   end

@@ -36,15 +36,9 @@ module Displays
 
     def meetings_on(date)
       times = Course::MeetingTime
-              .joins(course: :enrollments)
-              .where(enrollments: { user_id: @user.id })
-              .where(courses: { status: "active" })
+              .timed_for_users_between(@user.id, date, date)
               .where(day_of_week: date.wday)
-              .where(start_date: ..date.in_time_zone.end_of_day)
-              .where(end_date: date.in_time_zone.beginning_of_day..)
-              .where.not(begin_time: Course::MeetingTime::ALL_DAY_BEGIN, end_time: Course::MeetingTime::ALL_DAY_END)
               .includes(rooms: :building, course: :faculties)
-              .distinct
 
       # One meeting for each course and hours. A TBD row can sit next to the
       # real one (Course#filtered_meeting_times), and the real one wins.
@@ -77,11 +71,8 @@ module Displays
     # { date => summary } of the days in the range with no classes.
     def no_class_reasons(from, to)
       dates = UniversityCalendarEvent.no_class_dates_between(from, to).to_set
-      return {} if dates.empty?
-
       events = UniversityCalendarEvent.where(category: UniversityCalendarEvent::NO_CLASS_CATEGORIES)
-                                      .where(start_time: ..to.in_time_zone.end_of_day)
-                                      .where(end_time: from.in_time_zone.beginning_of_day..)
+                                      .in_date_range(from, to)
                                       .order(:start_time)
       dates.index_with do |date|
         events.find { |event| date.between?(event.start_time.in_time_zone.to_date, event.end_time.in_time_zone.to_date) }&.summary

@@ -102,10 +102,10 @@ class FriendMeeting < ApplicationRecord
   # Every read and sync skips it, so nothing puts it back.
   scope :live, -> { where(cancelled_at: nil) }
 
-  # The meetings that invited `user`: the owner asked to invite the friends,
-  # and `user` is one of them.
+  # The meetings that invited `user` (one user, or a list of users or ids):
+  # the owner asked to invite the friends, and `user` is one of them.
   scope :inviting, lambda { |user|
-    where(invite_friends: true).where(id: FriendMeetingAttendee.where(user_id: user.id).select(:friend_meeting_id))
+    where(invite_friends: true).where(id: FriendMeetingAttendee.where(user: user).select(:friend_meeting_id))
   }
 
   # Meetings with at least one occurrence that overlaps the range.

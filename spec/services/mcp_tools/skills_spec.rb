@@ -14,7 +14,7 @@ RSpec.describe McpTools::Skills do
   end
 
   it "has a skill for each prompt, so a client without prompts gets the same playbooks" do
-    expect(skills.map(&:name)).to include(*McpTools::Prompts.names.map { |name| name.tr("_", "-") })
+    expect(skills.map(&:name)).to include(*McpTools::Prompts.all.map(&:name_value).map { |name| name.tr("_", "-") })
   end
 
   # Code spans in a SKILL.md are tool names only, so a renamed tool fails here.

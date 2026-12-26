@@ -118,11 +118,7 @@ module AcademicProfiles
                               taken: attempts.map(&:key)).call(entry)
     end
 
-    def admit_term_uid
-      return @admit_term_uid if defined?(@admit_term_uid)
-
-      @admit_term_uid = @user.academic_profile&.admit_term_uid
-    end
+    def admit_term_uid = @user.academic_profile&.admit_term_uid
 
     def program_json(set, plan_name, row)
       plan = @selection.plan(set, plan_name)
@@ -193,7 +189,7 @@ module AcademicProfiles
     # same plan as program_json, also when two plans have the same name.
     def fit_slots(set, plan_name, entry)
       plan = @selection.plan(set, plan_name)
-      return [] if plan.nil? || plan.items.size != entry[:requirements].size
+      return [] if plan.nil?
 
       groups = set.elective_groups.index_by(&:id)
       plan.items.zip(entry[:requirements]).filter_map do |item, row|
@@ -325,9 +321,7 @@ module AcademicProfiles
         status: "open", courses: [] }
     end
 
-    def course_keys
-      @course_keys ||= CourseKeys.current
-    end
+    def course_keys = CourseKeys.current
 
     def history
       @history ||= CourseHistory.new(@user, course_keys: course_keys, today: @today)

@@ -23,7 +23,7 @@ module Faculties
                           faculty_id: faculty.id, faculty_name: faculty.full_name,
                           email: faculty.email, job_id: job_id }.to_json)
 
-      result = Faculties::Directory.new(search: faculty.last_name, fetch_all: false).call
+      result = Faculties::Directory.new(search: faculty.last_name).call
 
       unless result[:success]
         Rails.logger.warn({ message: "Faculties::DirectoryLookupJob search failed",

@@ -78,7 +78,7 @@
                       <div class="text-xs text-on-surface-variant">From the list "<%= item[:elective_list] %>"</div>
                     <% end %>
                   </div>
-                  <span class="shrink-0 tabular-nums text-on-surface-variant"><%= credit_range(item[:min_credits], item[:max_credits]) %></span>
+                  <span class="shrink-0 tabular-nums text-on-surface-variant"><%= DegreeRequirements::CourseComparison.credits(item[:min_credits], item[:max_credits]) %></span>
                 </li>
               <% end %>
             </ul>

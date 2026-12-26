@@ -50,13 +50,7 @@ module Catalog
     end
 
     def name_match(relation, query)
-      query.to_s.split.reduce(relation) do |scope, word|
-        pattern = "%#{ActiveRecord::Base.sanitize_sql_like(word)}%"
-        scope.where(
-          "faculties.first_name ILIKE :q OR faculties.last_name ILIKE :q OR faculties.display_name ILIKE :q",
-          q: pattern
-        )
-      end
+      WordSearch.call(relation, query, "faculties.first_name", "faculties.last_name", "faculties.display_name")
     end
   end
 end

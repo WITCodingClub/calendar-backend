@@ -5,9 +5,6 @@ module DegreeRequirements
   # has the courses of each catalog year from 2019-2020. `srcdb` is the first
   # year of the catalog year, such as "2025" for 2025-2026.
   class CourseSearchClient
-    require "faraday"
-    require "faraday/retry"
-
     URL = "#{SITE_URL}/course-search/api/".freeze
 
     def initialize(delay: 0.25)
@@ -36,9 +33,7 @@ module DegreeRequirements
       raise FetchError, "course search #{route}: HTTP #{response.status}" unless response.success?
 
       JSON.parse(response.body.presence || "{}")
-    rescue JSON::ParserError => e
-      raise FetchError, "course search #{route}: #{e.message}"
-    rescue Faraday::Error => e
+    rescue JSON::ParserError, Faraday::Error => e
       raise FetchError, "course search #{route}: #{e.message}"
     end
 

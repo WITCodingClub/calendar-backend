@@ -4,11 +4,10 @@ module Oauth
   # The scope checkboxes on the consent page, and the scopes the student
   # approved with them (McpTools::Scopes).
   #
-  # A box starts checked when its scope is a default, when the student gave
-  # it to this app before, or when the client asked for fewer than all
-  # scopes. A client that asks for at most one change scope it does not have
-  # is asking for what one tool call needs (step-up authorization), so the
-  # boxes it names start checked.
+  # A box starts checked when its scope is a default, or when the student gave
+  # it to this app before. A client that asks for at most one change scope it
+  # does not have is asking for what one tool call needs (step-up
+  # authorization), so the boxes it names start checked.
   class ConsentScopes
     Item = Data.define(:scope, :checked)
 

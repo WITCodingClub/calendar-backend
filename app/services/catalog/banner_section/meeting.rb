@@ -8,31 +8,21 @@ module Catalog
     # in a form that does not parse, is nil.
     Meeting = Data.define(:start_date, :end_date, :begin_time, :end_time, :days,
                           :building, :building_name, :room, :schedule_code) do
-      # A meetingTime of the class search. Courses::Processor builds the same
-      # shape from the meetings a student uploads.
+      # A meetingTime of the class search or of getFacultyMeetingTimes.
+      # Courses::Processor builds the same shape from the meetings a student
+      # uploads.
       def self.from_search(mt)
         mt = mt.to_h.stringify_keys
         new(
           start_date: parse_date(mt["startDate"] || mt["meetingStartDate"]),
           end_date: parse_date(mt["endDate"] || mt["meetingEndDate"]),
-          begin_time: parse_time(mt["beginTime"]),
-          end_time: parse_time(mt["endTime"]),
+          begin_time: Hhmm.parse(mt["beginTime"]),
+          end_time: Hhmm.parse(mt["endTime"]),
           days: Course::MeetingTime.day_of_weeks.keys.select { |day| BannerSection::TRUE_VALUES.include?(mt[day]) },
           building: mt["building"].to_s.strip,
           building_name: mt["buildingDescription"].to_s.strip,
           room: mt["room"].to_s.strip,
           schedule_code: (mt["meetingScheduleType"] || mt["scheduleType"]).to_s.strip.upcase.presence
-        )
-      end
-
-      # A meeting of Catalog::LeopardWebClient.get_class_details, from
-      # getFacultyMeetingTimes, which uses its own key names.
-      def self.from_class_details(mt)
-        from_search(
-          "startDate" => mt["startDate"], "endDate" => mt["endDate"],
-          "beginTime" => mt["startTime"], "endTime" => mt["endTime"],
-          "building" => mt["building"], "buildingDescription" => mt["building_description"],
-          "room" => mt["room"], **mt["days"].to_h
         )
       end
 
@@ -54,9 +44,6 @@ module Catalog
       rescue ArgumentError
         nil
       end
-
-      # "1315" and "800" from Banner, "13:15" and "1:15 PM" from an upload.
-      def self.parse_time(value) = Hhmm.parse(value)
 
       # Dates, hours, and at least one day: enough for a meeting time row.
       def complete?

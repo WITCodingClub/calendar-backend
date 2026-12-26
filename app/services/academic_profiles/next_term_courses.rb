@@ -135,22 +135,17 @@ module AcademicProfiles
       planned, behind = [], []
       return [ planned, behind ] unless term_uid
 
-      plan_rows(entry).each do |row|
+      entry[:requirements].each do |row|
         uid = row[:planned_term_uid]
         next if uid.nil?
 
         if uid == term_uid && !CourseHistory.counted?(row[:status])
           planned << row
-        elsif uid < term_uid && uid <= behind_limit && row[:status] == "open" && !CoOpRows.optional?(row)
-          # A skipped optional co-op is not a course to catch up on (#1070).
+        elsif uid < term_uid && PlanTerms.behind?(row, uid, behind_limit)
           behind << row
         end
       end
       [ planned, behind ]
-    end
-
-    def plan_rows(entry)
-      entry[:requirements].select { |row| row[:year] && row[:season] }
     end
 
     def program_json(program, entry, planned, behind)
@@ -161,7 +156,7 @@ module AcademicProfiles
         start_term: program[:start_term],
         # The plan semester of the term, such as year 2, spring. nil without a
         # start term, or when the term is after the end of the plan.
-        semester:   term_uid && semester_of(plan_rows(entry)),
+        semester:   term_uid && semester_of(entry[:requirements]),
         planned:    planned.map { |row| row_json(entry, row) },
         behind:     behind.map { |row| row_json(entry, row) },
         registered: registered_json(entry)

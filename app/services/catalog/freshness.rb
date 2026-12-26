@@ -14,8 +14,7 @@ module Catalog
   # terms have no sections and are left out.
   class Freshness
     CACHE_KEY = "catalog/freshness"
-    # The times change only in jobs that write them with update_column, which
-    # skips callbacks, so the cache has only a TTL.
+    # Nothing clears this cache when a time changes, so it relies on the TTL.
     CACHE_TTL = 10.minutes
 
     # The recurring tasks of production (config/recurring.yml). The schedule

@@ -23,7 +23,7 @@ RSpec.describe DegreeRequirements::LikelySections do
     match = likely.call([ row("COMP 5100", "NATURAL LANGUAGE PROCESSING") ])["COMP 5100"].sole
 
     expect(match).to have_attributes(code: "COMP 7800", title: "Natural Language Processing", kind: :special_topics,
-                                     last_term: "Fall 2025", sections: 1)
+                                     last_term: "Fall 2025")
   end
 
   it "calls the same number in another subject a same-number match" do
@@ -49,13 +49,13 @@ RSpec.describe DegreeRequirements::LikelySections do
     expect(likely.call([ row("COMP 5100", "NATURAL LANGUAGE PROCESSING") ])).to eq({})
   end
 
-  it "counts the sections of a code and gives the last term" do
+  it "gives the last term of a code" do
     section("Computer Science (COMP)", 7800, "Natural Language Processing", year: 2023, season: :fall)
     section("Computer Science (COMP)", 7800, "Natural Language Processing", year: 2026, season: :spring)
 
     match = likely.call([ row("COMP 5100", "NATURAL LANGUAGE PROCESSING") ])["COMP 5100"].sole
 
-    expect(match).to have_attributes(sections: 2, last_term: "Spring 2026")
+    expect(match).to have_attributes(last_term: "Spring 2026")
   end
 
   # pg_trgm gives "calculus i" and "calculus ii" 0.77.

@@ -27,7 +27,7 @@ module MicrosoftSignIn
   # Sign-in needs one tenant id, not "organizations". The strategy checks the
   # ID token issuer against the tenant, and that check fails for
   # "organizations". The tenant is also what makes the email trustworthy:
-  # see MicrosoftSignIn::Authenticator.
+  # see "Linking rule" in docs/microsoft-sign-in.md.
   def configured?
     settings = config
     settings[:client_id].present? &&

@@ -10,7 +10,7 @@ module AcademicProfiles
   # PlanTerms adds after this entry is built. DegreeProgress calls
   # HssDetails.with_open_slots on the program entry with the terms.
   class HssDetails
-    # hss: the HSS progress of DegreeProgress#hss_progress (categories,
+    # hss: the HSS progress of RequirementFill#hss_progress (categories,
     # min_credits, english_humanities, rows). english: the courses in the
     # English Sequence slots. slot_courses: the courses in the HSS slots.
     # matcher: an HssMatcher. credits: the CourseCredits of the response.

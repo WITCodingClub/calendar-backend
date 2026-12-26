@@ -13,7 +13,7 @@ module McpTools
     requires_scope "settings:read"
     input_schema(
       properties: {
-        template:        { type: "string", maxLength: 2000, description: "A Liquid template, for example {{course_code}} {{schedule_type_short}}." },
+        template:        { type: "string", maxLength: PreferenceFields::TEMPLATE_FIELDS[:description_template], description: "A Liquid template, for example {{course_code}} {{schedule_type_short}}." },
         meeting_time_id: { type: "string", description: "The meeting time id from my_courses." }
       },
       required: %w[template meeting_time_id]

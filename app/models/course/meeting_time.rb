@@ -66,6 +66,19 @@ class Course::MeetingTime < ApplicationRecord
   enum :day_of_week,           { sunday: 0, monday: 1, tuesday: 2, wednesday: 3,
                                  thursday: 4, friday: 5, saturday: 6 }
 
+  # The meetings with a time of day of the active courses that the users take,
+  # with dates that overlap from..to. An all-day row has no time of day.
+  # Displays::Today and BusyBlocks::MeetingSource use it.
+  scope :timed_for_users_between, lambda { |user_ids, from, to|
+    joins(course: :enrollments)
+      .where(enrollments: { user_id: user_ids })
+      .where(courses: { status: "active" })
+      .where.not(begin_time: ALL_DAY_BEGIN, end_time: ALL_DAY_END)
+      .where(start_date: ..to.in_time_zone.end_of_day)
+      .where(end_date: from.in_time_zone.beginning_of_day..)
+      .distinct
+  }
+
   def fmt_begin_time          = Hhmm.format_12h(begin_time)
   def fmt_end_time            = Hhmm.format_12h(end_time)
   def fmt_begin_time_military = Hhmm.format(begin_time)

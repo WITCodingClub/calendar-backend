@@ -16,12 +16,7 @@ module Api
       term = find_term_by_uid
       return if performed?
 
-      exams = Courses::FinalExamsQuery.new(current_user, term).call
-      render json: {
-        term_uid:           term.uid,
-        schedule_published: term.finals_published?,
-        finals:             EnrolledFinalExamSerializer.render_collection(exams)
-      }
+      render json: Courses::FinalExamsQuery.new(current_user, term).payload
     end
   end
 end

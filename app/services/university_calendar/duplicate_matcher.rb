@@ -43,31 +43,13 @@ module UniversityCalendar
 
       token_similarity = (tokens1 & tokens2).size.to_f / union
       max_length       = [ s1.length, s2.length ].max
-      char_similarity  = 1.0 - (levenshtein_distance(s1, s2).to_f / max_length)
+      char_similarity  = 1.0 - (DidYouMean::Levenshtein.distance(s1, s2).to_f / max_length)
 
       (token_similarity * 0.7) + (char_similarity * 0.3)
     end
 
     def tokenize(str)
       str.gsub(/[^\w\s]/, " ").split(/\s+/).reject { |t| t.length < 2 || STOPWORDS.include?(t) }
-    end
-
-    def levenshtein_distance(str1, str2)
-      return str2.length if str1.empty?
-      return str1.length if str2.empty?
-
-      matrix = Array.new(str1.length + 1) { Array.new(str2.length + 1) }
-      (0..str1.length).each { |i| matrix[i][0] = i }
-      (0..str2.length).each { |j| matrix[0][j] = j }
-
-      (1..str1.length).each do |i|
-        (1..str2.length).each do |j|
-          cost = str1[i - 1] == str2[j - 1] ? 0 : 1
-          matrix[i][j] = [ matrix[i - 1][j] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j - 1] + cost ].min
-        end
-      end
-
-      matrix[str1.length][str2.length]
     end
 
     # The copy to keep: the office with the highest priority, then the one

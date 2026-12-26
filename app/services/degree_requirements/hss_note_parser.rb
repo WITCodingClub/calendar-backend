@@ -89,7 +89,7 @@ module DegreeRequirements
     # The text of each node with a space between, so table cells do not run
     # together ("ECON4102PRINCIPLES").
     def spaced(node)
-      node.xpath(".//text()").map(&:text).join(" ").gsub(/[[:space:]]+/, " ").strip
+      node.xpath(".//text()").map(&:text).join(" ").squish
     end
 
     def extra_categories(text)

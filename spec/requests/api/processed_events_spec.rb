@@ -17,13 +17,13 @@ RSpec.describe "GET /api/user/processed_events", type: :request do
       meeting_times: [
         {
           "building"             => "IRAH",
-          "building_description" => "Ira Allen Hall",
+          "buildingDescription" => "Ira Allen Hall",
           "room"                 => room,
           "startDate"            => "09/08/2026",
           "endDate"              => "12/15/2026",
-          "startTime"            => "1300",
+          "beginTime"            => "1300",
           "endTime"              => "1445",
-          "days"                 => { "monday" => true, "wednesday" => true, "friday" => true }
+          "monday" => true, "wednesday" => true, "friday" => true
         }
       ]
     }

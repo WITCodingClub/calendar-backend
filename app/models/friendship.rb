@@ -95,10 +95,10 @@ class Friendship < ApplicationRecord
   end
 
   after_create_commit :email_addressee_about_request, if: :pending?
-  # Ex-friends come off each other's future meetings.
+  # Ex-friends come off all of each other's meetings, past ones too.
   after_destroy_commit :remove_from_friend_meetings, if: :accepted?
 
-  # Ex-friends come off each other's future meetings, also when expired rows
+  # Ex-friends come off all of each other's meetings, also when expired rows
   # go with delete_all.
   def self.before_purge(rows)
     remove_from_friend_meetings(rows.accepted.pluck(:requester_id, :addressee_id))
@@ -120,7 +120,6 @@ class Friendship < ApplicationRecord
   end
 
   def requester?(user) = requester_id == user.id
-  def addressee?(user) = addressee_id == user.id
 
   # The level that +user+ set for their own schedule toward the other side.
   def visibility_set_by(user)

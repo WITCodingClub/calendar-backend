@@ -12,7 +12,8 @@ module McpTools
     title "Query the catalog with GraphQL"
     description "Runs a read-only GraphQL query on the Wentworth course catalog, for nested data in one call. " \
                 "The schema is at https://calendar.witcc.dev/docs/api/schema.graphql. Root fields: terms, term, " \
-                "subjects, sections(filter:, first:, after:), section(crn:, termUid:), instructors, reviews. " \
+                "subjects, sections(filter:, first:, after:), section(crn:, termUid:), instructors, reviews, " \
+                "scheduleCheck, course, courses. " \
                 "Prefer the other catalog tools for simple lookups."
     requires_scope "catalog"
     academic_planning :sections, :course_details

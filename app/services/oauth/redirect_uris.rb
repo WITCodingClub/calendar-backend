@@ -5,10 +5,10 @@ module Oauth
   #
   # A hosted client (claude.ai, ChatGPT) uses HTTPS. A local client (Claude
   # Code, the MCP Inspector) runs a server on the loopback address, so plain
-  # HTTP is allowed for localhost and 127.0.0.1 only. RFC 8252 section 7.3
-  # describes loopback redirects.
+  # HTTP is allowed for localhost, 127.0.0.1, and [::1] only. RFC 8252 section
+  # 7.3 describes loopback redirects.
   module RedirectUris
-    LOOPBACK_HOSTS = %w[localhost 127.0.0.1 [::1] ::1].freeze
+    LOOPBACK_HOSTS = %w[localhost 127.0.0.1 [::1]].freeze
     MAX_COUNT      = 10
     MAX_LENGTH     = 2_000
 

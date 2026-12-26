@@ -38,7 +38,7 @@ module DegreeRequirements
         # "ELECTIVE*" points to a note under the plan.
         footnote = "*" if code.to_s.strip.delete_suffix(",").end_with?("*")
         code = clean_code(code)
-        title = title.to_s.gsub(/[[:space:]]+/, " ").strip
+        title = title.to_s.squish
         min, max = credits.to_s.scan(/\d+/).map(&:to_i).values_at(0, -1)
         base = { year_index: year_index, season: season, footnote: footnote, group_index: nil, options: [],
                  min_credits: min, max_credits: max }
@@ -70,6 +70,12 @@ module DegreeRequirements
         return text if text.match?(/elective|sequence/i) || !code.match?(/ELECTIVE/)
 
         "#{text} Elective"
+      end
+
+      # The Plan of a PDF program. years is the last year of its items.
+      def plan(name, items, accelerated:)
+        ProgramPageParser::Plan.new(name: name, years: items.map(&:year_index).max, accelerated: accelerated,
+                                    total_credits: total_credits(items), items: items)
       end
 
       # The sum of the minimum credits of the rows, or nil when no row has

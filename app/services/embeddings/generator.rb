@@ -53,8 +53,6 @@ module Embeddings
     # @return [Array<Array<Float>, nil>]
     def embed_all(texts)
       inputs = Array(texts).map { |text| prepare(text) }
-      return inputs if inputs.compact.empty?
-
       vectors = Array.new(inputs.length)
 
       inputs.each_with_index.reject { |text, _| text.nil? }.each_slice(MAX_BATCH_SIZE) do |slice|
@@ -92,15 +90,12 @@ module Embeddings
     end
 
     def connection
-      @connection ||= Faraday.new(url: API_URL) do |f|
+      # No retry: a search request can wait on this call, and
+      # Embeddings::GenerateJob retries its own.
+      @connection ||= HttpFetcher.connection(url: API_URL, timeout: REQUEST_TIMEOUT, retry_methods: []) do |f|
         f.request :json
-        f.request :retry, max: 2, interval: 1, backoff_factor: 2,
-                  retry_statuses: [ 429, 500, 502, 503, 504 ],
-                  exceptions: [ Faraday::TimeoutError, Faraday::ConnectionFailed ]
         f.response :json
         f.headers["Authorization"] = "Bearer #{self.class.api_key}"
-        f.options.timeout      = REQUEST_TIMEOUT
-        f.options.open_timeout = 10
       end
     end
 

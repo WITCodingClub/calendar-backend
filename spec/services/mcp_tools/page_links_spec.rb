@@ -109,8 +109,7 @@ RSpec.describe McpTools::PageLinks do
     end
 
     it "reads the version of the _meta envelope first" do
-      key     = MCP::RequestEnvelope::PROTOCOL_VERSION_META_KEY.to_sym
-      context = mcp_context(user, request: request_with(nil), _meta: { key => "2026-07-28" })
+      context = mcp_modern_context(user, request: request_with("2025-03-26"))
 
       expect(types(McpTools::ListFriends.call(server_context: context))).to eq(%w[text resource_link])
     end

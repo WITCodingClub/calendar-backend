@@ -2,8 +2,9 @@
 
 module Friendships
   # A friend's busy times (BusyBlocks), with no course data. The API, the MCP
-  # tool and the dashboard read them here. Each one authorizes
-  # FriendshipPolicy#view_availability? first.
+  # tool and the dashboard read them here. The API and the MCP tool authorize
+  # FriendshipPolicy#view_availability? first; the dashboard finds the friend
+  # through the viewer's accepted friendships.
   class BusyTimes
     def initialize(viewer, friendship)
       @viewer     = viewer

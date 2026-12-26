@@ -56,6 +56,13 @@ module AcademicProfiles
       FUTURE
     end
 
+    # An open row whose planned term started, at or before limit. A skipped
+    # optional co-op is never behind: it is not a course to catch up on
+    # (#1070). NextTermCourses uses it for its behind rows.
+    def self.behind?(row, uid, limit)
+      !uid.nil? && !limit.nil? && row[:status] == "open" && uid <= limit && !CoOpRows.optional?(row)
+    end
+
     private
 
     def semester_json(semester)
@@ -74,14 +81,7 @@ module AcademicProfiles
     # term has no planned term and is never behind.
     def row_terms(row)
       uid = TermCode.plan_term(@start, row[:year], row[:season])
-      { planned_term: TermCode.label(uid), planned_term_uid: uid, behind: behind?(row, uid) }
-    end
-
-    # The same rule as the behind rows of NextTermCourses: an open row whose
-    # term started (the current term or earlier). A skipped optional co-op
-    # is never behind (#1070).
-    def behind?(row, uid)
-      !uid.nil? && !@current.nil? && row[:status] == "open" && uid <= @current && !CoOpRows.optional?(row)
+      { planned_term: TermCode.label(uid), planned_term_uid: uid, behind: self.class.behind?(row, uid, @current) }
     end
   end
 end

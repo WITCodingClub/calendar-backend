@@ -82,10 +82,6 @@ module CourseCalendars
       rule.sub(/UNTIL=\d{8}T\d{6}Z/, "UNTIL=#{until_date.strftime('%Y%m%d')}")
     end
 
-    def ==(other)
-      other.is_a?(Recurrence) && other.lines == lines
-    end
-
     private
 
     def parts

@@ -45,13 +45,7 @@ class BusyBlocks
     # block needs, so no course record is loaded at all.
     def rows
       Course::MeetingTime
-        .joins(course: :enrollments)
-        .where(enrollments: { user_id: @user_ids })
-        .where(courses: { status: "active" })
-        .where.not(begin_time: Course::MeetingTime::ALL_DAY_BEGIN, end_time: Course::MeetingTime::ALL_DAY_END)
-        .where(start_date: ..@to.in_time_zone.end_of_day)
-        .where(end_date: @from.in_time_zone.beginning_of_day..)
-        .distinct
+        .timed_for_users_between(@user_ids, @from, @to)
         .pluck(Arel.sql("enrollments.user_id"), Arel.sql("course_meeting_times.day_of_week"), :begin_time, :end_time,
                Arel.sql("course_meeting_times.start_date"), Arel.sql("course_meeting_times.end_date"))
         .map do |user_id, day_of_week, begin_time, end_time, start_date, end_date|

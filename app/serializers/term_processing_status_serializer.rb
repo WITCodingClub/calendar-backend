@@ -2,8 +2,8 @@
 
 # Response of GET /api/user/processed_events/status.
 #
-# "processed" stays a boolean for older extension versions. It is true only
-# when the term is fully processed. "status" and "error_code" let the
+# The extension reads "processed", a boolean that is true only when the term
+# is fully processed. "status" and "error_code" let the
 # extension stop its poll when a term failed.
 #
 # A term with no TermProcessingStatus row was processed before the row

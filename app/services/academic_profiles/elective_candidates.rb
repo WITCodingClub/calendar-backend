@@ -147,10 +147,10 @@ module AcademicProfiles
     def group_for(entry, row)
       return nil if row[:elective_list].nil?
 
-      groups = set_for(entry)&.elective_groups.to_a.select do |group|
+      groups = set_for(entry).elective_groups.select do |group|
         group.name == row[:elective_list] && (group.program_plan.nil? || group.program_plan.name == entry[:plan])
       end
-      groups.to_a.min_by do |group|
+      groups.min_by do |group|
         [ group.heading == row.dig(:list, :heading) ? 0 : 1, group.program_plan ? 0 : 1, group.position ]
       end
     end
@@ -164,15 +164,11 @@ module AcademicProfiles
     def sets
       @sets ||= begin
         programs = @entries.map(&:first)
-        if programs.empty?
-          {}
-        else
-          RequirementSet.joins(:degree_program, :catalog_year)
-                        .where(degree_programs: { slug: programs.pluck(:program).uniq },
-                               catalog_years: { start_year: programs.map { |entry| entry[:catalog_year].to_i }.uniq })
-                        .preload(:degree_program, :catalog_year, elective_groups: %i[courses program_plan])
-                        .index_by { |set| [ set.degree_program.slug, set.catalog_year.start_year ] }
-        end
+        RequirementSet.joins(:degree_program, :catalog_year)
+                      .where(degree_programs: { slug: programs.pluck(:program).uniq },
+                             catalog_years: { start_year: programs.map { |entry| entry[:catalog_year].to_i }.uniq })
+                      .preload(:degree_program, :catalog_year, elective_groups: %i[courses program_plan])
+                      .index_by { |set| [ set.degree_program.slug, set.catalog_year.start_year ] }
       end
     end
 
@@ -216,10 +212,8 @@ module AcademicProfiles
         subject = Arel.sql(Course::SUBJECT_CODE_SQL)
         Course.active.where(term: @term).group(subject, :course_number).order(subject, :course_number)
               .pluck(subject, :course_number, Arel.sql("MIN(courses.title)"), Arel.sql("MAX(courses.credit_hours)"),
-                     Arel.sql("BOOL_OR(courses.seats_available > 0)"), Arel.sql("COUNT(courses.seats_available)"))
-              .map do |subject, number, title, credits, open, with_seats|
-                Offered.new(subject, number, title, credits, with_seats.zero? ? nil : open)
-              end
+                     Arel.sql("BOOL_OR(courses.seats_available > 0)"))
+              .map { |values| Offered.new(*values) }
       end
     end
 

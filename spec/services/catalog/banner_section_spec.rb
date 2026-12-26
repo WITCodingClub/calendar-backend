@@ -52,9 +52,9 @@ RSpec.describe Catalog::BannerSection do
       section = described_class.from_class_details(
         title: " Data Structures ", schedule_type: "No Section specified schedule type",
         seats_capacity: 30, seats_available: 5, waitlist_capacity: nil, waitlist_available: 1,
-        meeting_times: [ { "startDate" => "09/08/2026", "endDate" => "12/15/2026", "startTime" => "1300",
-                           "endTime" => "1445", "building" => "IRAH", "building_description" => "Ira Allen Hall",
-                           "room" => "112", "days" => { "monday" => true, "wednesday" => true } } ]
+        meeting_times: [ { "startDate" => "09/08/2026", "endDate" => "12/15/2026", "beginTime" => "1300",
+                           "endTime" => "1445", "building" => "IRAH", "buildingDescription" => "Ira Allen Hall",
+                           "room" => "112", "monday" => true, "wednesday" => true } ]
       )
 
       expect(section.attributes).to eq(title: "Data Structures")
@@ -68,11 +68,6 @@ RSpec.describe Catalog::BannerSection do
   end
 
   describe Catalog::BannerSection::Meeting do
-    it "reads Banner's and the extension's time forms" do
-      expect([ "800", "0800", "13:15", "1:15 PM", "12:05 AM", "2460", "soon" ].map { |t| described_class.parse_time(t) })
-        .to eq([ 800, 800, 1315, 1315, 5, nil, nil ])
-    end
-
     it "reads ISO and US dates" do
       expect([ "2026-09-08", "09/08/2026", "", "13/45/2026" ].map { |d| described_class.parse_date(d) })
         .to eq([ Date.new(2026, 9, 8), Date.new(2026, 9, 8), nil, nil ])

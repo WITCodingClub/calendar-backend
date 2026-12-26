@@ -2,9 +2,6 @@
 
 module Faculties
   class RateMyProfessorClient
-    require "faraday"
-    require "json"
-
     # Raised for a non-2xx status or a body that is not a JSON object. Rails.cache.fetch
     # does not store a block that raises, so a failed response is never cached.
     class Error < StandardError; end
@@ -199,8 +196,8 @@ module Faculties
       }
     GRAPHQL
 
-    def search_professors(name, school_id: WENTWORTH_SCHOOL_ID, count: 10)
-      cache_key = "rmp:search:#{school_id}:#{Digest::SHA256.hexdigest(name.downcase.strip)}:#{count}"
+    def search_professors(name, count: 10)
+      cache_key = "rmp:search:#{WENTWORTH_SCHOOL_ID}:#{Digest::SHA256.hexdigest(name.downcase.strip)}:#{count}"
 
       Rails.cache.fetch(cache_key, expires_in: 24.hours) do
         response = make_request(
@@ -209,7 +206,7 @@ module Faculties
           variables: {
             query: {
               text: name,
-              schoolID: school_id
+              schoolID: WENTWORTH_SCHOOL_ID
             },
             count: count
           }
@@ -235,8 +232,8 @@ module Faculties
       end
     end
 
-    def get_ratings(teacher_id, count: 100, cursor: nil, force: false)
-      cache_key = "rmp:ratings:#{teacher_id}:#{count}:#{cursor || 'start'}"
+    def get_ratings(teacher_id, cursor: nil, force: false)
+      cache_key = "rmp:ratings:#{teacher_id}:100:#{cursor || 'start'}"
 
       Rails.cache.fetch(cache_key, expires_in: 6.hours, force: force) do
         response = make_request(
@@ -244,7 +241,7 @@ module Faculties
           operation_name: "RatingsListQuery",
           variables: {
             id: teacher_id,
-            count: count,
+            count: 100,
             cursor: cursor
           }
         )
@@ -275,7 +272,7 @@ module Faculties
       all_ratings
     end
 
-    def add_professor_url(first_name: nil, last_name: nil, school_id: WENTWORTH_SCHOOL_ID)
+    def add_professor_url
       "https://www.ratemyprofessors.com/add/professor"
     end
 

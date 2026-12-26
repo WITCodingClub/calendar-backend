@@ -366,7 +366,7 @@ RSpec.describe "Api::Mcp", type: :request do
       rpc "prompts/list"
 
       prompts = response.parsed_body.dig("result", "prompts").index_by { |prompt| prompt["name"] }
-      expect(prompts.keys).to eq(McpTools::Prompts.names)
+      expect(prompts.keys).to eq(McpTools::Prompts.all.map(&:name_value))
       expect(prompts.dig("plan_term_schedule", "arguments").pluck("name")).to eq(%w[term courses preferences])
       expect(prompts.dig("plan_term_schedule", "arguments").pluck("required")).to all(be(false))
     end
@@ -510,7 +510,7 @@ RSpec.describe "Api::Mcp", type: :request do
       rpc "prompts/list", with: older
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body["result"]).to include(hints)
-      expect(response.parsed_body.dig("result", "prompts").pluck("name")).to eq(McpTools::Prompts.names)
+      expect(response.parsed_body.dig("result", "prompts").pluck("name")).to eq(McpTools::Prompts.all.map(&:name_value))
     end
   end
 end

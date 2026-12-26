@@ -8,8 +8,6 @@ module DegreeRequirements
   # links is a pathway through those programs, such as "Architecture, B.S.
   # and Master of Architecture 5-Year".
   class AcceleratedProgramsParser
-    require "nokogiri"
-
     PATH = "/programs-az/accelerated-programs/"
 
     Entry = Data.define(:name, :slugs)

@@ -46,14 +46,14 @@ RSpec.describe Courses::ProcessTermJob do
   end
 
   it "retries the job when Banner fails" do
-    stub_service { raise Catalog::LeopardWebClient::RequestError.new("down", status: 503) }
+    stub_service { raise Catalog::LeopardWebClient::RequestError.new("down") }
 
     expect { described_class.perform_now(user, term, courses) }.to have_enqueued_job(described_class)
     expect(status_row.status).to eq("processing")
   end
 
   it "marks the term as failed when Banner fails on every retry" do
-    stub_service { raise Catalog::LeopardWebClient::RequestError.new("down", status: 503) }
+    stub_service { raise Catalog::LeopardWebClient::RequestError.new("down") }
 
     job = described_class.new(user, term, courses)
     2.times { job.perform_now }

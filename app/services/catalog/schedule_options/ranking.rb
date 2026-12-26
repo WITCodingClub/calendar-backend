@@ -59,7 +59,7 @@ module Catalog
 
       def days_part(week)
         count = week.days.size
-        return [ (5 - count) / 4.0, 0.0 ].max.clamp(0.0, 1.0) if @preferences.days == "fewer"
+        return ((5 - count) / 4.0).clamp(0.0, 1.0) if @preferences.days == "fewer"
 
         loads = week.days.values.map { |intervals| intervals.sum { |from, to| to - from } }
         balance = loads.empty? || loads.max.zero? ? 1.0 : loads.min.to_f / loads.max
@@ -122,13 +122,7 @@ module Catalog
         private
 
         def merge(list)
-          list.map { |slot| [ Hhmm.minutes(slot.begin_time), Hhmm.minutes(slot.end_time) ] }.sort.each_with_object([]) do |(from, to), merged|
-            if merged.any? && from <= merged.last[1]
-              merged.last[1] = [ merged.last[1], to ].max
-            else
-              merged << [ from, to ]
-            end
-          end
+          BusyBlocks.merge(list.map { |slot| [ Hhmm.minutes(slot.begin_time), Hhmm.minutes(slot.end_time) ] })
         end
       end
     end

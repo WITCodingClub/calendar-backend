@@ -77,11 +77,6 @@ module MicrosoftGraph
     # Microsoft has no revoke endpoint that the app can call for a grant.
     def self.revoke_later(_credential); end
 
-    def initialize(user, credential: nil, client: nil)
-      super(user, credential: credential)
-      @client = client
-    end
-
     def credential
       @credential ||= user&.oauth_credentials&.microsoft&.order(:created_at)&.first
     end
@@ -184,11 +179,7 @@ module MicrosoftGraph
     # to a meeting event. A tentative answer is not a decline. A missing event
     # has none.
     def declined_attendee_emails(row)
-      event = fetch_attendees(row.external_event_id)
-      if event.nil?
-        moved_id = find_event_id_by_ical_uid(row.external_ical_uid)
-        event    = fetch_attendees(moved_id) if moved_id.present?
-      end
+      _event_id, event = read_by_either_id(row, "attendees")
 
       Array(event&.dig("attendees")).select { |attendee| attendee.dig("status", "response") == "declined" }
                                     .map { |attendee| attendee.dig("emailAddress", "address").to_s.downcase }
@@ -284,28 +275,30 @@ module MicrosoftGraph
       row.update_column(:event_data_hash, nil) # rubocop:disable Rails/SkipsModelValidations
     end
 
-    # Reads the event by its stored id, then by its iCalUId. nil when neither
-    # finds it.
     def fetch_event(row)
-      event_id = row.external_event_id
-      remote   = begin
-        get_event(event_id)
-      rescue MicrosoftGraph::NotFoundError
-        event_id = find_event_id_by_ical_uid(row.external_ical_uid)
-        return nil if event_id.blank?
-
-        begin
-          get_event(event_id)
-        rescue MicrosoftGraph::NotFoundError
-          return nil
-        end
-      end
-
-      EventPayload.remote_event(row, event_id, remote)
+      event_id, remote = read_by_either_id(row, EventPayload::SELECT)
+      EventPayload.remote_event(row, event_id, remote) if remote
     end
 
-    def get_event(event_id)
-      client.get(event_path(event_id), params: { "$select" => EventPayload::SELECT })
+    # Reads the event by its stored id, then by its iCalUId. Returns the id that
+    # answered and the event, or nil when neither finds it.
+    def read_by_either_id(row, select)
+      event_id = row.external_event_id
+      event    = read_event(event_id, select)
+      return [ event_id, event ] if event
+
+      event_id = find_event_id_by_ical_uid(row.external_ical_uid)
+      return nil if event_id.blank?
+
+      event = read_event(event_id, select)
+      [ event_id, event ] if event
+    end
+
+    # The event with only the selected fields, or nil when it is gone.
+    def read_event(event_id, select)
+      client.get(event_path(event_id), params: { "$select" => select })
+    rescue MicrosoftGraph::NotFoundError
+      nil
     end
 
     # Without a read of the event (a forced update), the WIT category is set
@@ -375,13 +368,6 @@ module MicrosoftGraph
 
     def category_cache
       @category_cache ||= MicrosoftGraph::CategoryCache.new(client)
-    end
-
-    # The event with only its attendees, or nil when it is gone.
-    def fetch_attendees(event_id)
-      client.get(event_path(event_id), params: { "$select" => "attendees" })
-    rescue MicrosoftGraph::NotFoundError
-      nil
     end
 
     # Returns the id the PATCH reached, or nil when the event is gone.

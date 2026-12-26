@@ -76,9 +76,6 @@ RSpec.describe UniversityCalendarEvent, type: :model do
       create(:university_calendar_event, category: category, **attrs)
     end
 
-    { holidays: "holiday", finals: "finals" }.each do |scope_name, category|
-    end
-
     it ".upcoming starts at the beginning of today" do
       today  = event_in("holiday", start_time: Time.zone.local(2026, 10, 9, 0, 30), end_time: Time.zone.local(2026, 10, 9, 1, 0))
       future = event_in("holiday", start_time: 2.days.from_now, end_time: 3.days.from_now)

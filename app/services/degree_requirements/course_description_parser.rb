@@ -6,8 +6,6 @@ module DegreeRequirements
   #
   #   "Topics include ... <em><strong>Prerequisites:</strong> COMP2000 (4 credits) fall, spring</em>"
   class CourseDescriptionParser
-    require "nokogiri"
-
     Result = Data.define(:description, :prerequisite_text, :min_credits, :max_credits, :typically_offered)
 
     CREDITS = /\((\d+)(?:\s*(?:-|to|or)\s*(\d+))?\s+credits?\)/i
@@ -17,7 +15,7 @@ module DegreeRequirements
     def self.call(html) = new(html).call
 
     def initialize(html)
-      @text = Nokogiri::HTML.fragment(html.to_s).text.gsub(/[[:space:]]+/, " ").strip
+      @text = Nokogiri::HTML.fragment(html.to_s).text.squish
     end
 
     def call

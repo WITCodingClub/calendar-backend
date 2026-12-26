@@ -24,25 +24,18 @@ module Catalog
 
       attr_reader :term_uid, :entries, :preferences, :limit
 
-      # @param params [Hash, ActionController::Parameters] term_uid, courses,
+      # @param params [Hash] term_uid, courses,
       #   preferences, limit. Other keys are ignored, the same as an unknown
       #   query parameter on the GET routes.
       def initialize(params)
-        params       = normalize(params)
+        params       = params.to_h.deep_stringify_keys
         @term_uid    = parse_term_uid(params["term_uid"])
         @entries     = parse_courses(params["courses"])
         @preferences = Preferences.parse(params["preferences"])
         @limit       = parse_limit(params["limit"])
       end
 
-      def pinned_crns = entries.flat_map(&:crns)
-
       private
-
-      def normalize(params)
-        hash = params.respond_to?(:to_unsafe_h) ? params.to_unsafe_h : params.to_h
-        hash.deep_stringify_keys
-      end
 
       def parse_term_uid(value)
         uid = integer(value)

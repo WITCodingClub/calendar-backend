@@ -5,17 +5,8 @@ module MicrosoftSignIn
   # strategy) into a User. It follows the Google dashboard sign-in rules: only
   # @wit.edu addresses, and the first sign-in creates the account.
   #
-  # Linking rule:
-  #
-  # 1. The token must come from the configured WIT tenant (tid).
-  # 2. The email must be a @wit.edu address.
-  # 3. An identity with the same tid and oid signs in its user. The email is
-  #    not used for this lookup, because it can change.
-  # 4. With no identity, the email decides the account, like Google. The email
-  #    is trusted only for a member of the WIT tenant. WIT owns the wit.edu
-  #    domain in that tenant. A guest account (the idp claim names another
-  #    identity provider) is refused and never linked, because its email comes
-  #    from outside WIT.
+  # docs/microsoft-sign-in.md, "Linking rule", says who can sign in to which
+  # account, and why.
   class Authenticator
     Result = Data.define(:user, :error) do
       def success? = error.nil?
