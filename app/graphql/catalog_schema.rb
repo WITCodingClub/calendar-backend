@@ -17,6 +17,10 @@ class CatalogSchema < GraphQL::Schema
   # At most one semantic search per query, counted against the REST budget.
   query_analyzer Analyzers::SemanticSearchLimit
 
+  # The cost of a plain list does not grow with its length, so a list that nests
+  # inside itself needs its own limit.
+  query_analyzer Analyzers::NestedListLimit
+
   # Batches lookups such as each section's course (Sources::CatalogCourseSource).
   use GraphQL::Dataloader
 

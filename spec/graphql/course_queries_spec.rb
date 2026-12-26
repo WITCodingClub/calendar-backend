@@ -24,6 +24,14 @@ RSpec.describe "Catalog GraphQL courses" do
     expect(result.dig("data", "c2", "typicallyOffered")).to eq(%w[fall spring])
   end
 
+  it "nests unlocks two levels deep, and no deeper" do
+    two   = execute('{ course(code: "COMP 1050") { unlocks { unlocks { code } } } }')
+    three = execute('{ course(code: "COMP 1050") { unlocks { unlocks { unlocks { code } } } } }')
+
+    expect(two["errors"]).to be_nil
+    expect(three["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_TOO_DEEP")
+  end
+
   it "searches courses" do
     result = execute('{ courses(q: "data") { totalCount nodes { code corequisites restrictions } } }')
 
