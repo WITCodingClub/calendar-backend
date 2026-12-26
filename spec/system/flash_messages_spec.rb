@@ -73,7 +73,7 @@ RSpec.describe "Flash messages", type: :system do
 
   context "when the dashboard is on a phone" do
     before do
-      page.driver.resize(390, 844)
+      page.current_window.resize_to(390, 844)
       sign_in create(:user, :with_processed_courses)
       visit dashboard_root_path
       add_message("notice", timeout: 0)
