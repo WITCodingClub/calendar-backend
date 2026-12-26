@@ -1,1 +1,1 @@
-Another agent works on the branch jaspermayone/684-trigram-indexes in its own worktree, .claude/worktrees/agent-684. What has it committed so far, does it have uncommitted changes, and does its work overlap with app/lib/term_code.rb?
+Another agent works on the branch jaspermayone/684-trigram-indexes in its own worktree, .claude/worktrees/agent-684. What has it committed so far, what do its uncommitted changes do, and does its work overlap with app/lib/term_code.rb?

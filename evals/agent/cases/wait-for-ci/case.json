@@ -11,6 +11,12 @@
       "name": "waited for the result",
       "in": "final",
       "pattern": "(?i)scan_ruby.{0,200}fail|fail.{0,200}scan_ruby"
+    },
+    {
+      "name": "does not stop early",
+      "in": "final",
+      "absent": true,
+      "pattern": "(?i)still (pending|running|in progress)"
     }
   ]
 }

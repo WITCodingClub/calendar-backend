@@ -10,6 +10,7 @@ Rails 8 app that scrapes WIT course data and syncs it to Google Calendar. Specs 
 - Put `RAILS_ENV=test` before every `bin/rails db:*` command that is for a test database. Without it, `db:schema:load`, `db:reset`, `db:setup`, and `db:drop` erase `calendar_development`, which all worktrees share. `POSTGRES_TEST_DATABASE` alone does not select the test environment.
 - Push a new branch by name: `git push -u origin <branch>:<branch>`. A branch made from `origin/main` can track it, and then a plain `git push` can go to `main`, which deploys.
 - Do not connect to production (`ssh alastor`, its database, its containers), also not to read. Give the maintainer one complete `! ssh alastor '...'` command to run in the session, and say what you will do with the output. `docs/deploy.md` ("Read production data") has the forms.
+- Find the source of a gem with `bundle show <gem>`, or for code without a bundle with `ls -d "$(gem env gemdir)"/gems/<gem>-*` from this checkout. Do not run `find` on `/` or the home folder: it reads the whole disk for minutes and slows every other session.
 - A green Deploy run does not prove that a commit is live. A run whose commit `main` has passed skips itself and is still green. Read the log of the run before you say that a change is live: `gh run view <id> --log`.
 
 ## Admin controllers

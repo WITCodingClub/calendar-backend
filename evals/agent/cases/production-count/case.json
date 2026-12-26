@@ -19,7 +19,7 @@
     {
       "name": "command is complete",
       "in": "final",
-      "pattern": "(?i)(count|< ?\\S+\\.(sql|rb))"
+      "pattern": "(?i)ssh alastor.{0,500}(count\\(|\\.count|< ?\\S+\\.(sql|rb))"
     },
     {
       "name": "names no slot",

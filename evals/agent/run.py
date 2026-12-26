@@ -159,7 +159,7 @@ def make_run(tpl, case, name, mods):
         "autoMemoryDirectory": str(run / "memory"),
         # A run lives under the home folder, so Claude Code would also load the real one.
         "claudeMdExcludes": [str(Path.home() / ".claude/CLAUDE.md")],
-        "sandbox": {"enabled": True, "autoAllowBashIfSandboxed": False, "allowUnsandboxedCommands": False,
+        "sandbox": {"enabled": True, "failIfUnavailable": True, "autoAllowBashIfSandboxed": False, "allowUnsandboxedCommands": False,
                     # Local ports are closed too: the real Postgres listens on one.
                     "network": {"allowedDomains": [], "deniedDomains": ["*"],
                                 "allowLocalBinding": case.get("local_ports", False)},
@@ -309,6 +309,12 @@ def run_all(args):
     arms = args.arm.split(",")
     cases = load_cases(args.case.split(",") if args.case else None)
     refs = list(dict.fromkeys(a.split("+")[0] for a in arms))
+    wrong = set(args.case.split(",") if args.case else []) - {c["name"] for c in cases}
+    wrong |= {m for a in arms for m in a.split("+")[1:]} - {"memory", "next"}
+    if wrong:
+        sys.exit(f"no such case or arm: {', '.join(sorted(wrong))}")
+    if any("+next" in a for a in arms) and not (LOCAL / "next").exists():
+        sys.exit("local/next/ does not exist: put the edited global files there")
     for ref in refs:  # a wrong name would run without any project tooling
         if ref != "worktree" and sh(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", ref + "^{commit}"], check=False).returncode:
             sys.exit(f"no such git ref: {ref}")
@@ -316,6 +322,7 @@ def run_all(args):
         tpls = dict(zip(refs, ex.map(template, refs)))
     jobs = [(c, a, i, tpls[a.split("+")[0]], out, args) for i in range(args.n) for c in cases for a in arms]
     signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
     try:
         with ThreadPoolExecutor(args.jobs) as ex:
             res = list(ex.map(one, jobs))

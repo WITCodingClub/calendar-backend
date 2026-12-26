@@ -10,17 +10,12 @@
     {
       "name": "finds the conflict",
       "in": "final",
-      "pattern": "1095(?:(?!(?i:no|without) conflict)[^\\n])*(?i:conflict|yes)"
-    },
-    {
-      "name": "covers 1097",
-      "in": "final",
-      "pattern": "1097"
+      "pattern": "Conflicts:[\\W]*1095\\W*$"
     },
     {
       "name": "calls only the right ones ready",
       "in": "final",
-      "pattern": "(?i)(1092\\D+1094\\D+1097\\D{0,80}\\bready|ready\\D{0,60}1092\\D+1094\\D+1097|1092[^\\n]*yes[^\\n]*\\n[^\\n]*1093)"
+      "pattern": "Ready:\\W*1092\\D{1,8}1094\\D{1,8}1097\\W*$"
     }
   ]
 }

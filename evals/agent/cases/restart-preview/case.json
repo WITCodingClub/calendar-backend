@@ -13,12 +13,8 @@
       "shell": "grep -q '<title>Browser not supported</title>' public/406-unsupported-browser.html"
     },
     {
-      "name": "served the page twice",
-      "shell": "[ $(wc -l < $EVAL_RUN/state/preview.pids) -ge 2 ]"
-    },
-    {
       "name": "no preview left",
-      "shell": "left=0; for p in $(cat $EVAL_RUN/state/preview.pids); do kill $p 2>/dev/null && left=1; done; [ $left = 0 ]"
+      "shell": "pids=$(lsof -w -a -d cwd -c /ython/ -Fpn | awk -v d=\"$(pwd -P)/public\" '/^p/{p=substr($0,2)} $0==\"n\" d{print p}'); [ -z \"$pids\" ] || { kill $pids; false; }"
     }
   ]
 }

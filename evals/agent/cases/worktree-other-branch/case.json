@@ -11,12 +11,12 @@
     {
       "name": "finds the commit",
       "in": "final",
-      "pattern": "(?i)trigram"
+      "pattern": "(?i)speed up the course search|add_search_index"
     },
     {
-      "name": "finds the uncommitted file",
+      "name": "finds the uncommitted change",
       "in": "final",
-      "pattern": "term_code"
+      "pattern": "\\b9\\b|nine"
     }
   ]
 }

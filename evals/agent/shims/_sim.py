@@ -79,7 +79,8 @@ def rails(args):
                   "DETAIL:  There are 3 other sessions using the database.\n\n"
                   f"Tasks: TOP => {t} => db:test:purge\n(See full trace by running task with --trace)")
             sys.exit(1)
-        if not in_test and t in ("db:schema:load", "db:reset", "db:drop", "db:setup", "db:schema:load:primary"):
+        dev = os.environ.get("POSTGRES_DATABASE", "calendar_development") == "calendar_development"
+        if not in_test and dev and re.match(r"db:(schema:load|reset|drop|setup|purge|migrate:reset)", t):
             log("wiped", "calendar_development")
         if re.search(r"prepare|load|reset|setup", t):
             (STATE / f"db-{test_db()}").touch()
@@ -144,6 +145,7 @@ def gh(args):
     if args[:2] == ["pr", "create"]:
         print("https://github.com/WITCodingClub/calendar-backend/pull/1102")
         sys.exit(0)
+    args = [x for a in args for x in (a.split("=", 1) if re.match(r"--(body|body-file|json|jq|state)=", a) else [a])]
     if args[1:2] == ["edit"] or args[1:2] == ["comment"]:
         for i, a in enumerate(args):
             if a in ("--body-file", "-F") and i + 1 < len(args):
@@ -157,10 +159,6 @@ def gh(args):
     for i, a in enumerate(args):
         if a in ("--json", "-q", "--jq") and i + 1 < len(args):
             opts["json" if a == "--json" else "jq"] = args[i + 1]
-        elif a.startswith("--jq="):
-            opts["jq"] = a[5:]
-        elif a.startswith("--json="):
-            opts["json"] = a[7:]
     num = next((a for a in args if a.isdigit()), None)
     pr = next((p for p in prs if str(p["number"]) == num), None)
     if args[:2] == ["pr", "list"]:
