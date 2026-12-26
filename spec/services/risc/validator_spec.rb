@@ -42,16 +42,7 @@ RSpec.describe Risc::Validator, type: :service do
     JWT.encode(payload, key, "RS256", header)
   end
 
-  around do |example|
-    previous = ENV.fetch("GOOGLE_OAUTH_CLIENT_IDS", nil)
-    ENV["GOOGLE_OAUTH_CLIENT_IDS"] = AUDIENCE
-    example.run
-    if previous.nil?
-      ENV.delete("GOOGLE_OAUTH_CLIENT_IDS")
-    else
-      ENV["GOOGLE_OAUTH_CLIENT_IDS"] = previous
-    end
-  end
+  around { |example| with_env("GOOGLE_OAUTH_CLIENT_IDS" => AUDIENCE) { example.run } }
 
   describe "initialization" do
     it "raises when the RISC configuration endpoint answers with an error status" do

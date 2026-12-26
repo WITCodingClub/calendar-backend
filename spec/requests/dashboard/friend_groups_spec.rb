@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Dashboard friend groups", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)   { create(:user, :with_processed_courses) }
   let(:friend) { create(:user, first_name: "Grace", last_name: "Hopper") }
 
@@ -12,8 +10,6 @@ RSpec.describe "Dashboard friend groups", type: :request do
     create(:friendship, :accepted, requester: friend, addressee: user)
     sign_in user
   end
-
-  after { Flipper.disable(FeatureFlags::FRIEND_GROUPS) }
 
   def add_to(group, member = friend)
     create(:friend_group_membership, friend_group: group, friendship: Friendship.accepted_between(user, member))

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Cleanup::ExpiredRecordsJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   it "deletes MCP tool calls past their retention time" do
     create(:mcp_tool_call)
     recent = travel(30.days) { create(:mcp_tool_call) }

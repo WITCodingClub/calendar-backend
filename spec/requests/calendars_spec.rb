@@ -96,8 +96,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
   end
 
   describe "HTTP caching" do
-    include ActiveSupport::Testing::TimeHelpers
-
     it "sends the same ETag for the same data, even at a later time" do
       user = student_in(%w[11111])
 
@@ -127,17 +125,7 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
 
   # The server keeps the rendered body in Rails.cache until a row that the
   # feed reads changes (#680).
-  describe "server cache" do
-    include ActiveSupport::Testing::TimeHelpers
-
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      Rails.cache = original
-    end
-
+  describe "server cache", :memory_cache do
     it "serves the cached body while no row that the feed reads changes" do
       user = student_in(%w[11111])
 
@@ -169,8 +157,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
   # SEQUENCE goes up. Settings and rows outside the course and meeting time
   # also change the event, so they must move these fields too.
   describe "LAST-MODIFIED of a class event" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let!(:user) { student_in(%w[11111]) }
     let(:meeting_time) { Course.find_by!(crn: 11111).meeting_times.first }
 

@@ -6,8 +6,6 @@ require "rails_helper"
 # (McpTools::Confirmation), over the real transport and the sealed request
 # state of the SDK.
 RSpec.describe "Api::Mcp confirmation of a write tool", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)  { create(:user) }
   let(:token) { create(:oauth_access_token, :all_scopes, resource_owner_id: user.id) }
   let(:elicitation) { { elicitation: { form: {} } } }

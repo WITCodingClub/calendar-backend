@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
-  include ActiveSupport::Testing::TimeHelpers
-
   subject(:service) { described_class.new(user) }
 
   let(:graph)        { MicrosoftGraphHelpers::GRAPH_URL }

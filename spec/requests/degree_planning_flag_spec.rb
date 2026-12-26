@@ -9,8 +9,6 @@ RSpec.describe "degree_planning flag", type: :request do
   let(:user) { create(:user, :with_processed_courses) }
   let(:planned) { create(:student_program, :planned, user: user) }
 
-  after { Flipper.disable(FeatureFlags::DEGREE_PLANNING) }
-
   describe "the dashboard" do
     before { sign_in user }
 

@@ -4,12 +4,8 @@ require "rails_helper"
 require "webauthn/fake_client"
 
 RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user, :with_processed_courses) }
   let(:client) { WebAuthn::FakeClient.new("http://localhost:3000") }
-
-  def json = JSON.parse(response.body)
 
   # Registers a credential the way the API does, so sign-in has something real.
   def register_passkey(for_user: user, with: client)

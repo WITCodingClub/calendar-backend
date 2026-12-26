@@ -4,8 +4,6 @@ require "rails_helper"
 
 RSpec.describe "Admin university calendar sync and backfill", type: :request do
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
     sign_in create(:user, :super_admin)
   end
 

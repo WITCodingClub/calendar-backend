@@ -5,7 +5,6 @@ RSpec.describe "sign count behaviour", type: :request do
   let(:user) { create(:user) }
   let(:headers) { { "Authorization" => "Bearer #{api_token_for(user)}" } }
   let(:client) { WebAuthn::FakeClient.new("http://localhost:3000") }
-  def json = JSON.parse(response.body)
 
   it "records a use even when the authenticator never increments its counter" do
     post "/api/user/passkeys/handoff", headers: headers

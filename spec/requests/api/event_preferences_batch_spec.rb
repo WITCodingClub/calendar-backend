@@ -41,8 +41,6 @@ RSpec.describe "POST /api/meeting_times/preferences", type: :request do
     Course::MeetingTime.joins(:course).where(courses: { crn: crns }).order(:id).to_a
   end
 
-  def json = JSON.parse(response.body)
-
   it "answers for each meeting time exactly as the single endpoint does" do
     meeting_times = enroll_in(%w[11111 22222])
     create(:calendar_preference, user: user, title_template: "{{course_code}} {{title}}", color_id: 5)

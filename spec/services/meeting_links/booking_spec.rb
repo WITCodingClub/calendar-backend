@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe MeetingLinks::Booking do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:zone)  { Time.zone }
   let(:owner) { create(:user) }
@@ -15,8 +14,6 @@ RSpec.describe MeetingLinks::Booking do
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }
 
   before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
-
-  after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
   def book(target = link, **overrides)
     described_class.call(link: target, start_time: start, guest_name: "Sample Guest", guest_email: "guest@example.com", **overrides)
@@ -108,7 +105,6 @@ RSpec.describe MeetingLinks::Booking, "with two guests at once" do
   before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
 
   after do
-    Flipper.disable_actor(FeatureFlags::MEETING_LINKS, owner)
     MeetingLink.where(user: owner).delete_all
     FriendMeeting.where(user: owner).destroy_all
     owner.destroy!
@@ -156,7 +152,6 @@ RSpec.describe MeetingLinks::Booking, "with two links of one owner at once" do
   before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
 
   after do
-    Flipper.disable_actor(FeatureFlags::MEETING_LINKS, owner)
     MeetingLink.where(user: owner).delete_all
     FriendMeeting.where(user: owner).destroy_all
     owner.destroy!
@@ -226,7 +221,6 @@ RSpec.describe MeetingLinks::Booking, "with two people booking each other at onc
 
   after do
     people = [ first_person, second_person ]
-    people.each { |person| Flipper.disable_actor(FeatureFlags::MEETING_LINKS, person) }
     MeetingLink.where(user: people).delete_all
     FriendMeeting.where(user: people).destroy_all
     people.each(&:destroy!)

@@ -1,24 +1,12 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "rake"
 
 RSpec.describe "finals rake tasks" do
-  before(:all) do
-    Rails.application.load_tasks if Rake::Task.tasks.empty?
-  end
-
   let(:status) { instance_double(Process::Status, success?: true) }
   let(:pdf_text) { file_fixture("finals_schedules/spring_2026.txt").read }
 
-  around do |example|
-    keys  = %w[DIR]
-    saved = keys.to_h { |key| [ key, ENV.fetch(key, nil) ] }
-    keys.each { |key| ENV.delete(key) }
-    example.run
-  ensure
-    saved.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
+  around { |example| with_env("DIR" => nil) { example.run } }
 
   def run_task(name, env = {})
     env.each { |key, value| ENV[key] = value }

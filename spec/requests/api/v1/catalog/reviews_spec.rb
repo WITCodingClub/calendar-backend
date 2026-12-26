@@ -3,7 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Catalog::Reviews", type: :request do
-  def json = JSON.parse(response.body)
   def comments = json["data"].map { |review| review["comment"] }
 
   let(:ada) { create(:faculty, first_name: "Ada", last_name: "Byron") }

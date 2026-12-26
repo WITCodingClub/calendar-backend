@@ -35,8 +35,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe MeetingLink do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.zone }
 
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }

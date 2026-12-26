@@ -132,15 +132,7 @@ RSpec.describe DegreeRequirements::ImportJob do
     end
   end
 
-  describe ".enqueue_in_batch" do
-    around do |example|
-      previous = described_class.queue_adapter
-      described_class.queue_adapter = :solid_queue
-      example.run
-    ensure
-      described_class.queue_adapter = previous
-    end
-
+  describe ".enqueue_in_batch", solid_queue: described_class do
     it "queues the import in a batch named for the year" do
       described_class.enqueue_in_batch(2024, force: true)
 
@@ -154,19 +146,14 @@ RSpec.describe DegreeRequirements::ImportJob do
   describe "the course import" do
     before { allow(importer).to receive(:call).and_return(result(:imported)) }
 
-    it "joins the batch of the import" do
+    it "joins the batch of the import", solid_queue: DegreeRequirements::CourseImportJob do
       batch = SolidQueue::Batch.create!(description: described_class::BATCH_DESCRIPTION, metadata: { start_year: 2024 })
       job = described_class.new(2024)
       job.batch_id = batch.id
-      previous = DegreeRequirements::CourseImportJob.queue_adapter
-      DegreeRequirements::CourseImportJob.queue_adapter = :solid_queue
-
       job.perform_now
 
       expect(batch.reload.jobs.pluck(:class_name)).to eq([ "DegreeRequirements::CourseImportJob" ])
       expect(batch.total_jobs).to eq(1)
-    ensure
-      DegreeRequirements::CourseImportJob.queue_adapter = previous
     end
 
     it "is queued on its own when the import's batch has finished, as after a retry from Mission Control" do

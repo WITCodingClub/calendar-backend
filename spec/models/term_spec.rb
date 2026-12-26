@@ -28,8 +28,6 @@
 require "rails_helper"
 
 RSpec.describe Term, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations and validations" do
     subject { create(:term) }
 
@@ -104,13 +102,8 @@ RSpec.describe Term, type: :model do
     end
   end
 
-  describe ".current caching" do
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      travel_to(Date.new(2026, 10, 1)) { example.run }
-      Rails.cache = original
-    end
+  describe ".current caching", :memory_cache do
+    around { |example| travel_to(Date.new(2026, 10, 1)) { example.run } }
 
     it "looks up the term one time for each request" do
       fall = create(:term, year: 2026, season: :fall)

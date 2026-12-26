@@ -22,8 +22,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
 
   before { sign_in current_user }
 
-  after { Flipper.disable(FeatureFlags::FRIEND_EXPIRY) }
-
   describe "POST /dashboard/friends" do
     it "creates a pending request to the given public id" do
       expect {
@@ -400,8 +398,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
       create(:enrollment, user: other_user, course: course)
     end
 
-    after { Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY) }
-
     it "shows busy blocks and no courses when the friend shares only availability" do
       friendship.update_visibility_for!(other_user, :availability_only)
 
@@ -440,8 +436,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
 
   describe "PATCH /dashboard/friends/:friend_id/visibility" do
     let!(:friendship) { create(:friendship, :accepted, requester: other_user, addressee: current_user) }
-
-    after { Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY) }
 
     it "answers 404 while the flag is off" do
       patch dashboard_friend_visibility_path(other_user.public_id), params: { visibility: "availability_only" }
@@ -494,8 +488,6 @@ RSpec.describe "Dashboard::Friends", type: :request do
   end
 
   describe "choosing a level when sending or accepting a request" do
-    after { Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY) }
-
     it "sets the sender's side when the flag is on" do
       Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, current_user)
 

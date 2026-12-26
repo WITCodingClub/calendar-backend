@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe "Public meeting link page", type: :request do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:zone)  { Time.zone }
   let(:owner) { create(:user, first_name: "Sample", last_name: "Owner") }
@@ -17,8 +16,6 @@ RSpec.describe "Public meeting link page", type: :request do
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }
 
   before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
-
-  after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
   def enroll(user, title:, crn:, day_of_week:, begin_time:, end_time:)
     course = create(:course, title: title, crn: crn, subject: "ZQXV", course_number: 4321)

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Preferences::Version do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   {

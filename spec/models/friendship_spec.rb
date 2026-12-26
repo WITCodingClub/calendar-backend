@@ -36,7 +36,6 @@ require "rails_helper"
 #
 RSpec.describe Friendship, type: :model do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   describe "associations and validations" do
     subject { create(:friendship) }

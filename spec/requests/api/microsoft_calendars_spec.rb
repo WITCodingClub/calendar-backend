@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe "Api::MicrosoftCalendars", type: :request do
   let(:user) { create(:user) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   describe "POST /api/user/microsoft_calendar" do
     it "answers 404 when the flag is on but no Entra client is configured" do
       Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)

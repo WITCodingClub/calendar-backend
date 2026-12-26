@@ -3,11 +3,7 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Catalog::Terms", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   include_context "catalog fixtures"
-
-  def json = JSON.parse(response.body)
 
   describe "GET /api/v1/catalog/terms" do
     before { get "/api/v1/catalog/terms" }

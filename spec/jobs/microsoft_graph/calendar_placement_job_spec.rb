@@ -8,8 +8,6 @@ RSpec.describe MicrosoftGraph::CalendarPlacementJob, :microsoft_graph do
   let(:user)       { create(:user) }
   let(:credential) { create(:oauth_credential, :microsoft, user: user, token_expires_at: 1.hour.from_now) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   context "when the provider is on for the person" do
     before { Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user) }
 

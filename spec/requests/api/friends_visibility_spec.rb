@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Friends availability-only sharing", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:viewer)  { create(:user) }
   let(:friend)  { create(:user) }
   let(:headers) { auth_headers_for(viewer) }
@@ -27,13 +25,9 @@ RSpec.describe "Friends availability-only sharing", type: :request do
     create(:enrollment, user: friend, course: course)
   end
 
-  after { Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY) }
-
   def enable_flag(user = viewer)
     Flipper.enable_actor(FeatureFlags::FRIENDS_AVAILABILITY_ONLY, user)
   end
-
-  def json = response.parsed_body
 
   describe "GET /api/friends/:friend_id/processed_events" do
     it "sends the course list while the friend shares the full schedule" do

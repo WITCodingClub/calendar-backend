@@ -6,8 +6,6 @@ RSpec.describe "GET /api/user/preferences/version", type: :request do
   let(:user) { create(:user) }
   let(:headers) { auth_headers_for(user) }
 
-  def json = JSON.parse(response.body)
-
   it "returns only the signed-in user's opaque token and prohibits response caching" do
     create(:event_preference, user: user, title_template: "Private title")
     expected_version = Preferences::Version.for(user)

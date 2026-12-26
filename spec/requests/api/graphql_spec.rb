@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe "Api::Graphql", type: :request do
   include_context "catalog fixtures"
 
-  def json = JSON.parse(response.body)
-
   # Real clients POST JSON, so booleans and numbers keep their types. A
   # form-encoded post would turn every variable into a string.
   def gql(query, variables: nil)
@@ -373,18 +371,10 @@ RSpec.describe "Api::Graphql", type: :request do
       expect(result["errors"]).to be_nil
     end
 
-    context "when the IP address has used up the semantic search budget" do
-      include ActiveSupport::Testing::TimeHelpers
-
+    context "when the IP address has used up the semantic search budget", :rack_attack_memory_store do
       # The throttle counts in fixed windows. Frozen time keeps every request
       # of an example in one window, so the budget cannot reset in the middle.
-      around do |example|
-        original = Rack::Attack.cache.store
-        Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
-        freeze_time { example.run }
-      ensure
-        Rack::Attack.cache.store = original
-      end
+      around { |example| freeze_time { example.run } }
 
       it "answers 429 with Retry-After and the RateLimit fields, and embeds nothing" do
         limit = Rack::Attack.throttles.fetch("catalog/semantic").limit

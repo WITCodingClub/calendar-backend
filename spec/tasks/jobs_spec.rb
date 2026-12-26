@@ -1,19 +1,8 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "rake"
 
 RSpec.describe "jobs rake tasks" do
-  before(:all) do
-    Rails.application.load_tasks if Rake::Task.tasks.empty?
-  end
-
-  def run_task(name)
-    task = Rake::Task[name]
-    task.reenable
-    task.invoke
-  end
-
   # Solid Queue rows are built by hand, as CLAUDE.md asks for records that a gem owns.
   def enqueue(class_name, finished_at: nil)
     SolidQueue::Job.create!(

@@ -22,8 +22,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe UserBackfill, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   subject { create(:user_backfill) }
 
   it { is_expected.to belong_to(:user) }

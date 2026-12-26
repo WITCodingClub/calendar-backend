@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe AcademicProfiles::NextTermRequest do
-  include ActiveSupport::Testing::TimeHelpers
-
   def request(term: nil, assume: nil)
     described_class.new(term: term, assume: assume, assume_plans: false, include_candidates: true)
   end

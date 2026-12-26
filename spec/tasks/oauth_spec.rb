@@ -1,20 +1,11 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "rake"
 
 RSpec.describe "oauth rake tasks" do
-  before(:all) { Rails.application.load_tasks if Rake::Task.tasks.empty? }
-
   let(:user) { create(:user) }
   let!(:google) { create(:oauth_credential, user: user, email: user.email) }
   let!(:microsoft) { create(:oauth_credential, user: user, email: user.email.upcase, provider: "microsoft") }
-
-  def run_task(name, *args)
-    task = Rake::Task[name]
-    task.reenable
-    task.invoke(*args)
-  end
 
   it "oauth:revoke revokes every credential with the email" do
     allow(OauthCredentials::RevokeJob).to receive(:perform_now)

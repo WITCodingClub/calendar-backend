@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe McpTools::UniversityEvents do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   around { |example| travel_to(Time.zone.local(2026, 10, 14, 12)) { example.run } }

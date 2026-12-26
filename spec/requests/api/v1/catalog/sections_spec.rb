@@ -5,7 +5,6 @@ require "rails_helper"
 RSpec.describe "Api::V1::Catalog::Sections", type: :request do
   include_context "catalog fixtures"
 
-  def json = JSON.parse(response.body)
   def crns = json["data"].map { |s| s["crn"] }
 
   describe "GET /api/v1/catalog/sections" do

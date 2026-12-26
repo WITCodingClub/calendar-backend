@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Api::Friends::SharedGroups", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   # The owner shares a group with two friends. The two members are not
   # friends with each other.
   let(:owner)   { create(:user, first_name: "Olive", last_name: "Owner") }
@@ -21,10 +19,6 @@ RSpec.describe "Api::Friends::SharedGroups", type: :request do
       friendships.each { |friendship| create(:friend_group_membership, friend_group: group, friendship: friendship) }
     end
   end
-
-  def json = response.parsed_body
-
-  after { Flipper.disable(FeatureFlags::FRIEND_GROUPS) }
 
   context "when the friend_groups flag is off" do
     it "answers 404 on every route" do

@@ -6,8 +6,6 @@ RSpec.describe "Api::UniversityCalendarEvents", type: :request do
   let(:user)    { create(:user) }
   let(:headers) { auth_headers_for(user) }
 
-  def json = response.parsed_body
-
   def event(**attrs)
     create(:university_calendar_event, start_time: 1.week.from_now, end_time: 1.week.from_now + 1.hour, **attrs)
   end

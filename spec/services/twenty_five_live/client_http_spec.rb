@@ -5,8 +5,6 @@ require "rails_helper"
 # Drives TwentyFiveLive::Client through the HTTP boundary. WebMock stubs the
 # 25Live web service, so the real fetch, retry, and sync code runs.
 RSpec.describe TwentyFiveLive::Client, type: :service do
-  include ActiveSupport::Testing::TimeHelpers
-
   fixtures :buildings, :rooms
 
   let(:base_url) { TwentyFiveLive::Client::BASE_URL }

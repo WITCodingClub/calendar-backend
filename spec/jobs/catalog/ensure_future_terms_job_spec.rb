@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::EnsureFutureTermsJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   def terms_created
     Term.all.map { |t| [ t.year, t.season ] }
   end

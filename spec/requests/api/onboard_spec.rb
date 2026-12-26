@@ -3,10 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Api::Onboardings", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
-  def json = JSON.parse(response.body)
-
   def verification(email:, verified: true, success: true, error: nil)
     GoogleSignIn::TokenVerifier::Result.new(
       success: success, email: email, email_verified: verified, error: error

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe CourseCalendars::IcsFeed do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.find_zone!("America/New_York") }
   let(:user) { create(:user, first_name: "Sample", last_name: "Student") }
   let(:term) { create(:term, start_date: Date.new(2026, 9, 1), end_date: Date.new(2026, 12, 20)) }

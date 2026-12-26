@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "GET /calendar/:calendar_token friend meetings", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)   { Time.find_zone!("America/New_York") }
   let(:user)   { create(:user) }
   let(:friend) { create(:user, first_name: "Sample", last_name: "Friend", email: "sample.friend@wit.edu") }

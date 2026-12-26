@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe MeetingLinks::Slots do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)     { Time.zone }
   let(:owner)    { create(:user) }
   let(:term)     { create(:term) }

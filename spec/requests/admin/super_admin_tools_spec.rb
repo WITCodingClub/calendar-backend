@@ -21,9 +21,6 @@ RSpec.describe "Admin super admin tools", type: :request do
   ReachedPgHero = Class.new(StandardError)
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-
     MissionControl::Jobs.applications.each do |application|
       application.servers.each { |server| allow(server).to receive(:activating).and_raise(ReachedJobDashboard) }
     end

@@ -8,8 +8,6 @@ RSpec.describe "Api::GoogleCalendars", type: :request do
   let(:service) { instance_double(GoogleCalendar::Provider, ensure_course_calendar: "cal-1") }
   let(:manager) { instance_double(GoogleCalendar::CalendarManager, remove_from_calendar_list: nil, unshare_with_email: nil) }
 
-  def json = response.parsed_body
-
   def state_from(oauth_url)
     GoogleSignIn::OauthState.verify(Rack::Utils.parse_query(URI(oauth_url).query)["state"])
   end

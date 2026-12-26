@@ -36,16 +36,7 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
     JWT.encode(payload, rsa_key, "RS256", { kid: kid })
   end
 
-  around do |example|
-    previous = ENV.fetch("GOOGLE_OAUTH_CLIENT_IDS", nil)
-    ENV["GOOGLE_OAUTH_CLIENT_IDS"] = AUDIENCE
-    example.run
-    if previous.nil?
-      ENV.delete("GOOGLE_OAUTH_CLIENT_IDS")
-    else
-      ENV["GOOGLE_OAUTH_CLIENT_IDS"] = previous
-    end
-  end
+  around { |example| with_env("GOOGLE_OAUTH_CLIENT_IDS" => AUDIENCE) { example.run } }
 
   # A real RISC verification ping is a health check with no affected account,
   # so it has no "subject" object at all.

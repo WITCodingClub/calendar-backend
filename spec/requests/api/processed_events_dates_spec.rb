@@ -7,8 +7,6 @@ require "rails_helper"
 # Tuesday 2026-09-08 to Tuesday 2026-12-15. The last Monday class is 2026-12-07,
 # Study Day is 2026-12-08, and finals run 2026-12-09 to 2026-12-15.
 RSpec.describe "Class end dates in processed events", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)    { create(:user) }
   let(:headers) { auth_headers_for(user) }
   let(:term)    { create(:term) }

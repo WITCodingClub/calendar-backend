@@ -10,8 +10,6 @@ require "rails_helper"
 # new key in a serializer fails here until the schema names it, while
 # clients still accept the new key.
 RSpec.describe "MCP tool output schemas" do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   # Term.current depends on the date.

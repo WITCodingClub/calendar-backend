@@ -4,8 +4,6 @@ require "rails_helper"
 
 # Issue #797: the university calendar, read-only, for any signed-in user.
 RSpec.describe "Dashboard::UniversityEvents", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   # A method, not a let: one example makes several requests.
   def page = Nokogiri::HTML(response.body)

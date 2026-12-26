@@ -3,16 +3,12 @@
 require "rails_helper"
 
 RSpec.describe "Api::MeetingLinks", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)    { Time.zone }
   let(:user)    { create(:user) }
   let(:headers) { auth_headers_for(user) }
   let(:params)  { { title: "Project check-in", starts_on: "2026-10-08", ends_on: "2026-10-16", duration_minutes: 30 } }
 
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }
-
-  after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
   it "answers 404 while the flag is off, and makes nothing" do
     post "/api/meeting_links", params: params, headers: headers, as: :json

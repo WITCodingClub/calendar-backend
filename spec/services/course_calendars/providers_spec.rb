@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe CourseCalendars::Providers do
   let(:user) { create(:user) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   def enable_microsoft_for(person)
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, person)
   end

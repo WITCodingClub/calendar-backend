@@ -14,7 +14,6 @@ RSpec.describe "Signing in to the dashboard with Microsoft", type: :request do
   after do
     OmniAuth.config.mock_auth[:microsoft] = nil
     OmniAuth.config.test_mode = false
-    Flipper.disable(FeatureFlags::MICROSOFT_SIGN_IN)
   end
 
   def mock_microsoft(**attributes)

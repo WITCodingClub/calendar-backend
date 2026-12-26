@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe UniversityCalendar::EventQuery do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.zone }
   let!(:fair) { create(:university_calendar_event, summary: "Career Fair", category: "campus_event", location: "Flanagan", start_time: zone.local(2026, 11, 10, 14), end_time: zone.local(2026, 11, 10, 16)) }
   let!(:break_event) { create(:university_calendar_event, summary: "Thanksgiving Break", category: "holiday", start_time: zone.local(2026, 11, 25), end_time: zone.local(2026, 11, 28)) }

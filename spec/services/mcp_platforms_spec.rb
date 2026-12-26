@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe McpPlatforms do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:cache) { ActiveSupport::Cache::MemoryStore.new }
 
   before do

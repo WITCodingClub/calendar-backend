@@ -189,8 +189,6 @@ RSpec.describe AcademicProfiles::NextTermCourses do
   end
 
   describe "registered courses (#1019)" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:spring) { create(:term, uid: spring_uid, year: 2027, season: :spring, end_date: Date.new(2027, 5, 1)) }
 
     around { |example| travel_to(today) { example.run } }

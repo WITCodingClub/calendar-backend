@@ -12,11 +12,6 @@ RSpec.describe "Dashboard::Friends resources", type: :request do
 
   before { sign_in current_user }
 
-  after do
-    Flipper.disable(FeatureFlags::FRIEND_EXPIRY)
-    Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY)
-  end
-
   describe "GET /dashboard/friends/requests" do
     # FriendshipMailer and the extension (FriendshipSerializer#review_url) link
     # to this exact path, so it must not change.

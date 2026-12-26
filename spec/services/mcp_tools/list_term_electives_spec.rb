@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe McpTools::ListTermElectives do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:term) { create(:term) }
 

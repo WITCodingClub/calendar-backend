@@ -10,8 +10,6 @@ RSpec.describe "Event preference colors", type: :request do
   let(:meeting_time) { create(:course_meeting_time) }
   let(:url) { "/api/meeting_times/#{meeting_time.public_id}/preference" }
 
-  def json = JSON.parse(response.body)
-
   it "saves a custom color and returns it as hex" do
     put url, params: { event_preference: { color_id: "#1A2B3C" } }, headers: headers, as: :json
 

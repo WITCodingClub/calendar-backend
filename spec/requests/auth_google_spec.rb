@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Signing in to the dashboard with Google", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:email) { "webui@wit.edu" }
 
   before do

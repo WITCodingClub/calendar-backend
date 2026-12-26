@@ -23,15 +23,7 @@ RSpec.describe McpTools::GetSection do
     expect(call(crn: course.crn, term_uid: course.term.uid).error?).to be(false)
   end
 
-  describe "the Banner refresh" do
-    around do |example|
-      cache = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      Rails.cache = cache
-    end
-
+  describe "the Banner refresh", :memory_cache do
     it "queues a refresh of a section whose Banner data is old, one time" do
       course.update!(banner_synced_at: 37.hours.ago)
 

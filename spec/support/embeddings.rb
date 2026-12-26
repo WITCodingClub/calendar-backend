@@ -11,14 +11,6 @@
 module EmbeddingHelpers
   API_KEY = "test-openai-key"
 
-  def with_openai_configured
-    original = ENV["OPENAI_API_KEY"]
-    ENV["OPENAI_API_KEY"] = API_KEY
-    yield
-  ensure
-    original.nil? ? ENV.delete("OPENAI_API_KEY") : ENV["OPENAI_API_KEY"] = original
-  end
-
   # A unit vector in the plane spanned by the first two dimensions. Two
   # vectors built from angles that are close together are close in cosine
   # distance, which is all a nearest-neighbour spec needs.
@@ -70,18 +62,10 @@ end
 RSpec.configure do |config|
   config.include EmbeddingHelpers
 
-  config.around(:each, :embeddings) do |example|
-    with_openai_configured { example.run }
+  # spec/support/feature_flags.rb turns on the flag of :semantic_search.
+  %i[embeddings semantic_search].each do |tag|
+    config.around(:each, tag) do |example|
+      with_env("OPENAI_API_KEY" => EmbeddingHelpers::API_KEY) { example.run }
+    end
   end
-
-  # Semantic search also needs its flag. The flag is a row, so it is written in
-  # a before hook: an around hook runs outside the example's transaction, and
-  # the example would not see the row. The after hook clears the Flipper cache,
-  # which no transaction rolls back.
-  config.around(:each, :semantic_search) do |example|
-    with_openai_configured { example.run }
-  end
-
-  config.before(:each, :semantic_search) { Flipper.enable(FeatureFlags::SEMANTIC_SEARCH) }
-  config.after(:each, :semantic_search)  { Flipper.disable(FeatureFlags::SEMANTIC_SEARCH) }
 end

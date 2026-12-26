@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe "Api::Friends::Meetings", type: :request do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:zone)   { Time.find_zone!("America/New_York") }
   let(:user)   { create(:user) }
@@ -27,8 +26,6 @@ RSpec.describe "Api::Friends::Meetings", type: :request do
     create(:friendship, :accepted, requester: friend, addressee: user)
     create(:term, start_date: Date.new(2026, 9, 2), end_date: Date.new(2026, 12, 18))
   end
-
-  after { Flipper.disable(FeatureFlags::FRIEND_MEETING_EVENTS) }
 
   def post_meeting(body = params)
     post "/api/friends/meetings", params: body, headers: auth_headers_for(user), as: :json

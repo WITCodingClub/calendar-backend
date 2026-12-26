@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe McpTools::UpdateCalendarSettings do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
 
@@ -54,8 +53,6 @@ RSpec.describe McpTools::UpdateCalendarSettings do
 
   # The sync reaches a Microsoft calendar only with the flag on
   # (CourseCalendars::Providers.syncs?).
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   it "queues a calendar sync for a user with a Microsoft calendar", :microsoft_graph do
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)
     create(:course_calendar, :microsoft, user: user)

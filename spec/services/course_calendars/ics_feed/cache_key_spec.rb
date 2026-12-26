@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe CourseCalendars::IcsFeed::CacheKey do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)         { Time.find_zone!("America/New_York") }
   let(:user)         { create(:user) }
   let(:term)         { create(:term) }

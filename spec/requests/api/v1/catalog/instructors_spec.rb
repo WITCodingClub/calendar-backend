@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe "Api::V1::Catalog::Instructors", type: :request do
   include_context "catalog fixtures"
 
-  def json = JSON.parse(response.body)
-
   describe "GET /api/v1/catalog/instructors" do
     it "lists only faculty who teach at least one section" do
       create(:faculty)

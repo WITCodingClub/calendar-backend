@@ -2,15 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Catalog::StaleSections do
-  around do |example|
-    original = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    example.run
-  ensure
-    Rails.cache = original
-  end
-
+RSpec.describe Catalog::StaleSections, :memory_cache do
   let(:term) { create(:term, uid: 202710, year: 2027, season: :fall, start_date: 1.month.ago, end_date: 2.months.from_now) }
 
   before { allow(Term).to receive(:synced_uids).and_return([ term.uid ]) }

@@ -37,8 +37,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe FriendMeeting do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.find_zone!("America/New_York") }
 
   describe "associations and validations" do

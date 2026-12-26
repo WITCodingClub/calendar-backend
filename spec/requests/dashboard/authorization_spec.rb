@@ -73,9 +73,6 @@ RSpec.describe "Dashboard authorization", type: :request do
     sign_in user
   end
 
-  # The Flipper cache is not part of the test transaction.
-  after { flags.each { |flag| Flipper.disable(flag) } }
-
   it "runs verify_authorized after every dashboard action" do
     callbacks = Dashboard::ApplicationController._process_action_callbacks
     expect(callbacks.any? { |callback| callback.kind == :after && callback.filter == :verify_authorized }).to be(true)

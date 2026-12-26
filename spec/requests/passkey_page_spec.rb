@@ -12,8 +12,6 @@ RSpec.describe "The passkey page", type: :request do
   let(:headers) { { "Authorization" => "Bearer #{token}" } }
   let(:client) { WebAuthn::FakeClient.new(ORIGIN) }
 
-  def json = JSON.parse(response.body)
-
   describe "GET /passkey" do
     it "runs the ceremony for a link from our extension" do
       get "/passkey", params: { mode: "authenticate", redirect_uri: EXT }

@@ -10,8 +10,6 @@ RSpec.describe "Admin links that use encoded ids", type: :request do
   let(:admin) { create(:user, :super_admin) }
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
     sign_in admin
   end
 

@@ -2,15 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe OauthCredentials::SignedState do
-  around do |example|
-    original = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    example.run
-  ensure
-    Rails.cache = original
-  end
-
+RSpec.describe OauthCredentials::SignedState, :memory_cache do
   it "gives back the claims of a state of the same purpose" do
     state = described_class.generate(purpose: "a", ttl: 5.minutes, user_id: 7)
 

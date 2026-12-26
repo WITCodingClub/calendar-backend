@@ -6,8 +6,6 @@ RSpec.describe "Api::ExtensionConfigs", type: :request do
   let(:user) { create(:user) }
   let(:headers) { auth_headers_for(user) }
 
-  def json = JSON.parse(response.body)
-
   describe "GET /api/user/extension_config" do
     it "lists only the categories that sync" do
       get "/api/user/extension_config", headers: headers

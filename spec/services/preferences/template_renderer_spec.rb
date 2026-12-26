@@ -78,15 +78,7 @@ RSpec.describe Preferences::TemplateRenderer do
       end
     end
 
-    context "with a cache" do
-      around do |example|
-        original = Rails.cache
-        Rails.cache = ActiveSupport::Cache::MemoryStore.new
-        example.run
-      ensure
-        Rails.cache = original
-      end
-
+    context "with a cache", :memory_cache do
       it "reports a broken template once across renderers, as for each feed poll" do
         allow(Rails.error).to receive(:report)
 

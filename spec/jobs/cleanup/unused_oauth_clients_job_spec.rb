@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Cleanup::UnusedOauthClientsJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   it "deletes registered clients that got no token in a day" do
     create(:oauth_application, :dynamic, created_at: 2.days.ago)
     old_used      = create(:oauth_application, :dynamic, created_at: 2.days.ago)

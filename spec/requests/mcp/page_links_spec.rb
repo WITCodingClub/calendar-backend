@@ -106,7 +106,5 @@ RSpec.describe "MCP page links", type: :request do
     get URI(uri).request_uri
 
     expect(response).to have_http_status(:ok)
-  ensure
-    Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY)
   end
 end

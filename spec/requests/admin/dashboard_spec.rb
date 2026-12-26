@@ -7,11 +7,6 @@ require "rails_helper"
 RSpec.describe "Admin dashboard", type: :request do
   let(:page) { Nokogiri::HTML(response.body) }
 
-  before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-  end
-
   context "when a super admin is signed in" do
     before { sign_in create(:user, :super_admin) }
 

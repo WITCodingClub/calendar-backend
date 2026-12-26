@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe GoogleCalendar::CalendarListJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)    { create(:user) }
   let(:manager) { instance_double(GoogleCalendar::CalendarManager) }
 

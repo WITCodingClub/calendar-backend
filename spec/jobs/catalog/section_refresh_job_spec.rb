@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::SectionRefreshJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:term) { create(:term, uid: 202710) }
   let(:course) { create(:course, crn: 12345, term: term, seats_available: 20, seats_capacity: 30, banner_synced_at: 8.hours.ago) }
 

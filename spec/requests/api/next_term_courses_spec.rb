@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "/api/user/next_term_courses", :degree_planning, type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let!(:catalog_year) { create(:catalog_year, :imported, start_year: 2025) }
   let(:major) { create(:degree_program, slug: "widget-design-bs") }

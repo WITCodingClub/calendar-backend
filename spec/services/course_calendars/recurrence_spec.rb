@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe CourseCalendars::Recurrence do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { SchoolTimeZone.zone }
   let(:lines) do
     [ "RRULE:FREQ=WEEKLY;UNTIL=20261210T045959Z;BYDAY=MO", "EXDATE;TZID=America/New_York:20261012T090000" ]

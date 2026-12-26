@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::BannerThrottle do
-  include ActiveSupport::Testing::TimeHelpers
-
   # Most examples are about a web request. rails_helper clears the context
   # before each example, and this runs after it. An example that needs a job
   # sets job: inside it.

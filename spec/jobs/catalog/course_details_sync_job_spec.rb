@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::CourseDetailsSyncJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   it "syncs the term" do
     term = create(:term)
     sync = instance_double(Catalog::CourseDetailsSync, call: Catalog::CourseDetailsSync::Result.new(fetched: 1, skipped: 0, failed: 0))

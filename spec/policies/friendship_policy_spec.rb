@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendshipPolicy do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:requester) { create(:user) }
   let(:addressee) { create(:user) }
   let(:stranger)  { create(:user) }

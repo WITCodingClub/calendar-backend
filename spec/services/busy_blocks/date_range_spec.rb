@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe BusyBlocks::DateRange do
-  include ActiveSupport::Testing::TimeHelpers
-
   it "reads ISO dates, and gives a week from today when both are blank" do
     expect(described_class.parse("2026-10-05", "2026-10-09")).to eq([ Date.new(2026, 10, 5), Date.new(2026, 10, 9) ])
 

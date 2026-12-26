@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Api::Friends::Groups", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)    { create(:user) }
   let(:headers) { auth_headers_for(user) }
 
@@ -16,8 +14,6 @@ RSpec.describe "Api::Friends::Groups", type: :request do
   def add_to(group, friend)
     create(:friend_group_membership, friend_group: group, friendship: Friendship.accepted_between(user, friend))
   end
-
-  after { Flipper.disable(FeatureFlags::FRIEND_GROUPS) }
 
   context "when the friend_groups flag is off" do
     it "answers 404 on every route" do

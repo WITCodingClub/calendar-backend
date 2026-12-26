@@ -58,8 +58,6 @@ RSpec.describe Faculty, type: :model do
   it { is_expected.to validate_uniqueness_of(:rmp_id).allow_nil }
 
   describe "weekly RateMyProfessor refresh" do
-    include ActiveSupport::Testing::TimeHelpers
-
     around { |example| travel_to(Date.new(2026, 10, 1)) { example.run } }
 
     let(:current_term) { create(:term, year: 2026, season: :fall) }
@@ -222,15 +220,8 @@ RSpec.describe Faculty, type: :model do
     end
   end
 
-  describe "directory lookup throttle" do
+  describe "directory lookup throttle", :memory_cache do
     include ActiveJob::TestHelper
-
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-      Rails.cache = original
-    end
 
     it "skips the individual lookup right after a full sync" do
       Rails.cache.write(Faculties::DirectorySyncJob::LAST_FULL_SYNC_CACHE_KEY, 1.hour.ago)

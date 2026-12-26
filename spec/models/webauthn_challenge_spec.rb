@@ -26,8 +26,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe WebauthnChallenge do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations and validations" do
     subject { create(:webauthn_challenge) }
 

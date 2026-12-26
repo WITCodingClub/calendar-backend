@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "/api/user/registration_plans", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:term) { create(:term, uid: 202720, year: 2027, season: :spring) }
   let(:body) do

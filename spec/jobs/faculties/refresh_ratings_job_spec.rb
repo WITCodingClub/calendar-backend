@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Faculties::RefreshRatingsJob, type: :job do
-  include ActiveSupport::Testing::TimeHelpers
-
   around { |example| travel_to(Date.new(2026, 10, 1)) { example.run } }
 
   let(:current_term) { create(:term, year: 2026, season: :fall) }
@@ -76,27 +74,18 @@ RSpec.describe Faculties::RefreshRatingsJob, type: :job do
   end
 
   describe "batch" do
-    it "runs the faculty with no rmp_id first, and holds the rest behind the concurrency limit" do
+    it "runs the faculty with no rmp_id first, and holds the rest behind the concurrency limit", solid_queue: Faculties::UpdateRatingsJob do
       linked  = teaching(create(:faculty, rmp_id: "already-has-one"))
       missing = teaching(create(:faculty, rmp_id: nil))
-      previous = Faculties::UpdateRatingsJob.queue_adapter
-      Faculties::UpdateRatingsJob.queue_adapter = :solid_queue
-
       described_class.perform_now
 
       ids = ->(executions) { executions.map { |execution| execution.job.arguments["arguments"].first } }
       expect(ids.call(SolidQueue::ReadyExecution.all)).to eq([ missing.id ])
       expect(ids.call(SolidQueue::BlockedExecution.all)).to eq([ linked.id ])
-    ensure
-      Faculties::UpdateRatingsJob.queue_adapter = previous
     end
 
-    it "puts the rating jobs in one batch, which waits for them" do
+    it "puts the rating jobs in one batch, which waits for them", solid_queue: Faculties::UpdateRatingsJob do
       faculty = teaching(create(:faculty, rmp_id: nil))
-      # The :test adapter gives a job no batch, so the rating jobs go to the
-      # Solid Queue tables here, as in production.
-      previous = Faculties::UpdateRatingsJob.queue_adapter
-      Faculties::UpdateRatingsJob.queue_adapter = :solid_queue
 
       described_class.perform_now
 
@@ -105,8 +94,6 @@ RSpec.describe Faculties::RefreshRatingsJob, type: :job do
       expect(batch.jobs.pluck(:class_name, :arguments).map { |name, args| [ name, args["arguments"] ] })
         .to eq([ [ "Faculties::UpdateRatingsJob", [ faculty.id ] ] ])
       expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob")).to be_empty
-    ensure
-      Faculties::UpdateRatingsJob.queue_adapter = previous
     end
 
     it "embeds the reviews when the batch finishes" do

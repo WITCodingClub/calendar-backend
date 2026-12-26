@@ -6,8 +6,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
   let(:user)    { create(:user, :with_calendar) }
   let(:headers) { auth_headers_for(user) }
 
-  def json = response.parsed_body
-
   describe "GET /api/calendar_preferences" do
     it "groups every preference of the user by scope" do
       create(:calendar_preference, user: user, color_id: "#112233")

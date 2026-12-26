@@ -4,8 +4,6 @@ require "rails_helper"
 require "webauthn/fake_client"
 
 RSpec.describe "Api::Passkeys", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   ORIGIN = "http://localhost:3000"
 
   let(:user) { create(:user) }
@@ -14,8 +12,6 @@ RSpec.describe "Api::Passkeys", type: :request do
   let(:client) { WebAuthn::FakeClient.new(ORIGIN, authenticator: authenticator) }
 
   def unrelated_challenge = SecureRandom.urlsafe_base64(32)
-
-  def json = JSON.parse(response.body)
 
   # Runs the full registration ceremony and returns the stored passkey.
   def register(nickname: nil, as: headers, with: client)

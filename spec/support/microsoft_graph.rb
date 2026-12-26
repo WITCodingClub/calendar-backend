@@ -13,14 +13,6 @@ module MicrosoftGraphHelpers
     "MICROSOFT_CLIENT_SECRET" => "test-client-secret"
   }.freeze
 
-  def with_microsoft_graph_configured
-    original = CONFIGURED_ENV.keys.index_with { |key| ENV[key] }
-    ENV.update(CONFIGURED_ENV)
-    yield
-  ensure
-    original.each { |key, value| value.nil? ? ENV.delete(key) : ENV[key] = value }
-  end
-
   def graph_fixture(name)
     file_fixture("microsoft_graph/#{name}.json").read
   end
@@ -34,6 +26,6 @@ RSpec.configure do |config|
   config.include MicrosoftGraphHelpers
 
   config.around(:each, :microsoft_graph) do |example|
-    with_microsoft_graph_configured { example.run }
+    with_env(MicrosoftGraphHelpers::CONFIGURED_ENV) { example.run }
   end
 end

@@ -7,7 +7,6 @@ RSpec.describe "Api::Sessions", type: :request do
   let(:token) { api_token_for(user) }
   let(:headers) { { "Authorization" => "Bearer #{token}" } }
 
-  def json = JSON.parse(response.body)
   def session_for(raw) = UserSession.find_by(jti: JsonWebTokenService.decode(raw)[:jti])
 
   describe "a token without a session" do

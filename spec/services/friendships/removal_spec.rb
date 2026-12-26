@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Friendships::Removal do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)   { create(:user) }
   let(:friend) { create(:user) }
 

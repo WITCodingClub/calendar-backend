@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)   { Time.find_zone!("America/New_York") }
   let(:graph)  { MicrosoftGraphHelpers::GRAPH_URL }
   let(:user)   { create(:user) }
@@ -31,8 +29,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
   around { |example| travel_to(zone.local(2026, 9, 1, 12)) { example.run } }
 
   before { create(:friend_meeting_attendee, friend_meeting: meeting, user: friend) }
-
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
 
   def with_both_calendars
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)

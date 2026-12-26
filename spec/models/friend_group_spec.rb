@@ -25,8 +25,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe FriendGroup, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations and validations" do
     subject { create(:friend_group) }
 
@@ -54,7 +52,6 @@ RSpec.describe FriendGroup, type: :model do
     let(:group) { create(:friend_group, :shared, user: owner) }
 
     # shared_people leaves out members without the flag.
-    after { Flipper.disable(FeatureFlags::FRIEND_GROUPS) }
 
     before do
       Flipper.enable(FeatureFlags::FRIEND_GROUPS)

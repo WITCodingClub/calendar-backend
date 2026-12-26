@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe UniversityCalendar::SyncJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:no_changes) { { created: 0, updated: 0, cancelled: 0, changed_categories: [] } }
   let(:import_result) { no_changes }
 

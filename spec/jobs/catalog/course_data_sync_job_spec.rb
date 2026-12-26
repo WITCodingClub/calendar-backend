@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::CourseDataSyncJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:term) { create(:term, uid: 202710, season: :fall, year: 2026) }
   let(:course) do
     create(:course,
@@ -84,11 +82,7 @@ RSpec.describe Catalog::CourseDataSyncJob do
   describe "details batch" do
     before { stub_leopard_web([ banner_meeting_time(room: "308") ]) }
 
-    it "puts the details jobs in one batch, which waits for them" do
-      # The :test adapter gives a job no batch, so the details job goes to the
-      # Solid Queue tables here, as in production.
-      previous = Catalog::CourseDetailsSyncJob.queue_adapter
-      Catalog::CourseDetailsSyncJob.queue_adapter = :solid_queue
+    it "puts the details jobs in one batch, which waits for them", solid_queue: Catalog::CourseDetailsSyncJob do
       described_class.perform_now(term_uids: [ term.uid ])
 
       batch = SolidQueue::Batch.last
@@ -96,21 +90,15 @@ RSpec.describe Catalog::CourseDataSyncJob do
       expect(batch.jobs.pluck(:class_name)).to eq([ "Catalog::CourseDetailsSyncJob" ])
       expect(batch).not_to be_finished
       expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob")).to be_empty
-    ensure
-      Catalog::CourseDetailsSyncJob.queue_adapter = previous
     end
 
-    it "still starts the embeddings backfill when a details job fails" do
-      previous = Catalog::CourseDetailsSyncJob.queue_adapter
-      Catalog::CourseDetailsSyncJob.queue_adapter = :solid_queue
+    it "still starts the embeddings backfill when a details job fails", solid_queue: Catalog::CourseDetailsSyncJob do
       described_class.perform_now(term_uids: [ term.uid ])
 
       SolidQueue::Batch.last.jobs.sole.failed_with(StandardError.new("Banner is down"))
 
       expect(SolidQueue::Batch.last).to be_finished
       expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob").count).to eq(1)
-    ensure
-      Catalog::CourseDetailsSyncJob.queue_adapter = previous
     end
   end
 

@@ -300,7 +300,6 @@ RSpec.describe Courses::Processor do
   end
 
   describe "from the catalog" do
-    include ActiveSupport::Testing::TimeHelpers
     include ActiveJob::TestHelper
 
     let(:courses_payload) do

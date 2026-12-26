@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe McpTools::SetNotifications do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user, :with_calendar) }
 

@@ -2,22 +2,12 @@
 
 require "rails_helper"
 
-RSpec.describe "Adding a Google account to a user", type: :request do
+RSpec.describe "Adding a Google account to a user", :memory_cache, type: :request do
   let(:user)         { create(:user) }
   let(:chosen_email) { "other.account@example.com" }
   let(:uid)          { "google-uid-add-account" }
   let(:service)      { instance_double(GoogleCalendar::Provider, ensure_course_calendar: "cal-123") }
   let(:success_url)  { "/oauth/success?calendar_id=cal-123&email=#{CGI.escape(chosen_email)}" }
-
-  # The test environment uses a null cache store. The state nonce and the
-  # pending link live in Rails.cache, so these examples need a real store.
-  around do |example|
-    original = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    example.run
-  ensure
-    Rails.cache = original
-  end
 
   before do
     allow(GoogleCalendar::Provider).to receive(:new).and_return(service)

@@ -182,8 +182,6 @@ RSpec.describe User, type: :model do
   end
 
   describe "expired friendships" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:user)   { create(:user) }
     let(:friend) { create(:user) }
 

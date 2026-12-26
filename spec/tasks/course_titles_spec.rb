@@ -1,15 +1,8 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "rake"
 
 RSpec.describe "course title rake tasks" do
-  include ActiveSupport::Testing::TimeHelpers
-
-  before(:all) do
-    Rails.application.load_tasks if Rake::Task.tasks.empty?
-  end
-
   around do |example|
     travel_to(Date.new(2026, 11, 6)) { example.run }
   end
@@ -21,12 +14,6 @@ RSpec.describe "course title rake tasks" do
   let(:past_term) do
     create(:term, uid: 202520, season: :spring, year: 2025,
                   start_date: Date.new(2025, 1, 13), end_date: Date.new(2025, 5, 2))
-  end
-
-  def run_task(name, *args)
-    task = Rake::Task[name]
-    task.reenable
-    task.invoke(*args)
   end
 
   # SQL with a bind skips `normalizes`, as a title stored before this rule did.

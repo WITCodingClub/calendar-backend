@@ -46,8 +46,6 @@ RSpec.describe CourseCalendars::Provider do
 
       expect { microsoft.ensure_course_calendar(always_sync: true) }
         .to have_enqueued_job(CourseCalendars::SyncJob).with(user, force: true).exactly(:once)
-    ensure
-      Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR)
     end
 
     it "starts a sync without force for a Google calendar that was there, when asked to" do
