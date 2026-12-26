@@ -1,0 +1,216 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Runs the whole spec suite (or the given paths) in several processes.
+#
+#   bin/parallel-rspec                 # every spec
+#   bin/parallel-rspec spec/requests   # one folder
+#   WORKERS=4 bin/parallel-rspec
+#
+# Each worker is a normal `bundle exec rspec` with its own database. The
+# databases are clones of one that is loaded from db/schema.rb at the start of
+# the run, so the script needs no setup and no POSTGRES_TEST_DATABASE.
+#
+# One run at a time: a lock in the shared .git folder covers every worktree of
+# this clone. A second run waits. Two suites at once would take longer than one
+# after the other, and they would share the databases.
+
+require "bundler/setup"
+require "etc"
+require "fileutils"
+require "json"
+require "open3"
+require "securerandom"
+
+ROOT = File.expand_path("..", __dir__)
+Dir.chdir(ROOT)
+
+TEMPLATE = "calendar_test_parallel"
+LOG_DIR = "tmp/parallel-rspec"
+CHILDREN = []
+
+ENV["RAILS_ENV"] = "test"
+ENV["HASHID_SALT"] ||= "parallel_rspec"
+ENV["POSTGRES_TEST_DATABASE"] = TEMPLATE
+
+def spec_files(paths)
+  files = paths.flat_map do |path|
+    abort "No such file or folder: #{path}" unless File.exist?(path)
+    File.directory?(path) ? Dir.glob("#{path}/**/*_spec.rb") : path
+  end
+  files.map { |file| file.delete_prefix("./") }.uniq
+end
+
+# A 16-core machine also runs editors, builds and other agents, so take half of
+# a large machine. A CI runner has 4 cores and nothing else to do.
+def default_workers
+  cores = Etc.nprocessors
+  cores <= 4 ? cores : cores / 2
+end
+
+# The .git folder that every worktree of this clone shares.
+def shared_dir
+  @shared_dir ||= begin
+    dir, status = Open3.capture2("git", "rev-parse", "--path-format=absolute", "--git-common-dir")
+    status.success? ? dir.strip : File.join(ROOT, "tmp")
+  end
+end
+
+def times_path = File.join(shared_dir, "parallel-rspec-times.json")
+
+# Seconds for each file in earlier runs. Without a record (CI, a first run),
+# the split uses the file size.
+def recorded_times
+  JSON.parse(File.read(times_path))
+rescue Errno::ENOENT, JSON::ParserError
+  {}
+end
+
+def record_times(times)
+  Dir.glob("#{LOG_DIR}/worker-*.json").each do |path|
+    examples = JSON.parse(File.read(path))["examples"]
+    sums = examples.group_by { |example| example["file_path"].delete_prefix("./") }
+    times.merge!(sums.transform_values { |group| group.sum { |example| example["run_time"].to_f }.round(3) })
+  rescue JSON::ParserError
+    next # The worker stopped before it wrote its result.
+  end
+  File.write(times_path, JSON.generate(times.select { |file, _| File.exist?(file) }))
+end
+
+# Longest file first, always to the emptiest group.
+def split(files, count, times)
+  known = files.select { |file| times[file] }
+  # Seconds for each byte turns the size of a new file into an estimate.
+  rate = known.empty? ? 1.0 : known.sum { |file| times[file] } / known.sum { |file| File.size(file) }
+  weights = files.to_h { |file| [ file, times[file] || File.size(file) * rate ] }
+
+  groups = Array.new(count) { { weight: 0, files: [] } }
+  files.sort_by { |file| [ -weights[file], file ] }.each do |file|
+    group = groups.min_by { |candidate| [ candidate[:weight], candidate[:files].size ] }
+    group[:weight] += weights[file]
+    group[:files] << file
+  end
+  groups.map { |group| group[:files] }
+end
+
+def take_lock
+  lock = File.open(File.join(shared_dir, "parallel-rspec.lock"), File::RDWR | File::CREAT)
+  return lock if lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+  puts "Another parallel run is active in this clone. Waiting for it to end."
+  lock.flock(File::LOCK_EX)
+  lock
+end
+
+# A stopped run must not leave a worker or a database load behind.
+def stop_children_on_signal
+  %w[INT TERM].each do |signal|
+    trap(signal) do
+      CHILDREN.each do |pid|
+        Process.kill("TERM", pid)
+      rescue Errno::ESRCH
+        next # It already ended.
+      end
+      exit! 130
+    end
+  end
+end
+
+def start(*command, log:)
+  spawn(*command, %i[out err] => "#{LOG_DIR}/#{log}.log").tap { |pid| CHILDREN << pid }
+end
+
+# The CSS build and the database load do not depend on each other.
+def prepare(count)
+  steps = {
+    "css" => %w[bin/rails tailwindcss:build],
+    "databases" => [ "bin/rails", "db:test:prepare", "db:test:clone_for_workers[#{count}]" ]
+  }
+  pids = steps.to_h { |name, command| [ name, start(*command, log: name) ] }
+  failed = pids.reject { |_, pid| Process.wait2(pid).last.success? }.keys
+  CHILDREN.clear
+  return if failed.empty?
+
+  failed.each { |name| puts "== #{name} failed", File.read("#{LOG_DIR}/#{name}.log").lines.last(30) }
+  exit 1
+end
+
+# TEST_ENV_NUMBER, PARALLEL_TEST_GROUPS and SIMPLECOV_RUN_ID are the variables
+# SimpleCov reads. With them, worker 1 waits for the others, merges their
+# coverage and checks the floor once.
+def start_worker(number, files, count, run_id)
+  env = {
+    "POSTGRES_TEST_DATABASE" => "#{TEMPLATE}_#{number}",
+    "TEST_ENV_NUMBER" => number.to_s,
+    "PARALLEL_TEST_GROUPS" => count.to_s,
+    "SIMPLECOV_RUN_ID" => run_id
+  }
+  formats = [ "--format", "progress", "--format", "json", "--out", "#{LOG_DIR}/worker-#{number}.json" ]
+  start(env, "bundle", "exec", "rspec", *formats, *files, log: "worker-#{number}")
+end
+
+# Worker 1 ends its specs and then waits for the coverage of the others. A
+# worker that crashed never writes its coverage, so stop that wait.
+def stop_coverage_wait(pid)
+  until File.size?("#{LOG_DIR}/worker-1.json")
+    result = Process.wait2(pid, Process::WNOHANG)
+    return result if result
+    sleep 0.2
+  end
+  Process.kill("TERM", pid)
+  Process.wait2(pid)
+end
+
+files = spec_files(ARGV.empty? ? [ "spec" ] : ARGV)
+abort "No spec files found." if files.empty?
+count = Integer(ENV.fetch("WORKERS", default_workers)).clamp(1, files.size)
+
+$stdout.sync = true
+lock = take_lock
+stop_children_on_signal
+started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+FileUtils.mkdir_p(LOG_DIR)
+FileUtils.rm_f(Dir.glob("#{LOG_DIR}/*.{log,json}"))
+prepare(count)
+
+run_id = SecureRandom.uuid
+times = recorded_times
+workers = split(files, count, times).each.with_index(1).to_h do |group, number|
+  [ start_worker(number, group, count, run_id), number ]
+end
+
+examples = 0
+broken = []
+crashed = false
+until workers.empty?
+  only_first_left = workers.values == [ 1 ]
+  pid, status = crashed && only_first_left ? stop_coverage_wait(workers.key(1)) : Process.wait2
+  number = workers.delete(pid)
+  CHILDREN.delete(pid)
+  next unless number
+
+  log = "#{LOG_DIR}/worker-#{number}.log"
+  text = File.read(log, encoding: "UTF-8").scrub.gsub(/\e\[[\d;]*m/, "")
+  summary = text[/^(\d+) examples?, .*$/]
+  examples += summary.to_i
+  # No summary line means that the worker stopped before its specs ended.
+  ok = status.success? && summary
+  puts "worker #{number}: #{summary || "no result"}#{" (exit #{status.exitstatus || status.termsig})" unless ok}"
+  crashed ||= summary.nil?
+  broken << [ log, text ] unless ok
+end
+
+record_times(times)
+
+broken.each do |log, text|
+  # "Failures:" to the end holds each failure, the rerun commands and, for
+  # worker 1, a coverage error. Without it, show the end of the log.
+  # Ruby warnings bring long backtraces of "from" lines, so leave those out.
+  tail = text.lines.reject { |line| line.start_with?("\tfrom ") }.last(40).join
+  puts "", "== #{log}", text[/^Failures:$.*/m] || tail
+end
+
+seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round
+puts "", "#{examples} examples in #{count} workers, #{seconds} seconds. #{broken.empty? ? "All passed." : "FAILED."} Logs: #{LOG_DIR}/"
+lock.close
+exit(broken.empty? ? 0 : 1)

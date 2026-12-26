@@ -102,6 +102,7 @@ A spec that declares `fixtures :buildings` inserts those rows outside the test t
 
 ### Running specs
 
+- Run the full suite with `bin/parallel-rspec`. It builds the CSS, makes its own databases and splits the specs over several processes, so it needs no setup and no `POSTGRES_TEST_DATABASE`. It prints only the failures; the full logs are in `tmp/parallel-rspec/`. A second run in another worktree waits for the first, so give the command a timeout of 10 minutes. Use `bundle exec rspec <file>` for single files.
 - The test database connection comes from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
 - `bin/spec` does the setup below. Without it: set `HASHID_SALT` to any value (or boot needs `config/master.key`), run `bin/rails tailwindcss:build` in a new worktree (or request specs fail), and set `POSTGRES_TEST_DATABASE` to a name of your own (or two worktrees collide on `calendar_test`).
 - The full suite takes minutes. Run it once, in the background, and write the output to a file (`bin/spec > tmp/rspec.log 2>&1`). Read the failures from that file. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
