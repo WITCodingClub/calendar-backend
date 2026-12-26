@@ -111,9 +111,6 @@ jobs:
         options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
 
     steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
-
       - name: Checkout code
         uses: actions/checkout@v7
 
@@ -127,6 +124,12 @@ jobs:
           RAILS_ENV: test
           HASHID_SALT: ci_test_salt
         run: bin/rails tailwindcss:build
+
+      - name: Check autoloading
+        env:
+          RAILS_ENV: test
+          HASHID_SALT: ci_test_salt
+        run: bin/rails zeitwerk:check
 
       - name: Run tests
         env:
@@ -143,24 +146,3 @@ jobs:
           name: capybara-screenshots
           path: tmp/capybara
           if-no-files-found: ignore
-
-  zeitwerk:
-    runs-on: ubuntu-latest
-    env:
-      RAILS_ENV: test
-      HASHID_SALT: ci_test_salt
-
-    steps:
-      - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libpq-dev libvips
-
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Check autoloading
-        run: bin/rails zeitwerk:check
