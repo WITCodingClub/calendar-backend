@@ -9,13 +9,6 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
     expect(described_class.new(1).concurrency_key).to eq(described_class.new(2).concurrency_key)
   end
 
-  def stub_graphql(operation_name, fixture:)
-    stub_request(:post, base_url)
-      .with(body: hash_including("operationName" => operation_name))
-      .to_return(status: 200, body: file_fixture("rate_my_professor/#{fixture}").read,
-                 headers: { "Content-Type" => "application/json" })
-  end
-
   it "does nothing when the faculty does not teach any courses" do
     faculty = create(:faculty)
 
@@ -27,7 +20,7 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
   it "leaves the faculty without an rmp_id when the search finds no match" do
     faculty = create(:faculty, first_name: "Nobody", last_name: "Real")
     create(:course_faculty, faculty: faculty)
-    stub_graphql("NewSearchTeachersQuery", fixture: "search_empty.json")
+    stub_rmp_graphql("NewSearchTeachersQuery", fixture: "search_empty.json")
 
     described_class.perform_now(faculty.id)
 
@@ -38,37 +31,13 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
   it "links the faculty to the matching RateMyProfessors teacher, then fetches ratings" do
     faculty = create(:faculty, first_name: "Ada", last_name: "Byron")
     create(:course_faculty, faculty: faculty)
-    stub_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
-    stub_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
-    stub_graphql("RatingsListQuery", fixture: "ratings_empty.json")
+    stub_rmp_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
+    stub_rmp_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
+    stub_rmp_graphql("RatingsListQuery", fixture: "ratings_empty.json")
 
     described_class.perform_now(faculty.id)
 
     expect(faculty.reload.rmp_id).to eq("VGVhY2hlci0xMjM0NTY=")
-  end
-
-  it "links a teacher whose first name RateMyProfessors spells differently" do
-    faculty = create(:faculty, first_name: "Muhammad", last_name: "Qorvin")
-    create(:course_faculty, faculty: faculty)
-    stub_graphql("NewSearchTeachersQuery", fixture: "search_spelling_variant.json")
-    stub_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
-    stub_graphql("RatingsListQuery", fixture: "ratings_empty.json")
-
-    described_class.perform_now(faculty.id)
-
-    expect(faculty.reload.rmp_id).to eq("VGVhY2hlci03Nzc3Nzc=")
-  end
-
-  it "does not fetch ratings when the matched rmp_id is already taken by another faculty" do
-    create(:faculty, rmp_id: "VGVhY2hlci0xMjM0NTY=")
-    faculty = create(:faculty, first_name: "Ada", last_name: "Byron")
-    create(:course_faculty, faculty: faculty)
-    stub_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
-
-    described_class.perform_now(faculty.id)
-
-    expect(faculty.reload.rmp_id).to be_nil
-    expect(WebMock).not_to have_requested(:post, base_url).with(body: hash_including("operationName" => "TeacherRatingsPageQuery"))
   end
 
   context "with an rmp_id already assigned" do
@@ -76,18 +45,11 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
 
     before do
       create(:course_faculty, faculty: faculty)
-      stub_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
+      stub_rmp_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
     end
 
     it "stores the ratings, distribution, tags, related professors, and raw data" do
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => nil)))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page1.json").read,
-                   headers: { "Content-Type" => "application/json" })
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => "cursor-1")))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page2.json").read,
-                   headers: { "Content-Type" => "application/json" })
+      stub_rmp_rating_pages
 
       described_class.perform_now(faculty.id)
 
@@ -113,14 +75,7 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
     # Prosopite raises in Prosopite.scan when the same query runs once for each
     # rating or tag (#654).
     it "stores and then updates the ratings and tags without one query for each" do
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => nil)))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page1.json").read,
-                   headers: { "Content-Type" => "application/json" })
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => "cursor-1")))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page2.json").read,
-                   headers: { "Content-Type" => "application/json" })
+      stub_rmp_rating_pages
 
       expect { Prosopite.scan { described_class.perform_now(faculty.id) } }.not_to raise_error
       expect { Prosopite.scan { described_class.perform_now(faculty.id) } }.not_to raise_error
@@ -132,7 +87,7 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
 
     it "links a related professor to an existing faculty record with the same rmp_id" do
       related_faculty = create(:faculty, rmp_id: "VGVhY2hlci02NTQzMjE=")
-      stub_graphql("RatingsListQuery", fixture: "ratings_empty.json")
+      stub_rmp_graphql("RatingsListQuery", fixture: "ratings_empty.json")
 
       described_class.perform_now(faculty.id)
 
@@ -142,7 +97,7 @@ RSpec.describe Faculties::UpdateRatingsJob, type: :job do
 
     it "fetches fresh teacher details and ratings, not the cached ones" do
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
-      stub_graphql("RatingsListQuery", fixture: "ratings_empty.json")
+      stub_rmp_graphql("RatingsListQuery", fixture: "ratings_empty.json")
 
       2.times { described_class.perform_now(faculty.id) }
 

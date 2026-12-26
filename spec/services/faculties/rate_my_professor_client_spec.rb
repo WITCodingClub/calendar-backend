@@ -7,17 +7,9 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
 
   let(:base_url) { Faculties::RateMyProfessorClient::BASE_URL }
 
-  def stub_graphql(operation_name, status: 200, body: nil, fixture: nil)
-    response_body = body || file_fixture("rate_my_professor/#{fixture}").read
-
-    stub_request(:post, base_url)
-      .with(body: hash_including("operationName" => operation_name))
-      .to_return(status: status, body: response_body, headers: { "Content-Type" => "application/json" })
-  end
-
   it "sets timeouts, so a slow RateMyProfessors does not hold a thread" do
     allow(Faraday).to receive(:new).and_call_original
-    stub_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
+    stub_rmp_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
 
     service.search_professors("Ada Byron")
 
@@ -27,7 +19,7 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
 
   describe "#search_professors" do
     it "sends the search text and school in the GraphQL variables" do
-      stub_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
+      stub_rmp_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
 
       service.search_professors("Ada Byron", count: 5)
 
@@ -52,9 +44,9 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     before { allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new) }
 
     it "sends the request again and overwrites the cache when force is true" do
-      stub_graphql("TeacherRatingsPageQuery", body: { data: { node: { firstName: "Old" } } }.to_json)
+      stub_rmp_graphql("TeacherRatingsPageQuery", body: { data: { node: { firstName: "Old" } } }.to_json)
       service.get_teacher_details("VGVhY2hlci0xMjM0NTY=")
-      stub_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
+      stub_rmp_graphql("TeacherRatingsPageQuery", fixture: "teacher_details.json")
 
       service.get_teacher_details("VGVhY2hlci0xMjM0NTY=", force: true)
       cached = service.get_teacher_details("VGVhY2hlci0xMjM0NTY=")
@@ -64,7 +56,7 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     end
 
     it "fetches every ratings page again when force is true" do
-      stub_graphql("RatingsListQuery", fixture: "ratings_empty.json")
+      stub_rmp_graphql("RatingsListQuery", fixture: "ratings_empty.json")
       service.get_all_ratings("VGVhY2hlci0xMjM0NTY=")
 
       service.get_all_ratings("VGVhY2hlci0xMjM0NTY=", force: true)
@@ -75,15 +67,7 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
 
   describe "#get_all_ratings" do
     it "walks every page and concatenates the rating nodes" do
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => nil)))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page1.json").read,
-                   headers: { "Content-Type" => "application/json" })
-
-      stub_request(:post, base_url)
-        .with(body: hash_including("operationName" => "RatingsListQuery", "variables" => hash_including("cursor" => "cursor-1")))
-        .to_return(status: 200, body: file_fixture("rate_my_professor/ratings_page2.json").read,
-                   headers: { "Content-Type" => "application/json" })
+      stub_rmp_rating_pages
 
       all_ratings = service.get_all_ratings("VGVhY2hlci0xMjM0NTY=")
 
@@ -91,7 +75,7 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     end
 
     it "stops without raising when the node is missing from the response" do
-      stub_graphql("RatingsListQuery", body: { data: { node: nil } }.to_json)
+      stub_rmp_graphql("RatingsListQuery", body: { data: { node: nil } }.to_json)
 
       expect(service.get_all_ratings("unknown-id")).to eq([])
     end
@@ -107,10 +91,9 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     end
 
     it "URL-encodes names with special characters" do
-      url = service.faculty_directory_url(first_name: "Jean-Luc", last_name: "O'Reilly")
+      url = service.faculty_directory_url(first_name: "Zoë", last_name: "O'Reilly")
 
-      expect(url).to include(URI.encode_www_form_component("Jean-Luc"))
-      expect(url).to include(URI.encode_www_form_component("O'Reilly"))
+      expect(url).to include("search=Zo%C3%AB+O%27Reilly&")
     end
   end
 
@@ -154,7 +137,7 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     end
 
     it "stops without raising when a ratings page has no pageInfo" do
-      stub_graphql("RatingsListQuery", body: { data: { node: { ratings: { edges: [ { node: { legacyId: 7 } } ] } } } }.to_json)
+      stub_rmp_graphql("RatingsListQuery", body: { data: { node: { ratings: { edges: [ { node: { legacyId: 7 } } ] } } } }.to_json)
 
       expect(service.get_all_ratings("VGVhY2hlci0xMjM0NTY=").map { |r| r["legacyId"] }).to eq([ 7 ])
     end
