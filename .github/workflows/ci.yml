@@ -5,6 +5,14 @@ on:
   push:
     branches: [ main ]
 
+# A new push to a pull request or to main cancels the older run. On main this
+# loses nothing: Deploy skips every commit that main has moved past, so only
+# the run for the newest commit can deploy (.github/workflows/deploy.yml). A re-run of an
+# older run waits instead: if it cancelled the newest run, nothing would deploy.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.run_attempt == 1 }}
+
 jobs:
   scan_ruby:
     runs-on: ubuntu-latest
