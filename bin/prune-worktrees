@@ -30,7 +30,7 @@ require "optparse"
 class PruneWorktrees
   # Ignored files that a build, a boot or a spec run makes again.
   REGENERATED = %r{\A(log|coverage|node_modules|\.bundle|public/assets|app/assets/builds)/|
-                   \Atmp/(cache|pids|sockets|storage|capybara|screenshots|prometheus|rspec[^/]*)/|
+                   \Atmp/(cache|pids|sockets|storage|capybara|screenshots|prometheus|parallel-rspec|rspec[^/]*)/|
                    \Atmp/(local_secret\.txt|restart\.txt|rspec[^/]*)\z|
                    \.DS_Store\z}x
   DAY = 86_400

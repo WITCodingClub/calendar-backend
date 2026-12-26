@@ -6,7 +6,7 @@ Rails 8 app that scrapes WIT course data and syncs it to Google Calendar. Specs 
 
 ## Commands
 
-- Run specs with `bin/spec [rspec arguments]`, also in a new worktree. It builds the CSS, sets `HASHID_SALT`, and gives each worktree its own prepared test database.
+- Run the full suite with `bin/parallel-rspec`, and single files with `bin/spec [rspec arguments]`, also in a new worktree. `bin/spec` builds the CSS, sets `HASHID_SALT`, and gives each worktree its own prepared test database.
 - Put `RAILS_ENV=test` before every `bin/rails db:*` command that is for a test database. Without it, `db:schema:load`, `db:reset`, `db:setup`, and `db:drop` erase `calendar_development`, which all worktrees share. `POSTGRES_TEST_DATABASE` alone does not select the test environment.
 - Push a new branch by name: `git push -u origin <branch>:<branch>`. A branch made from `origin/main` can track it, and then a plain `git push` can go to `main`, which deploys.
 - Do not connect to production (`ssh alastor`, its database, its containers), also not to read. Give the maintainer one complete `! ssh alastor '...'` command to run in the session, and say what you will do with the output. `docs/deploy.md` ("Read production data") has the forms.
@@ -102,9 +102,10 @@ A spec that declares `fixtures :buildings` inserts those rows outside the test t
 
 ### Running specs
 
+- Run the full suite with `bin/parallel-rspec`. It builds the CSS, makes its own databases and splits the specs over several processes, so it needs no setup and no `POSTGRES_TEST_DATABASE`. It prints only the failures; the full logs are in `tmp/parallel-rspec/`. A second run in another worktree waits for the first, so give the command a timeout of 10 minutes. Use `bin/spec <file>` for single files.
 - The test database connection comes from `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`.
 - `bin/spec` does the setup below. Without it: set `HASHID_SALT` to any value (or boot needs `config/master.key`), run `bin/rails tailwindcss:build` in a new worktree (or request specs fail), and set `POSTGRES_TEST_DATABASE` to a name of your own (or two worktrees collide on `calendar_test`).
-- The full suite takes minutes. Run it once, in the background, and write the output to a file (`bin/spec > tmp/rspec.log 2>&1`). Read the failures from that file. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
+- Run the full suite once. Read the failures from the logs in `tmp/parallel-rspec/`. Do not run the suite again to see output that a pipe to `tail` or `grep` cut off.
 - After a failed run, use `bin/spec --only-failures` until it passes. Then run the full suite one more time.
 - The test database needs the `vector` extension (`brew install pgvector`). Without it, `db:test:prepare` fails on the embedding columns. See `docs/embeddings.md`.
 - CI runs the same suite with `bin/ci-rspec`: one process and one database for each core. It needs `DATABASE_URL`, so use `bin/spec` locally.
