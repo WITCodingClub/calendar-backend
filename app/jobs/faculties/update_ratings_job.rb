@@ -169,7 +169,6 @@ module Faculties
       case value
       when true, "Yes", 1   then true
       when false, "No", 0   then false
-      else nil
       end
     end
   end

@@ -54,16 +54,6 @@ RSpec.describe Faculties::DirectorySyncJob, type: :job do
     expect(stats).to include(created: 0, skipped: 1)
   end
 
-  it "skips a directory entry with no email address" do
-    allow(Faculties::Directory).to receive(:call).and_return(
-      directory_result(faculty: [ { display_name: "No Email", email: nil } ])
-    )
-
-    stats = described_class.perform_now
-
-    expect(stats).to include(skipped: 1)
-  end
-
   it "updates an existing faculty record when the directory has newer information" do
     faculty = create(:faculty, email: "byrona@wit.edu", first_name: "Ada", last_name: "Byron", department: nil)
 

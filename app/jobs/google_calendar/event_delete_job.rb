@@ -12,8 +12,6 @@ module GoogleCalendar
     retry_on_rate_limits
 
     def perform(calendar_id, external_event_id)
-      return if calendar_id.blank? || external_event_id.blank?
-
       GoogleCalendar::CalendarManager.new.delete_event(calendar_id, external_event_id)
     end
   end

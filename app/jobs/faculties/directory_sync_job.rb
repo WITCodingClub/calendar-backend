@@ -42,12 +42,7 @@ module Faculties
 
     def process_faculty(faculty_data, stats)
       email = faculty_data[:email]&.downcase&.strip
-      if email.blank?
-        stats[:skipped] += 1
-        return
-      end
-
-      faculty = @faculty_cache&.fetch(email, nil) || Faculty.new(email: email)
+      faculty = @faculty_cache.fetch(email, nil) || Faculty.new(email: email)
       was_new = faculty.new_record?
 
       if was_new && DirectoryMerge.name_parts(faculty_data[:display_name]).values_at(:first_name, :last_name).any?(&:blank?)

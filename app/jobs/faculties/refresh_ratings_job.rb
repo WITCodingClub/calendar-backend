@@ -5,11 +5,8 @@ module Faculties
   # or future term gets one Faculties::UpdateRatingsJob. A professor with no
   # rmp_id is searched first, and then gets ratings in the same job.
   #
-  # Before this job, a run at 2am enqueued the professors with no rmp_id, and a
-  # run at 3am enqueued every professor. Jobs from 2am that had not run by 3am
-  # got a second job, and the professor was searched twice. Now each professor
-  # gets one job, and the professors with no rmp_id are enqueued first, so
-  # Faculties::UpdateRatingsJob's concurrency limit runs them first.
+  # The professors with no rmp_id are enqueued first, so the concurrency limit
+  # of Faculties::UpdateRatingsJob runs them first.
   #
   # missing_only: true (the admin "Auto-fill all" button) enqueues only the
   # professors with no rmp_id.

@@ -44,8 +44,4 @@ class CatalogSchema < GraphQL::Schema
   rescue_from(::Catalog::FilterError) do |err|
     raise GraphQL::ExecutionError, err.message
   end
-
-  def self.unauthorized_object(error)
-    raise GraphQL::ExecutionError, "Not authorized to view #{error.type.graphql_name}"
-  end
 end

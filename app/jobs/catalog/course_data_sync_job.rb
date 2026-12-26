@@ -37,12 +37,8 @@ module Catalog
     # short so that few of those sections miss the nightly link sync.
     FRESH_FOR = 3.hours
 
-    BATCH_SIZE = 50
-
     def perform(term_uids: nil)
       term_uids ||= Term.synced_uids
-
-      return if term_uids.empty?
 
       terms = Term.where(uid: term_uids).to_a
       missing = term_uids.map(&:to_i) - terms.map(&:uid)
