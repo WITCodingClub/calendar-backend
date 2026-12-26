@@ -71,11 +71,8 @@ module Displays
     # { date => summary } of the days in the range with no classes.
     def no_class_reasons(from, to)
       dates = UniversityCalendarEvent.no_class_dates_between(from, to).to_set
-      return {} if dates.empty?
-
       events = UniversityCalendarEvent.where(category: UniversityCalendarEvent::NO_CLASS_CATEGORIES)
-                                      .where(start_time: ..to.in_time_zone.end_of_day)
-                                      .where(end_time: from.in_time_zone.beginning_of_day..)
+                                      .in_date_range(from, to)
                                       .order(:start_time)
       dates.index_with do |date|
         events.find { |event| date.between?(event.start_time.in_time_zone.to_date, event.end_time.in_time_zone.to_date) }&.summary

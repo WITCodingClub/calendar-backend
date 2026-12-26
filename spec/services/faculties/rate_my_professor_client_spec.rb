@@ -29,12 +29,12 @@ RSpec.describe Faculties::RateMyProfessorClient, type: :service do
     it "sends the search text and school in the GraphQL variables" do
       stub_graphql("NewSearchTeachersQuery", fixture: "search_results.json")
 
-      service.search_professors("Ada Byron", school_id: "custom-school", count: 5)
+      service.search_professors("Ada Byron", count: 5)
 
       expect(WebMock).to have_requested(:post, base_url).with { |req|
         payload = JSON.parse(req.body)
         payload["variables"]["query"]["text"] == "Ada Byron" &&
-          payload["variables"]["query"]["schoolID"] == "custom-school" &&
+          payload["variables"]["query"]["schoolID"] == described_class::WENTWORTH_SCHOOL_ID &&
           payload["variables"]["count"] == 5
       }
     end

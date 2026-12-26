@@ -2,9 +2,6 @@
 
 module Catalog
   class LeopardWebClient
-    require "faraday"
-    require "nokogiri"
-
     SSB_URL  = "https://selfservice.wit.edu/StudentRegistrationSsb/ssb/"
     BASE_URL = "#{SSB_URL}searchResults/".freeze
 
@@ -85,8 +82,6 @@ module Catalog
       end
     end
 
-    # v2: the list is an Array. The old key held a { success:, terms: } Hash,
-    # which an old deploy slot can still write.
     ACTIVE_TERMS_CACHE_KEY = "leopard_web/active_terms/v2"
 
     # Banner's terms, as { code:, description: }. Raises RequestError when
@@ -129,8 +124,8 @@ module Catalog
 
       # Banner gives the details, the meeting times, and the seats on three
       # separate requests. Send them together, not one after another. The
-      # results are still read in the old order, so a failed request or a
-      # missing section has the same effect as before.
+      # details are read first, so a missing section returns nil even when
+      # another request failed.
       connection
       response, meeting_times_attempt, enrollment_attempt = Concurrently.map(
         [
@@ -195,7 +190,7 @@ module Catalog
     end
 
     def get_active_terms
-      response = terms_connection.get("courseSearch/getTerms", { searchTerm: "", offset: 1, max: 100 })
+      response = ssb_connection.get("courseSearch/getTerms", { searchTerm: "", offset: 1, max: 100 })
       handle_error(response) unless response.success?
 
       parse_json_response(response.body).map { |t| { code: t["code"], description: t["description"] } }
@@ -204,7 +199,7 @@ module Catalog
     def get_subjects
       raise ArgumentError, "term is required" unless term
 
-      response = terms_connection.get("classSearch/get_subject", {
+      response = ssb_connection.get("classSearch/get_subject", {
                                         searchTerm: "",
                                         term: term,
                                         offset: 1,
@@ -324,6 +319,9 @@ module Catalog
       }
     end
 
+    # Banner reports a negative count when a section holds more students than its
+    # cap, for example -8 of 15. Keep it, as Catalog::BannerSection does, so both write
+    # paths store the same number. The courses table allows a negative count.
     def parse_enrollment_info_html(html)
       doc = Nokogiri::HTML(html)
       section = doc.at_css('section[aria-labelledby="enrollmentInfo"]')
@@ -334,21 +332,14 @@ module Catalog
         enrollment: {
           actual: extract_span_value(section, "Enrollment Actual:")&.to_i,
           maximum: extract_span_value(section, "Enrollment Maximum:")&.to_i,
-          seats_available: seat_count(extract_span_value(section, "Enrollment Seats Available:"))
+          seats_available: extract_span_value(section, "Enrollment Seats Available:")&.to_i
         },
         waitlist: {
           capacity: extract_span_value(section, "Waitlist Capacity:")&.to_i,
           actual: extract_span_value(section, "Waitlist Actual:")&.to_i,
-          seats_available: seat_count(extract_span_value(section, "Waitlist Seats Available:"))
+          seats_available: extract_span_value(section, "Waitlist Seats Available:")&.to_i
         }
       }
-    end
-
-    # Banner reports a negative count when a section holds more students than its
-    # cap, for example -8 of 15. Keep it, as Catalog::BannerSection does, so both write
-    # paths store the same number. The courses table allows a negative count.
-    def seat_count(raw)
-      raw&.to_i
     end
 
     def extract_labeled_value(section, label)
@@ -381,7 +372,7 @@ module Catalog
     end
 
     def initialize_search_session!
-      response = session_connection.post("term/search") do |req|
+      response = ssb_connection.post("term/search") do |req|
         req.params["mode"] = "search"
         req.body = "term=#{term}"
       end
@@ -414,21 +405,14 @@ module Catalog
                              })
     end
 
-    def terms_connection
-      @terms_connection ||= banner_connection(SSB_URL)
-    end
-
-    def session_connection
-      @session_connection ||= banner_connection(SSB_URL)
+    def ssb_connection
+      @ssb_connection ||= banner_connection(SSB_URL)
     end
 
     def catalog_connection
       raise SessionError, "Session not initialized - call initialize_search_session! first" unless @session_cookie
 
-      return @catalog_connection if @catalog_connection_cookie == @session_cookie
-
-      @catalog_connection_cookie = @session_cookie
-      @catalog_connection = banner_connection(
+      @catalog_connection ||= banner_connection(
         SSB_URL,
         "Accept"           => "application/json, text/javascript, */*; q=0.01",
         "Accept-Language"  => "en-US,en;q=0.9",

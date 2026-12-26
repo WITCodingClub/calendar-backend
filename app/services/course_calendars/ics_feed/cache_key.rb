@@ -30,9 +30,8 @@ module CourseCalendars
       VERSION = 1
       TTL     = 1.day
 
-      def initialize(user, today: Time.zone.today)
-        @user  = user
-        @today = today
+      def initialize(user)
+        @user = user
       end
 
       def to_s
@@ -44,7 +43,7 @@ module CourseCalendars
       def digest
         inputs = {
           user: [ @user.id, @user.updated_at&.iso8601(6), @user.notifications_disabled? ],
-          today: @today.iso8601,
+          today: Time.zone.today.iso8601,
           revision: VersionService.current_sha,
           # The holidays come from their own cache entry, which can lag the
           # table by up to its TTL. Its value goes in the key, so a feed built

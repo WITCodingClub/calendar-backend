@@ -51,7 +51,8 @@ module CourseCalendars
       add_timezone(cal)
 
       events = builder.class_events(@courses) + builder.final_exam_events
-      events += builder.university_events(time_scope: university_event_dates) if university_event_dates
+      dates = term_dates
+      events += builder.university_events(time_scope: dates) if dates
       events.each { |event| cal.event { |e| fill(e, event) } }
       FriendMeetingEvents.new(@user).append_to(cal)
 
@@ -149,12 +150,6 @@ module CourseCalendars
 
     # The dates of the person's terms, for the university events. A term with
     # no start or end date yet falls back to the dates of the meeting times.
-    def university_event_dates
-      return @university_event_dates if defined?(@university_event_dates)
-
-      @university_event_dates = term_dates
-    end
-
     def term_dates
       term_ids = @courses.map(&:term_id).compact.uniq
       return if term_ids.empty?

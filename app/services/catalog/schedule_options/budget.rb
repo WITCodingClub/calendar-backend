@@ -32,8 +32,6 @@ module Catalog
         !@exhausted
       end
 
-      def exhausted? = @exhausted
-
       private
 
       def now = Process.clock_gettime(Process::CLOCK_MONOTONIC)

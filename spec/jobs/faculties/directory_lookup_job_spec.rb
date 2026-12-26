@@ -25,7 +25,7 @@ RSpec.describe Faculties::DirectoryLookupJob, type: :job do
                                 directory_last_synced_at: nil)
 
     allow(Faculties::Directory).to receive(:new)
-      .with(search: "Byron", fetch_all: false)
+      .with(search: "Byron")
       .and_return(instance_double(Faculties::Directory, call: directory_result(faculty: [
         { display_name: "Ada Byron", email: "byrona@wit.edu", department: "Computer Science" }
       ])))
@@ -41,7 +41,7 @@ RSpec.describe Faculties::DirectoryLookupJob, type: :job do
     faculty = create(:faculty, email: "byrona@wit.edu", last_name: "Byron", directory_last_synced_at: nil)
 
     allow(Faculties::Directory).to receive(:new)
-      .with(search: "Byron", fetch_all: false)
+      .with(search: "Byron")
       .and_return(instance_double(Faculties::Directory, call: directory_result(faculty: [])))
 
     described_class.perform_now(faculty.id)
@@ -53,7 +53,7 @@ RSpec.describe Faculties::DirectoryLookupJob, type: :job do
     faculty = create(:faculty, email: "byrona@wit.edu", last_name: "Byron", directory_last_synced_at: nil)
 
     allow(Faculties::Directory).to receive(:new)
-      .with(search: "Byron", fetch_all: false)
+      .with(search: "Byron")
       .and_return(instance_double(Faculties::Directory, call: { success: false, error: "HTTP 500", faculty: [], total_count: 0 }))
 
     described_class.perform_now(faculty.id)

@@ -8,7 +8,7 @@ module Courses
       :term,
       { course: [
         :faculties,
-        { meeting_times: [ :event_preference, { rooms: :building }, { course: [ :faculties, :term ] } ] }
+        { meeting_times: [ { rooms: :building }, { course: [ :faculties, :term ] } ] }
       ] }
     ].freeze
 
@@ -62,9 +62,6 @@ module Courses
     # The user's classes in each of the terms, keyed by term id, from one
     # enrollments query. A term with no classes has no key.
     def classes_by_term(terms)
-      @user.calendar_preferences.load
-      @user.event_preferences.load
-
       enrollments = @user.enrollments.where(term_id: terms.map(&:id)).includes(ENROLLMENT_INCLUDES)
       recurrence  = CourseCalendars::RecurrenceBuilder.preloaded(@user, enrollments.map(&:course))
 
@@ -81,31 +78,12 @@ module Courses
     end
 
     def build_course_data(enrollment)
-      course = enrollment.course
-      faculty = course.faculties.first
+      term = enrollment.term
+      course = EnrolledCourseSerializer.new(enrollment, term: term, preference_resolver: @preference_resolver,
+                                                        preview: @preview, recurrence: @recurrence).as_json
 
-      {
-        title: course.title,
-        crn: course.crn,
-        course_number: course.course_number,
-        schedule_type: course.schedule_type,
-        prefix: course.prefix,
-        term: {
-          pub_id: enrollment.term.public_id,
-          uid: enrollment.term.uid,
-          season: enrollment.term.season,
-          year: enrollment.term.year
-        },
-        professor: FacultySerializer.new(faculty).as_json,
-        meeting_times: build_meeting_times_data(course.filtered_meeting_times)
-      }
-    end
-
-    def build_meeting_times_data(meeting_times)
-      meeting_times.map do |meeting_time|
-        MeetingTimeSerializer.new(meeting_time, preference_resolver: @preference_resolver,
-                                                preview: @preview, recurrence: @recurrence).as_json
-      end
+      course.slice(:title, :crn, :course_number, :schedule_type, :prefix, :professor, :meeting_times)
+            .merge(term: { pub_id: term.public_id, uid: term.uid, season: term.season, year: term.year })
     end
   end
 end

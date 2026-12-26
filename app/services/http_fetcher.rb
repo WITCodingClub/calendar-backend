@@ -2,18 +2,15 @@
 
 # Fetches pages and files from the outside sites that the app reads: wit.edu,
 # catalog.wit.edu, the Wayback Machine, the faculty directory and photos, the
-# university calendar feed, 25Live, the OpenAI address list, GitHub releases,
-# and the Google RISC keys. They all send one user agent and retry the same
-# way.
+# university calendar feed, 25Live, the OpenAI address list and embeddings,
+# GitHub releases, and the Google RISC keys. They all send one user agent and
+# retry the same way.
 #
 # Outside it: the RateMyProfessors client sends the headers of the
 # RateMyProfessors site, LeopardWebClient keeps a Banner session, the OAuth
 # token calls use OauthCredentials::Http, and Oauth::MetadataDocumentClient
 # checks every address it connects to.
 class HttpFetcher
-  require "faraday"
-  require "faraday/retry"
-
   USER_AGENT = "WITCalendarBot/1.0"
 
   # A busy or restarting server answers with one of these statuses, or drops
@@ -24,8 +21,7 @@ class HttpFetcher
     interval:       2,
     backoff_factor: 2,
     exceptions:     [ *Faraday::Retry::Middleware::DEFAULT_EXCEPTIONS, Faraday::ConnectionFailed ],
-    retry_statuses: [ 429, 502, 503, 504 ],
-    methods:        %i[get]
+    retry_statuses: [ 429, 502, 503, 504 ]
   }.freeze
 
   MAX_REDIRECTS = 3

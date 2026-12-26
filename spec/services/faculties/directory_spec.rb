@@ -20,14 +20,14 @@ RSpec.describe Faculties::Directory, type: :service do
       request = stub_request(:get, base_url).with(query: hash_including("page" => "0"))
                                             .to_return({ status: 503 }, { status: 200, body: file_fixture("faculty_directory/page_single.html").read })
 
-      expect(described_class.new(page: 0, fetch_all: false).call[:success]).to be(true)
+      expect(described_class.new(search: "Byron").call[:success]).to be(true)
       expect(request).to have_been_requested.twice
     end
 
-    it "fetches a single page when a page number is given" do
+    it "fetches a single page for a search" do
       stub_page(page: 0, fixture: "page_single.html")
 
-      result = described_class.new(page: 0, fetch_all: false).call
+      result = described_class.new(search: "Byron").call
 
       expect(result[:success]).to be(true)
       expect(result[:total_count]).to eq(1)
@@ -47,10 +47,10 @@ RSpec.describe Faculties::Directory, type: :service do
 
       it "does not cache a failed page" do
         stub_page(page: 0, fixture: "server_error.html", status: 500)
-        first = described_class.new(page: 0, fetch_all: false).call
+        first = described_class.new(search: "Byron").call
         stub_page(page: 0, fixture: "page_single.html")
 
-        second = described_class.new(page: 0, fetch_all: false).call
+        second = described_class.new(search: "Byron").call
 
         expect(first[:success]).to be(false)
         expect(second[:success]).to be(true)
@@ -71,11 +71,11 @@ RSpec.describe Faculties::Directory, type: :service do
 
       it "fetches the page again and overwrites the cache when force is true" do
         stub_page(page: 0, fixture: "page_empty.html")
-        described_class.new(page: 0, fetch_all: false).call
+        described_class.new(search: "Byron").call
         stub_page(page: 0, fixture: "page_single.html")
 
-        described_class.new(page: 0, fetch_all: false, force: true).call
-        cached = described_class.new(page: 0, fetch_all: false).call
+        described_class.new(search: "Byron", force: true).call
+        cached = described_class.new(search: "Byron").call
 
         expect(cached[:faculty].map { |f| f[:email] }).to eq([ "byrona@wit.edu" ])
         expect(WebMock).to have_requested(:get, base_url).with(query: hash_including("page" => "0")).twice
@@ -85,7 +85,7 @@ RSpec.describe Faculties::Directory, type: :service do
     it "skips cards with no email address" do
       stub_page(page: 0, fixture: "page_no_email.html")
 
-      result = described_class.new(page: 0, fetch_all: false).call
+      result = described_class.new(search: "Byron").call
 
       expect(result[:success]).to be(true)
       expect(result[:faculty]).to eq([])
@@ -94,7 +94,7 @@ RSpec.describe Faculties::Directory, type: :service do
     it "returns an empty faculty list when there are no results" do
       stub_page(page: 0, fixture: "page_empty.html")
 
-      result = described_class.new(page: 0, fetch_all: false).call
+      result = described_class.new(search: "Byron").call
 
       expect(result).to eq(success: true, faculty: [], total_count: 0)
     end
@@ -116,7 +116,7 @@ RSpec.describe Faculties::Directory, type: :service do
     it "reports a failure without raising when the server answers with an error status" do
       stub_page(page: 0, fixture: "page_single.html", status: 500)
 
-      result = described_class.new(page: 0, fetch_all: false).call
+      result = described_class.new(search: "Byron").call
 
       expect(result).to eq(success: false, error: "HTTP 500", faculty: [], total_count: 0)
     end
@@ -126,7 +126,7 @@ RSpec.describe Faculties::Directory, type: :service do
         .with(query: hash_including("page" => "0"))
         .to_timeout
 
-      result = described_class.new(page: 0, fetch_all: false).call
+      result = described_class.new(search: "Byron").call
 
       expect(result[:success]).to be(false)
       expect(result[:faculty]).to eq([])
@@ -139,7 +139,7 @@ RSpec.describe Faculties::Directory, type: :service do
         .to_return(status: 200, body: file_fixture("faculty_directory/page_single.html").read,
                    headers: { "Content-Type" => "text/html" })
 
-      result = described_class.new(page: 0, fetch_all: false, search: "Byron").call
+      result = described_class.new(search: "Byron").call
 
       expect(result[:success]).to be(true)
       expect(result[:faculty].first[:email]).to eq("byrona@wit.edu")

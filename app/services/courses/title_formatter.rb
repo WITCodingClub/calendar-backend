@@ -25,11 +25,11 @@ module Courses
     ACRONYM_PATTERN = /\b(#{ACRONYMS.join("|")}|#{PROGRAM_CODE})\b/i
     ROMAN_NUMERAL_PATTERN = /\b(i{1,3}|iv|v|vi{1,3}|ix|x)\b/i
 
+    BREAK_PATTERN = %r{\s*<br\s*/?>\s*}i
+
     # Tokens to keep exactly as Banner sends them: an acronym in parentheses
     # such as "(CAD)", dotted initials such as "U.S.", and a number with
     # letters such as "3D".
-    BREAK_PATTERN = %r{\s*<br\s*/?>\s*}i
-
     PRESERVED_PATTERNS = [
       /\(([A-Z]{2,})\)/,
       /\b([A-Z]\.[A-Z]\.?)/,

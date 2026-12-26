@@ -59,7 +59,7 @@ module Catalog
 
       def days_part(week)
         count = week.days.size
-        return [ (5 - count) / 4.0, 0.0 ].max.clamp(0.0, 1.0) if @preferences.days == "fewer"
+        return ((5 - count) / 4.0).clamp(0.0, 1.0) if @preferences.days == "fewer"
 
         loads = week.days.values.map { |intervals| intervals.sum { |from, to| to - from } }
         balance = loads.empty? || loads.max.zero? ? 1.0 : loads.min.to_f / loads.max

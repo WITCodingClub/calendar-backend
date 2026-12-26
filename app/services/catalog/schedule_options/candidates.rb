@@ -152,8 +152,7 @@ module Catalog
       def pinned_sections(entry, offered)
         allowed = offered.map(&:id).to_set | offered.flat_map { |course| course.section_links.map(&:linked_course_id) }
         entry.crns.map do |crn|
-          course = sections.find { |section| section.crn == crn && allowed.include?(section.id) } ||
-                   pool.find { |section| section.crn == crn && allowed.include?(section.id) }
+          course = pool.find { |section| section.crn == crn && allowed.include?(section.id) }
           if course.nil?
             cancelled = sections.find { |section| section.crn == crn && entry.codes.any? { |code| course_keys.equivalents(code).include?(code_of(section)) } }
             raise FilterError, "CRN #{crn} is cancelled" if cancelled && !cancelled.active?

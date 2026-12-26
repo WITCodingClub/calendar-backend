@@ -2,33 +2,23 @@
 
 module Faculties
   class Directory < ApplicationService
-    require "faraday"
-    require "nokogiri"
-
     SITE_URL = "https://wit.edu"
     BASE_URL = "#{SITE_URL}/faculty-staff-directory"
-    RESULTS_PER_PAGE = 12
 
-    attr_reader :page, :fetch_all, :employee_type, :search, :force
+    attr_reader :search, :force
 
     # force: true skips the cached pages, fetches each page again, and writes
     # the new result to the cache. The full sync job uses it to get fresh data.
-    def initialize(page: nil, fetch_all: true, employee_type: "All", search: nil, force: false)
-      @page = page
-      @fetch_all = fetch_all
-      @employee_type = employee_type
+    # search: one page of the people that match. Without it, every page.
+    def initialize(search: nil, force: false)
       @search = search
       @force = force
     end
 
     def call
-      if fetch_all && page.nil? && search.nil?
-        fetch_all_pages
-      else
-        fetch_single_page(page || 0)
-      end
+      search.nil? ? fetch_all_pages : fetch_single_page(0)
     rescue => e
-      Rails.error.report(e, handled: true, context: { page: page })
+      Rails.error.report(e, handled: true)
       { success: false, error: e.message, faculty: [], total_count: 0 }
     end
 
@@ -65,7 +55,7 @@ module Faculties
 
     # Only a successful page is cached, so a failure is fetched again on the next call.
     def fetch_single_page(page_num)
-      cache_key = "faculty_directory:page:#{page_num}:#{employee_type}:#{search}"
+      cache_key = "faculty_directory:page:#{page_num}:All:#{search}"
 
       unless force
         cached = Rails.cache.read(cache_key)
@@ -74,7 +64,7 @@ module Faculties
 
       params = {
         page: page_num,
-        employee_type: employee_type
+        employee_type: "All"
       }
       params[:search] = search if search.present?
 
@@ -313,23 +303,16 @@ module Faculties
       return nil if src.blank?
       return nil if src.include?("placeholder") || src.include?("Icon_User")
 
-      if src.start_with?("/")
-        "#{SITE_URL}#{src}"
-      else
-        src
-      end
+      absolute_url(src)
     end
 
     def extract_profile_url(card)
       link = card.at_css('a[href*="/directory/"]')
       return nil unless link
 
-      href = link["href"]
-      if href.start_with?("/")
-        "#{SITE_URL}#{href}"
-      else
-        href
-      end
+      absolute_url(link["href"])
     end
+
+    def absolute_url(value) = value.start_with?("/") ? "#{SITE_URL}#{value}" : value
   end
 end
