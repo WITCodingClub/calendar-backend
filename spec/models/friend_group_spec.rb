@@ -25,14 +25,11 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe FriendGroup, type: :model do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations and validations" do
     subject { create(:friend_group) }
 
     it { is_expected.to belong_to(:user) }
     it { is_expected.to have_many(:memberships).class_name("FriendGroupMembership").dependent(:destroy) }
-    it { is_expected.to have_many(:friendships).through(:memberships) }
     it { is_expected.to have_many(:opt_outs).class_name("FriendGroupOptOut").dependent(:delete_all) }
 
     it { is_expected.to validate_presence_of(:name) }
@@ -55,7 +52,6 @@ RSpec.describe FriendGroup, type: :model do
     let(:group) { create(:friend_group, :shared, user: owner) }
 
     # shared_people leaves out members without the flag.
-    after { Flipper.disable(FeatureFlags::FRIEND_GROUPS) }
 
     before do
       Flipper.enable(FeatureFlags::FRIEND_GROUPS)
@@ -106,22 +102,13 @@ RSpec.describe FriendGroup, type: :model do
       end
     end
 
-    describe "#member?" do
-      it "is true for a member with any status and false for the owner" do
-        group.membership_for(member).update!(status: :opted_out)
-
-        expect(group.member?(member)).to be(true)
-        expect(group.member?(owner)).to be(false)
-      end
-    end
-
     it "keeps the status of a member who stays when the owner replaces the members" do
       group.membership_for(member).update!(status: :opted_out)
 
       group.save_with_members!({}, friend_ids: [ member.public_id ])
 
       expect(group.reload.membership_for(member)).to be_opted_out
-      expect(group.member?(other)).to be(false)
+      expect(group.membership_for(other)).to be_nil
     end
 
     it "keeps an opt-out when the owner removes the member and adds them again" do

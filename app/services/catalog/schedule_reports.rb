@@ -125,8 +125,6 @@ module Catalog
     # The terms with schedule data, so every row is a term the meeting times
     # report can answer for.
     def terms_csv
-      # Subquery, not a join: the chronological scope orders by a CASE expression,
-      # which Postgres rejects alongside SELECT DISTINCT.
       with_schedule = Course.where(id: Course::MeetingTime.select(:course_id)).select(:term_id)
       terms  = Term.where(id: with_schedule).chronological
                    .pluck("terms.uid", "terms.season", "terms.year", "terms.start_date", "terms.end_date")

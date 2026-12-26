@@ -9,12 +9,6 @@ RSpec.describe McpTools::UpdateMyPlannedPrograms, :degree_planning do
 
   before { create(:requirement_set, degree_program: minor, catalog_year: catalog_year, name: "Gear Minor") }
 
-  def call(scopes: McpTools::Scopes::NAMES, **arguments)
-    described_class.call(server_context: mcp_context(user, scopes: scopes), **arguments)
-  end
-
-  def text(result) = result.content.first[:text]
-
   it "needs the programs:write scope, which programs:read does not give" do
     result = call(scopes: %w[catalog programs:read], action: "add", program: "gear-minor")
 

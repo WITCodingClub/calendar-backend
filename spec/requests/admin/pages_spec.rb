@@ -17,12 +17,9 @@ RSpec.describe "Admin pages", type: :request do
   end
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
     stub_request(:get, %r{\Ahttps://selfservice\.wit\.edu/StudentRegistrationSsb/ssb/courseSearch/getTerms})
       .to_return(status: 200, body: [ { code: "202620", description: "Spring 2026" } ].to_json,
                  headers: { "Content-Type" => "application/json" })
-    allow(TwentyFiveLive::SyncJob).to receive(:in_progress?).and_return(false)
     sign_in owner
   end
 

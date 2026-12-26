@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe McpTools::UpdateClassSettings do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
   let(:course) { create(:course, title: "Data Structures") }

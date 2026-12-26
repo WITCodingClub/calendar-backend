@@ -37,8 +37,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id)
 #
 RSpec.describe FriendMeeting do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.find_zone!("America/New_York") }
 
   describe "associations and validations" do
@@ -223,14 +221,13 @@ RSpec.describe FriendMeeting do
 
     it "keeps a future meeting and a weekly meeting that still repeats, and drops the rest" do
       future  = create(:friend_meeting, start_time: zone.local(2026, 10, 8, 15), end_time: zone.local(2026, 10, 8, 16))
-      ended   = create(:friend_meeting, start_time: zone.local(2026, 10, 1, 15), end_time: zone.local(2026, 10, 1, 16))
+      create(:friend_meeting, start_time: zone.local(2026, 10, 1, 15), end_time: zone.local(2026, 10, 1, 16))
       ongoing = create(:friend_meeting, :weekly, start_time: zone.local(2026, 9, 1, 15), end_time: zone.local(2026, 9, 1, 16),
                                                  repeat_until: Date.new(2026, 12, 18))
-      over    = create(:friend_meeting, :weekly, start_time: zone.local(2026, 9, 1, 15), end_time: zone.local(2026, 9, 1, 16),
-                                                 repeat_until: Date.new(2026, 10, 6))
+      create(:friend_meeting, :weekly, start_time: zone.local(2026, 9, 1, 15), end_time: zone.local(2026, 9, 1, 16),
+                                       repeat_until: Date.new(2026, 10, 6))
 
       expect(described_class.not_ended).to contain_exactly(future, ongoing)
-      expect(described_class.not_ended).not_to include(ended, over)
     end
   end
 

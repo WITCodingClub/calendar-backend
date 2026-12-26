@@ -23,15 +23,8 @@ RSpec.describe "MCP page links", type: :request do
   end
 
   def call_tool(name, arguments, scopes: token, version: "2025-06-18")
-    headers = {
-      "Content-Type"  => "application/json",
-      "Accept"        => "application/json, text/event-stream",
-      "Authorization" => "Bearer #{scopes.plaintext_token}"
-    }
-    headers["MCP-Protocol-Version"] = version if version
-    post "/api/mcp",
-         params:  { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: name, arguments: arguments } }.to_json,
-         headers: headers
+    mcp_post("tools/call", { name: name, arguments: arguments }, token: scopes.plaintext_token,
+                                                                 headers: { "MCP-Protocol-Version" => version }.compact)
     response.parsed_body["result"]
   end
 
@@ -106,7 +99,5 @@ RSpec.describe "MCP page links", type: :request do
     get URI(uri).request_uri
 
     expect(response).to have_http_status(:ok)
-  ensure
-    Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY)
   end
 end

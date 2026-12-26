@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe McpTools::CatalogGraphql do
   let(:user) { create(:user) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   it "runs a query on the catalog schema with variables" do
     term = create(:term)
     course = create(:course, term: term)

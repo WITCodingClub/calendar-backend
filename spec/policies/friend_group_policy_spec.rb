@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendGroupPolicy do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:owner) { create(:user) }
   let(:group) { create(:friend_group, user: owner) }
 

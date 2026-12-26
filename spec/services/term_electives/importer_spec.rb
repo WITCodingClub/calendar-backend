@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe TermElectives::Importer do
-  include ActiveSupport::Testing::TimeHelpers
-
   subject(:importer) { described_class.new }
 
   let(:page_url) { TermElectives::PAGE_URL }

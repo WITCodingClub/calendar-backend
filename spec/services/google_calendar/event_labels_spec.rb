@@ -21,11 +21,6 @@ RSpec.describe GoogleCalendar::EventLabels do
       .to_return(status: 200, body: calendar_body(event_labels), headers: { "Content-Type" => "application/json" })
   end
 
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json,
-      headers: { "Content-Type" => "application/json" } }
-  end
-
   it "uses the label that the calendar already has for the color" do
     stub_calendar([ { id: "11111111-2222-3333-4444-555555555555", backgroundColor: "#1A2B3C" } ])
 

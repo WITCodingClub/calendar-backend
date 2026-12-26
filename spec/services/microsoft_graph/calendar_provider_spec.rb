@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
-  include ActiveSupport::Testing::TimeHelpers
-
   subject(:service) { described_class.new(user) }
 
   let(:graph)        { MicrosoftGraphHelpers::GRAPH_URL }
@@ -135,7 +133,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
       stub_request(:get, "#{graph}/me/events/#{created_event_id}/instances")
         .with(query: hash_including({})).to_return(graph_json_response("event_instances"))
       stub_request(:delete, "#{graph}/me/events/AAMkSyntheticOccurrence1").to_return(status: 429)
-      allow_any_instance_of(Faraday::Retry::Middleware).to receive(:sleep) # rubocop:disable RSpec/AnyInstance
       recurring = class_event_for(meeting_time, recurrence: [ "RRULE:FREQ=WEEKLY;UNTIL=20261212T045959Z;BYDAY=MO", "EXDATE;TZID=America/New_York:20261012T090000" ])
       allow(Rails.error).to receive(:report)
 
@@ -731,7 +728,6 @@ RSpec.describe MicrosoftGraph::CalendarProvider, :microsoft_graph do
       it "finds no declined attendees on an event that is gone" do
         row = meeting_row(calendar)
         stub_request(:get, event_url).with(query: hash_including({})).to_return(graph_json_response("error_not_found", status: 404))
-        stub_request(:get, "#{graph}/me/events").with(query: hash_including({})).to_return(graph_json_response("events_empty"))
 
         expect(service.declined_attendee_emails(row)).to eq([])
       end

@@ -5,19 +5,13 @@ require "rails_helper"
 RSpec.describe McpTools::MyPrograms, :degree_planning do
   let(:user) { create(:user) }
 
-  def call(scopes: McpTools::Scopes::NAMES) = described_class.call(server_context: mcp_context(user, scopes: scopes))
-
   it "needs the programs:read scope" do
     create(:student_program, user: user)
 
-    result = call(scopes: %w[catalog schedule:read])
+    result = call(scopes: McpTools::Scopes.expand("read"))
 
     expect(result.error?).to be(true)
     expect(result.content.first[:text]).to include("Your programs")
-  end
-
-  it "is not in a legacy read token, which gives only the read scopes from before the split" do
-    expect(call(scopes: McpTools::Scopes.expand("read")).error?).to be(true)
   end
 
   it "lists the active, planned, and ended programs with the catalog link and the profile" do

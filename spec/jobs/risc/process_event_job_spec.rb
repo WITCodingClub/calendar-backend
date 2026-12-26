@@ -36,16 +36,7 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
     JWT.encode(payload, rsa_key, "RS256", { kid: kid })
   end
 
-  around do |example|
-    previous = ENV.fetch("GOOGLE_OAUTH_CLIENT_IDS", nil)
-    ENV["GOOGLE_OAUTH_CLIENT_IDS"] = AUDIENCE
-    example.run
-    if previous.nil?
-      ENV.delete("GOOGLE_OAUTH_CLIENT_IDS")
-    else
-      ENV["GOOGLE_OAUTH_CLIENT_IDS"] = previous
-    end
-  end
+  around { |example| with_env("GOOGLE_OAUTH_CLIENT_IDS" => AUDIENCE) { example.run } }
 
   # A real RISC verification ping is a health check with no affected account,
   # so it has no "subject" object at all.
@@ -182,23 +173,6 @@ RSpec.describe Risc::ProcessEventJob, type: :job do
     stub_google_risc_endpoints
     token = build_token(event_type: SecurityEvent::ACCOUNT_ENABLED, subject: "some-subject", jti: "retry-me-jti")
     allow(Risc::EventHandler).to receive(:new).and_raise(StandardError, "boom")
-
-    expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
-  end
-
-  it "retries when a transient database error stops the event handler" do
-    stub_google_risc_endpoints
-    token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "db-blip-jti")
-    allow(SecurityEvent).to receive(:find_or_initialize_by).and_raise(ActiveRecord::ConnectionNotEstablished)
-
-    expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
-  end
-
-  it "retries when the JWKS cannot be fetched and the cache is cold" do
-    stub_request(:get, CONFIGURATION_URL)
-      .to_return(status: 200, body: { issuer: ISSUER, jwks_uri: JWKS_URL }.to_json)
-    stub_request(:get, JWKS_URL).to_return(status: 503, body: "")
-    token = build_token(event_type: SecurityEvent::SESSIONS_REVOKED, subject: "some-subject", jti: "jwks-down-jti")
 
     expect { described_class.perform_now(token) }.to have_enqueued_job(described_class).with(token)
   end

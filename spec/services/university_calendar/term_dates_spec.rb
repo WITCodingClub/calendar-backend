@@ -58,8 +58,6 @@ RSpec.describe UniversityCalendar::TermDates do
   end
 
   describe ".leopard_web_registration_open_date" do
-    include ActiveSupport::Testing::TimeHelpers
-
     around { |example| travel_to(Time.zone.local(2026, 10, 9, 12, 0)) { example.run } }
 
     let(:term) { create(:term, year: 2031, season: :fall) }
@@ -97,8 +95,6 @@ RSpec.describe UniversityCalendar::TermDates do
   end
 
   describe ".detect" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:term) { create(:term, year: 2031, season: :fall) }
 
     before { allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_raise(Catalog::LeopardWebClient::RequestError, "down") }

@@ -14,14 +14,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
 
   def progress(**arguments) = described_class.new(user, today: today, **arguments).call
 
-  # The queries of the block that read the catalog_courses table.
-  def catalog_course_queries(&)
-    count = 0
-    counter = ->(*, payload) { count += 1 if !payload[:cached] && payload[:sql].match?(/\bcatalog_courses\b/) }
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &)
-    count
-  end
-
   def take(term, subject, number, outcome: nil, credits: 4)
     course = create(:course, term: term, subject: subject, course_number: number, credit_hours: credits)
     create(:enrollment, user: user, course: course)
@@ -71,8 +63,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
   end
 
   describe "registered courses (#1019)" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:next_term) { create(:term, uid: 202720, year: 2027, season: :spring, end_date: Date.new(2027, 5, 1)) }
 
     around { |example| travel_to(today) { example.run } }
@@ -427,14 +417,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
     expect(progress[:programs].first[:requirements].first).to include(status: "done", course: "WDGT 1000")
   end
 
-  it "does not use an alias that no person has checked" do
-    create(:course_code_alias, from_subject_code: "WDGT", from_course_number: 128, to_subject_code: "WDGT", to_course_number: 1000)
-    item(subject_code: "WDGT", course_number: 128)
-    take(past_term, "WDGT", 1000)
-
-    expect(progress[:programs].first[:requirements].first).to include(status: "open")
-  end
-
   it "says when a plan from a PDF waits for a check" do
     set.update!(source: "pdf", needs_review: true)
     item(subject_code: "WDGT", course_number: 1000)
@@ -540,17 +522,6 @@ RSpec.describe AcademicProfiles::DegreeProgress do
     expect(progress[:programs].first).to include(plan: "Four Year Program", plans: [ "Four Year Program", "Three Year Program" ])
     expect(progress(plan: "three year program")[:programs].first[:plan]).to eq("Three Year Program")
     expect { progress(plan: "Ten Year Program") }.to raise_error(AcademicProfiles::ProgramSelection::UnknownPlanError, /Three Year Program/)
-  end
-
-  it "uses the plan the student picked, and the standard plan when an import renamed it" do
-    plan
-    create(:program_plan, :accelerated, requirement_set: set)
-
-    user.student_programs.sole.update!(plan_name: "Three Year Program")
-    expect(progress[:programs].first).to include(plan: "Three Year Program", status: "active")
-
-    user.student_programs.sole.update!(plan_name: "Old Plan")
-    expect(progress[:programs].first[:plan]).to eq("Four Year Program")
   end
 
   it "checks the planned programs too with include_planned, each marked by status" do
@@ -746,7 +717,7 @@ RSpec.describe AcademicProfiles::DegreeProgress do
         take(past_term, "WDGT", 2000, credits: 4)
 
         result = nil
-        expect(catalog_course_queries { result = progress(course_details: false) }).to eq(0)
+        expect(count_queries(matching: /\bcatalog_courses\b/) { result = progress(course_details: false) }).to eq(0)
         expect(credits(result[:programs].first)).to eq(earned: 0, in_progress: 0, registered: 0,
                                                        not_counted: { earned: 4, in_progress: 0, registered: 0, courses: [ "WDGT 2000" ] })
       end

@@ -7,8 +7,6 @@ RSpec.describe "Dashboard::DisplayTokens", type: :request do
 
   before { sign_in user }
 
-  after { Flipper.disable(FeatureFlags::DISPLAY_FEED) }
-
   it "answers 404 while the flag is off" do
     get dashboard_display_tokens_path
     expect(response).to have_http_status(:not_found)

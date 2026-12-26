@@ -38,7 +38,6 @@ class CatalogYear < ApplicationRecord
   enum :status, STATUSES, validate: true
 
   has_many :requirement_sets, dependent: :destroy
-  has_many :degree_programs, through: :requirement_sets
   has_many :catalog_year_courses, dependent: :delete_all
 
   validates :start_year, presence: true, uniqueness: true,

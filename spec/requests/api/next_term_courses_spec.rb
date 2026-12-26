@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "/api/user/next_term_courses", :degree_planning, type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let!(:catalog_year) { create(:catalog_year, :imported, start_year: 2025) }
   let(:major) { create(:degree_program, slug: "widget-design-bs") }
@@ -24,17 +22,6 @@ RSpec.describe "/api/user/next_term_courses", :degree_planning, type: :request d
     expect(response.parsed_body.dig("programs", 0, "planned", 0, "code")).to eq("WDGT 2000")
     tool = McpTools::MyNextTermCourses.call(server_context: mcp_context(user), term: "Spring 2027").structured_content
     expect(response.parsed_body).to eq(JSON.parse(tool.except(:advisory).to_json))
-  end
-
-  it "uses the next fall or spring term without a term" do
-    create(:student_program, user: user, degree_program: major, catalog_year: catalog_year, catalog_term_uid: 202610)
-    create(:term, uid: 202710, year: 2026, season: :fall, start_date: Date.new(2026, 9, 1), end_date: Date.new(2026, 12, 20))
-
-    travel_to Date.new(2026, 11, 6) do
-      get "/api/user/next_term_courses", headers: auth_headers_for(user)
-    end
-
-    expect(response.parsed_body["term"]).to eq("uid" => 202720, "name" => "Spring 2027")
   end
 
   it "counts the courses of a saved plan before the term with assume_plans, and the tool does the same (#996)" do

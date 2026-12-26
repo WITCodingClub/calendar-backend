@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "/api/user/backfills", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   describe "GET" do

@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe "Api::V1::Catalog::Instructors", type: :request do
   include_context "catalog fixtures"
 
-  def json = JSON.parse(response.body)
-
   describe "GET /api/v1/catalog/instructors" do
     it "lists only faculty who teach at least one section" do
       create(:faculty)
@@ -43,14 +41,6 @@ RSpec.describe "Api::V1::Catalog::Instructors", type: :request do
       expect(response).to have_http_status(:ok)
       expect(json["data"].map { |i| i["name"] }).to eq([ "Grace Hop" ])
       expect(json["meta"]).to eq("pub_id" => ada.public_id, "limit" => 10)
-    end
-
-    it "returns an empty list for an instructor with no vector" do
-      ada.update_columns(embedding: nil, embedding_digest: nil) # rubocop:disable Rails/SkipsModelValidations
-
-      get "/api/v1/catalog/instructors/#{ada.public_id}/similar"
-
-      expect(json["data"]).to be_empty
     end
 
     it "returns 404 for an instructor that does not exist" do

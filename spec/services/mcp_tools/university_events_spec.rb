@@ -3,13 +3,9 @@
 require "rails_helper"
 
 RSpec.describe McpTools::UniversityEvents do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   around { |example| travel_to(Time.zone.local(2026, 10, 14, 12)) { example.run } }
-
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
 
   def event(summary, on:, category: "holiday")
     create(:university_calendar_event, summary: summary, category: category,

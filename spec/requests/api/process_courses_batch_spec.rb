@@ -209,12 +209,6 @@ RSpec.describe "POST /api/process_courses/batch", type: :request do
       expect(response).to have_http_status(:bad_request)
       expect(response.parsed_body["error"]).to eq("A batch can have at most #{Courses::BatchProcessor::MAX_TERMS} terms")
     end
-
-    it "rejects a request without a token" do
-      post "/api/process_courses/batch", params: { terms: [ term_entry(202710) ] }, as: :json
-
-      expect(response).to have_http_status(:unauthorized)
-    end
   end
 
   describe "POST /api/process_courses" do

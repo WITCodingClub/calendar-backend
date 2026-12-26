@@ -8,10 +8,6 @@ RSpec.describe McpTools::GetDegreeRequirements do
   let(:major) { create(:degree_program, slug: "widget-design-bs", name: "Widget Design, B.S.") }
   let!(:set) { create(:requirement_set, degree_program: major, catalog_year: catalog_year, name: "Widget Design, B.S.") }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
-  def text(result) = result.content.first[:text]
-
   it "gets a program by slug or by name, with its plans" do
     plan = create(:program_plan, requirement_set: set, name: "Three Year Program", years: 3, accelerated: true)
     create(:program_plan_item, program_plan: plan, subject_code: "WDGT", course_number: 1000)

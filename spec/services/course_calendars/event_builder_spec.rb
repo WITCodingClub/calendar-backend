@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe CourseCalendars::EventBuilder do
-  include ActiveSupport::Testing::TimeHelpers
-
   subject(:builder) { described_class.new(user) }
 
   # The course factory's dates are fixed (first class on Monday 2026-09-14),

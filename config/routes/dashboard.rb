@@ -22,7 +22,7 @@ authenticate :user do
     end
     # Before resources :friends, so "groups" is not read as a friend id.
     resources :friend_groups, path: "friends/groups", only: [ :create, :update, :destroy ] do
-      resources :members, controller: "friend_group_members", only: [ :create, :destroy ]
+      resources :members, controller: "friend_group_members", only: [ :destroy ]
     end
     # Hides a group that a friend shared with the user, or opts out of it.
     resources :shared_friend_groups, path: "friends/shared_groups", only: [ :update ]

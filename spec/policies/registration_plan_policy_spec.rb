@@ -19,11 +19,4 @@ RSpec.describe RegistrationPlanPolicy do
     expect(policy(RegistrationPlan)).to have_attributes(index?: true)
     expect(policy(RegistrationPlan, as: nil)).to have_attributes(index?: false)
   end
-
-  it "scopes plans to the student" do
-    mine = create(:registration_plan, user: user)
-    create(:registration_plan)
-
-    expect(described_class::Scope.new(user, RegistrationPlan).resolve).to contain_exactly(mine)
-  end
 end

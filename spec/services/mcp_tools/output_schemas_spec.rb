@@ -10,8 +10,6 @@ require "rails_helper"
 # new key in a serializer fails here until the schema names it, while
 # clients still accept the new key.
 RSpec.describe "MCP tool output schemas" do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   # Term.current depends on the date.
@@ -91,7 +89,6 @@ RSpec.describe "MCP tool output schemas" do
     let(:friend) { create(:user) }
 
     before do
-      Rails.cache.clear
       cross_listed
       create(:rating_distribution, faculty: faculty, r1: 1, r2: 0, r3: 2, r4: 3, r5: 4, total: 10)
       create(:teacher_rating_tag, faculty: faculty, tag_name: "Clear grading", tag_count: 4)
@@ -281,7 +278,6 @@ RSpec.describe "MCP tool output schemas" do
     let(:cancelled) { create(:course, term: term, status: "cancelled") }
 
     before do
-      Rails.cache.clear
       bare
       cancelled
     end

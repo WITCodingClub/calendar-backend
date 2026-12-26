@@ -8,8 +8,6 @@ RSpec.describe "Connecting a Microsoft calendar", type: :request do
   let(:user)  { create(:user, email: "student@example.edu") }
   let(:state) { MicrosoftGraph::OauthState.generate(user_id: user.id) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   it "answers 404 while the provider is off" do
     get "/auth/microsoft_graph", params: { state: state }
 

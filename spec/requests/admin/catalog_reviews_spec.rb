@@ -12,9 +12,6 @@ RSpec.describe "Admin catalog review", type: :request do
   let!(:course_alias) { create(:course_code_alias, from_course_number: 128, to_course_number: 1000, note: "Computer Science I") }
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-    allow(TwentyFiveLive::SyncJob).to receive(:in_progress?).and_return(false)
     sign_in admin
   end
 

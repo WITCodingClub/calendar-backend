@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Catalog programs API", type: :request do
-  def json = response.parsed_body
-
   let!(:older) { create(:catalog_year, :imported, start_year: 2023) }
   let!(:newer) { create(:catalog_year, :imported, start_year: 2024) }
   let(:program) { create(:degree_program, slug: "widget-design-bs", name: "Widget Design, B.S.") }

@@ -8,6 +8,4 @@ class RegistrationPlanPolicy < ApplicationPolicy
   def create?  = owner_of_record?
   def update?  = owner_of_record?
   def destroy? = owner_of_record?
-
-  class Scope < ApplicationPolicy::OwnerScope; end
 end

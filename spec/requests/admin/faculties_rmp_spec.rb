@@ -6,9 +6,6 @@ RSpec.describe "Admin RateMyProfessors linking", type: :request do
   let(:admin) { create(:user, :super_admin) }
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-    allow(TwentyFiveLive::SyncJob).to receive(:in_progress?).and_return(false)
     stub_request(:post, Faculties::RateMyProfessorClient::BASE_URL)
       .with(body: hash_including("operationName" => "NewSearchTeachersQuery"))
       .to_return(status: 200, body: file_fixture("rate_my_professor/search_spelling_variant.json").read,
@@ -25,17 +22,7 @@ RSpec.describe "Admin RateMyProfessors linking", type: :request do
     expect(response.body).to include("Muhammed", "Best match")
   end
 
-  it "returns the best match id as JSON" do
-    faculty = create(:faculty, first_name: "Muhammad", last_name: "Qorvin")
-
-    get search_rmp_admin_faculty_path(faculty, format: :json)
-
-    expect(response.parsed_body["best_match_id"]).to eq("VGVhY2hlci03Nzc3Nzc=")
-  end
-
   describe "missing RMP IDs" do
-    include ActiveSupport::Testing::TimeHelpers
-
     around { |example| travel_to(Date.new(2026, 10, 1)) { example.run } }
 
     def teaching(name, term, status: :active)

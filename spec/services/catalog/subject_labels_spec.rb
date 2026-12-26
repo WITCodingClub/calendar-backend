@@ -68,15 +68,7 @@ RSpec.describe Catalog::SubjectLabels do
     end
   end
 
-  describe ".codes" do
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      Rails.cache = original
-    end
-
+  describe ".codes", :memory_cache do
     it "asks Banner once for each term" do
       stub = stub_subjects
 

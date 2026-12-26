@@ -146,8 +146,6 @@ RSpec.describe "Discovery files", type: :request do
   end
 
   describe "GET /.well-known/security.txt" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:fields) { response.body.lines.grep_v(/^#/).map { |line| line.chomp.split(": ", 2) } }
 
     it "answers with plain text" do
@@ -260,7 +258,6 @@ RSpec.describe "Discovery files", type: :request do
         "### OAuth for MCP clients",
         "POST http://example.com/api/oauth/register"
       )
-      expect(response.body).not_to include("OAuth dynamic client registration or OAuth authorization server metadata")
 
       get "/llms.txt", headers: crawler
       expect(response.body).to include("[MCP server](http://example.com/docs/mcp.md)")
@@ -268,8 +265,6 @@ RSpec.describe "Discovery files", type: :request do
   end
 
   describe "GET /auth.md and Microsoft sign-in" do
-    after { Flipper.disable(FeatureFlags::MICROSOFT_SIGN_IN) }
-
     it "names only Google as the proof of the address while Microsoft sign-in is off" do
       configure_microsoft_sign_in
 

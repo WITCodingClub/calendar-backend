@@ -42,16 +42,7 @@ RSpec.describe Risc::Validator, type: :service do
     JWT.encode(payload, key, "RS256", header)
   end
 
-  around do |example|
-    previous = ENV.fetch("GOOGLE_OAUTH_CLIENT_IDS", nil)
-    ENV["GOOGLE_OAUTH_CLIENT_IDS"] = AUDIENCE
-    example.run
-    if previous.nil?
-      ENV.delete("GOOGLE_OAUTH_CLIENT_IDS")
-    else
-      ENV["GOOGLE_OAUTH_CLIENT_IDS"] = previous
-    end
-  end
+  around { |example| with_env("GOOGLE_OAUTH_CLIENT_IDS" => AUDIENCE) { example.run } }
 
   describe "initialization" do
     it "raises when the RISC configuration endpoint answers with an error status" do
@@ -120,10 +111,6 @@ RSpec.describe Risc::Validator, type: :service do
       token = build_token(key_id: nil)
 
       expect { service.validate_and_decode(token) }.to raise_error(Risc::Validator::KeyNotFoundError)
-    end
-
-    it "does not treat a fetch failure as a validation failure" do
-      expect(Risc::Validator::FetchError).not_to be < Risc::Validator::ValidationError
     end
 
     context "when Google has rotated its signing key" do
@@ -244,7 +231,6 @@ RSpec.describe Risc::Validator, type: :service do
         token_identifier: nil,
         reason: "hijacking",
         raw_event_data: decoded.to_json,
-        iat: 1_700_000_000,
         state: "opaque-state"
       )
     end

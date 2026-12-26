@@ -4,11 +4,8 @@ require "rails_helper"
 
 RSpec.describe McpTools::UpdateCalendarSettings do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { create(:user) }
-
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
 
   it "needs the settings:write scope" do
     result = described_class.call(server_context: mcp_context(user, scopes: %w[catalog]), level: "all_classes", color: "sage")
@@ -54,8 +51,6 @@ RSpec.describe McpTools::UpdateCalendarSettings do
 
   # The sync reaches a Microsoft calendar only with the flag on
   # (CourseCalendars::Providers.syncs?).
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   it "queues a calendar sync for a user with a Microsoft calendar", :microsoft_graph do
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)
     create(:course_calendar, :microsoft, user: user)

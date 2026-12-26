@@ -29,7 +29,6 @@ module Courses
     def initialize(entries, user)
       @entries = entries
       @user = user
-      super()
     end
 
     def call

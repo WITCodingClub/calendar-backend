@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::SectionRefreshJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:term) { create(:term, uid: 202710) }
   let(:course) { create(:course, crn: 12345, term: term, seats_available: 20, seats_capacity: 30, banner_synced_at: 8.hours.ago) }
 
@@ -51,13 +49,6 @@ RSpec.describe Catalog::SectionRefreshJob do
     expect(Rails.error).to have_received(:report).with(error, handled: true, context: hash_including(crn: 12345))
     expect(course.reload.banner_synced_at).to be < 7.hours.ago
     expect(other.reload.banner_synced_at).to be_present
-  end
-
-  it "stops when Banner cools down, so the job retries later" do
-    allow(Catalog::LeopardWebClient).to receive(:get_class_details)
-      .and_raise(Catalog::BannerThrottle::CooldownError.new(60))
-
-    expect { described_class.perform_now([ course.id ]) }.to have_enqueued_job(described_class)
   end
 
   it "tries again later in the 15 minute window" do

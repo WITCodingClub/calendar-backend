@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone)   { Time.find_zone!("America/New_York") }
   let(:graph)  { MicrosoftGraphHelpers::GRAPH_URL }
   let(:user)   { create(:user) }
@@ -32,8 +30,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
 
   before { create(:friend_meeting_attendee, friend_meeting: meeting, user: friend) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   def with_both_calendars
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)
     google_calendar
@@ -45,10 +41,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
   end
 
   def publication(provider) = meeting.publications.find_by!(provider: provider)
-
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: { "Content-Type" => "application/json" } }
-  end
 
   describe "#calendar_providers" do
     it "lists the providers that have a course calendar" do
@@ -309,8 +301,6 @@ RSpec.describe FriendMeetings::Publisher, :microsoft_graph do
   end
 
   describe "#remove" do
-    let(:destinations) { %w[google microsoft ics] }
-
     it "deletes each provider event with a cancellation, then the meeting" do
       with_both_calendars
       create(:calendar_event, :for_friend_meeting, friend_meeting: meeting, course_calendar: google_calendar, external_event_id: "gcal_synthetic_meeting")

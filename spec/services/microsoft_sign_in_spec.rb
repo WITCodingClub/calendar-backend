@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe MicrosoftSignIn do
-  after { Flipper.disable(FeatureFlags::MICROSOFT_SIGN_IN) }
-
   describe ".configured?" do
     it "is false without a client secret" do
       configure_microsoft_sign_in(client_secret: nil)

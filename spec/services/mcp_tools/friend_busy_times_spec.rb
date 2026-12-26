@@ -29,8 +29,6 @@ RSpec.describe McpTools::FriendBusyTimes do
   context "when the friend shares the full schedule" do
     before { create(:friendship, :accepted, requester: user, addressee: friend) }
 
-    after { Flipper.disable(FeatureFlags::FRIENDS_AVAILABILITY_ONLY) }
-
     it "waits for the availability flag, the same as the API" do
       expect(call(friend.public_id).content.first[:text]).to eq("Busy times for this friend are not available yet.")
     end

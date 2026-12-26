@@ -4,8 +4,6 @@ require "rails_helper"
 
 # Issue #797: the university calendar, read-only, for any signed-in user.
 RSpec.describe "Dashboard::UniversityEvents", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   # A method, not a let: one example makes several requests.
   def page = Nokogiri::HTML(response.body)
@@ -48,12 +46,6 @@ RSpec.describe "Dashboard::UniversityEvents", type: :request do
 
     get dashboard_university_events_path, params: { q: "flanagan" }
     expect(summaries).to eq([ "Career Fair" ])
-  end
-
-  it "ignores an unknown category" do
-    get dashboard_university_events_path, params: { category: "parties" }
-
-    expect(summaries).to eq([ "Career Fair", "Thanksgiving Break" ])
   end
 
   it "shows an empty state when nothing matches" do

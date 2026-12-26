@@ -5,12 +5,6 @@ require "rails_helper"
 RSpec.describe McpTools::MyNextTermCourses, :degree_planning do
   let(:user) { create(:user) }
 
-  def call(scopes: McpTools::Scopes::NAMES, **arguments)
-    described_class.call(server_context: mcp_context(user, scopes: scopes), **arguments)
-  end
-
-  def text(result) = result.content.first[:text]
-
   it "needs the programs:read scope" do
     result = call(scopes: McpTools::Scopes.expand("read"))
 

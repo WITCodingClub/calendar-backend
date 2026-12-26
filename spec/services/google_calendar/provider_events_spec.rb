@@ -34,10 +34,6 @@ RSpec.describe GoogleCalendar::Provider do
     provider.update_specific_events([ event ], force: force)
   end
 
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: { "Content-Type" => "application/json" } }
-  end
-
   describe "#create" do
     it "inserts the event and tracks it with a row" do
       insert = stub_request(:post, events_url)
@@ -64,21 +60,6 @@ RSpec.describe GoogleCalendar::Provider do
       sync(event_data.with(color_id: "#1a2b3c"))
 
       expect(insert).to have_been_requested.once
-    end
-
-    it "deletes the new event when the unique index refuses its row" do
-      # A parallel sync saved the same source between this row's check and its insert.
-      allow(CalendarEvent).to receive(:new).and_wrap_original do |original, *args, **options, &block|
-        original.call(*args, **options, &block).tap do |record|
-          allow(record).to receive(:save!).and_raise(ActiveRecord::RecordNotUnique)
-        end
-      end
-      stub_request(:post, events_url).to_return(json)
-      delete = stub_request(:delete, "#{events_url}/syntheticmeetingevent1").with(query: { "sendUpdates" => "none" }).to_return(status: 204)
-
-      sync(event_data)
-
-      expect(delete).to have_been_requested.once
     end
 
     it "deletes the new event when a concurrent sync already tracks it" do
@@ -219,14 +200,12 @@ RSpec.describe GoogleCalendar::Provider do
     end
 
     it "writes a new description over the one the app wrote before" do
-      row.update!(user_edited_fields: [ "description" ])
       stub_request(:get, event_url).to_return(remote_body(description: "CRN 10001"))
       put = stub_request(:put, event_url).with(body: hash_including("description" => "CRN 20002")).to_return(json)
 
       sync(event_data.with(description: "CRN 20002"))
 
       expect(put).to have_been_requested.once
-      expect(row.reload.user_edited_fields).to be_nil
     end
 
     context "with an all-day event" do

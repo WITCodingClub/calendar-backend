@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Oauth::ClientMetadataDocument do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:url) { "https://client.example/oauth/metadata.json" }
   let(:document) do
     {

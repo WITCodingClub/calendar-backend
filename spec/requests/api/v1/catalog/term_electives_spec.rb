@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Catalog term electives API", type: :request do
-  def json = response.parsed_body
-
   let(:term) { create(:term) }
   let!(:list) do
     create(:term_elective_list, term: term, school: "SCDS", title: "Computing Electives",

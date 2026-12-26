@@ -39,21 +39,12 @@ RSpec.describe "GET /api/user/processed_events", type: :request do
     Courses::Processor.new(crns.map { |crn| { crn: crn, term: "202710", courseNumber: "2000" } }, user).call
   end
 
-  def queries_for(table)
-    count = 0
-    counter = lambda do |*, payload|
-      count += 1 if payload[:sql].include?(%("#{table}")) && !payload[:cached]
-    end
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
-    count
-  end
-
   it "loads rooms and buildings once, no matter how many classes there are" do
     enroll_in(%w[11111 22222 33333])
 
     room_queries = building_queries = nil
-    room_queries = queries_for("rooms") do
-      building_queries = queries_for("buildings") do
+    room_queries = count_queries(matching: /"rooms"/) do
+      building_queries = count_queries(matching: /"buildings"/) do
         get "/api/user/processed_events", params: { term_uid: term.uid }, headers: headers
       end
     end

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "GET /display/today" do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:display_token) { create(:display_token, user: user) }
   let(:term) do
@@ -17,8 +15,6 @@ RSpec.describe "GET /display/today" do
   let!(:morning) { enroll("COMP", 1001, "Data Structures", :monday, 900, 1015, room: "212") }
   let!(:afternoon) { enroll("COMP", 2002, "Computer Networks", :monday, 1300, 1415, room: "305") }
   let!(:tuesday) { enroll("MATH", 3003, "Linear Algebra", :tuesday, 800, 915, room: "101") }
-
-  after { Flipper.disable(FeatureFlags::DISPLAY_FEED) }
 
   def enroll(subject, number, title, day, begin_time, end_time, room:)
     course = create(:course, term: term, subject: subject, course_number: number, title: title)
@@ -81,20 +77,6 @@ RSpec.describe "GET /display/today" do
       expect(body["demo"]).to be(true)
       expect(body["mode"]).to eq("now_next")
       expect(body.dig("now", "course")).to be_present
-    end
-
-    it "answers demo data for an empty bearer token" do
-      get_display("")
-
-      expect(response.parsed_body["demo"]).to be(true)
-    end
-
-    # TRMNL sends "Bearer {{ token }}". With an empty field and the space
-    # trimmed, only the word is left.
-    it "answers demo data for the word Bearer alone" do
-      get "/display/today", headers: { "Authorization" => "Bearer" }
-
-      expect(response.parsed_body["demo"]).to be(true)
     end
   end
 

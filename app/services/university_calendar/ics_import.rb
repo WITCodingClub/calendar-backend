@@ -19,7 +19,6 @@ module UniversityCalendar
       @term_cache = all_terms.index_by(&:uid)
       @terms_with_dates = all_terms.select { |t| t.start_date && t.end_date }
       @term_by_date_cache = {}
-      super()
     end
 
     def call
@@ -162,8 +161,6 @@ module UniversityCalendar
     end
 
     def merge_consecutive_events(event_attrs_list)
-      return event_attrs_list if event_attrs_list.size <= 1
-
       grouped = event_attrs_list.group_by do |attrs|
         if attrs[:all_day]
           [ attrs[:summary]&.downcase&.strip, attrs[:category], attrs[:academic_term] ]
@@ -187,8 +184,6 @@ module UniversityCalendar
     end
 
     def merge_consecutive_group(sorted_events)
-      return sorted_events if sorted_events.empty?
-
       result  = []
       current = sorted_events.first.merge(merged_uids: [ sorted_events.first[:ics_uid] ])
 
@@ -222,10 +217,10 @@ module UniversityCalendar
 
     def save_event(attrs, stats)
       ics_uid = attrs[:ics_uid]
-      event   = @existing_events_by_uid&.[](ics_uid) || UniversityCalendarEvent.new(ics_uid: ics_uid)
+      event   = @existing_events_by_uid[ics_uid] || UniversityCalendarEvent.new(ics_uid: ics_uid)
 
       root_uid = MergedUid.root(ics_uid)
-      if event.new_record? && root_uid && (existing_single = @existing_events_by_uid&.[](root_uid))
+      if event.new_record? && root_uid && (existing_single = @existing_events_by_uid[root_uid])
         event = existing_single
         cleanup_merged_single_day_events(attrs, root_uid)
       end
@@ -258,12 +253,10 @@ module UniversityCalendar
         source_url:     ics_url
       )
 
-      if attrs[:start_time]
-        event.term = if event.academic_term.present?
-                       find_term_from_academic_term(event.academic_term, attrs[:start_time], attrs[:category], attrs[:summary])
-        end
-        event.term ||= find_term_by_date_cached(attrs[:start_time])
+      event.term = if event.academic_term.present?
+                     find_term_from_academic_term(event.academic_term, attrs[:start_time], attrs[:category], attrs[:summary])
       end
+      event.term ||= find_term_by_date_cached(attrs[:start_time])
 
       if event.term && event.academic_term.present? && attrs[:category] == "term_dates" &&
          names_other_term?(event.academic_term, event.term)
@@ -282,7 +275,7 @@ module UniversityCalendar
         was_new ? stats[:created] += 1 : stats[:updated] += 1
         add_event_to_content_cache(event)
       else
-        event.update_column(:last_fetched_at, Time.current) if event.persisted? # rubocop:disable Rails/SkipsModelValidations
+        event.update_column(:last_fetched_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
         stats[:unchanged] += 1
       end
     end
@@ -385,9 +378,7 @@ module UniversityCalendar
 
       start_time = parse_ics_time(ics_event.dtstart)
       end_time   = parse_ics_time(ics_event.dtend)
-      return true if pseudo_all_day_times?(start_time, end_time)
-
-      false
+      pseudo_all_day_times?(start_time, end_time)
     end
 
     def pseudo_all_day_times?(start_time, end_time)
@@ -473,8 +464,6 @@ module UniversityCalendar
     end
 
     def fix_summary_term_reference(summary, incorrect_term, correct_term)
-      return summary if incorrect_term.blank? || correct_term.nil?
-
       named_year = incorrect_term[/\d{4}/]
 
       corrected = summary.gsub(/for\s+#{TermCode::LABEL_TEXT}/i) { "for #{correct_term.name}" }

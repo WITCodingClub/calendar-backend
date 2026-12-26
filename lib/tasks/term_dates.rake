@@ -19,26 +19,4 @@ namespace :terms do
 
     puts "Done!"
   end
-
-  # A term date outside the term's window (Term#date_window) is cleared, then
-  # filled again from the term's courses and the university calendar
-  # (UniversityCalendar::TermDates). A date with no source stays empty until
-  # the next sync finds one.
-  desc "Clear term dates outside the term's window and detect them again"
-  task fix_implausible_dates: :environment do
-    Term.find_each do |term|
-      fields = term.implausible_date_fields
-      next if fields.empty?
-
-      old_dates = "#{term.start_date} to #{term.end_date}"
-      term.update!(fields.index_with(nil))
-      term.update_dates_from_courses! if term.courses.exists?
-
-      UniversityCalendar::TermDates.fill_missing(term)
-
-      puts "  #{term.name}: #{old_dates} -> #{term.start_date} to #{term.end_date}"
-    end
-
-    puts "Done!"
-  end
 end

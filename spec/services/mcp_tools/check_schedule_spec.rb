@@ -3,12 +3,8 @@
 require "rails_helper"
 
 RSpec.describe McpTools::CheckSchedule do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:term) { create(:term) }
-
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
 
   it "checks the CRNs in the term" do
     create(:course, term: term, crn: 20397)

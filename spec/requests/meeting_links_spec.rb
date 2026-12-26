@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe "Public meeting link page", type: :request do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:zone)  { Time.zone }
   let(:owner) { create(:user, first_name: "Sample", last_name: "Owner") }
@@ -17,8 +16,6 @@ RSpec.describe "Public meeting link page", type: :request do
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }
 
   before { Flipper.enable_actor(FeatureFlags::MEETING_LINKS, owner) }
-
-  after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
   def enroll(user, title:, crn:, day_of_week:, begin_time:, end_time:)
     course = create(:course, title: title, crn: crn, subject: "ZQXV", course_number: 4321)
@@ -187,21 +184,7 @@ RSpec.describe "Public meeting link page", type: :request do
   end
 
   describe "signing in from the link" do
-    before do
-      OmniAuth.config.test_mode = true
-      OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
-        provider:    "google_oauth2",
-        uid:         "google-uid-guest",
-        info:        { email: "signed.guest@wit.edu", first_name: "Signed", last_name: "Guest" },
-        credentials: { token: "synthetic-access-token", expires_at: 1.hour.from_now.to_i },
-        extra:       { raw_info: { granted_scopes: "email profile" } }
-      )
-    end
-
-    after do
-      OmniAuth.config.mock_auth[:google_oauth2] = nil
-      OmniAuth.config.test_mode = false
-    end
+    before { mock_google_sign_in(uid: "google-uid-guest", email: "signed.guest@wit.edu") }
 
     it "sends the guest to sign in, then back to the link" do
       get "#{path}/sign_in"

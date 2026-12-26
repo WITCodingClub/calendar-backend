@@ -1,21 +1,8 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "rake"
 
 RSpec.describe "degree_requirements rake tasks" do
-  include ActiveSupport::Testing::TimeHelpers
-
-  before(:all) do
-    Rails.application.load_tasks if Rake::Task.tasks.empty?
-  end
-
-  def run_task(name, *args)
-    task = Rake::Task[name]
-    task.reenable
-    task.invoke(*args)
-  end
-
   it "queues the import of one catalog year" do
     expect { run_task("degree_requirements:import", "2024") }
       .to have_enqueued_job(DegreeRequirements::ImportJob).with(2024, force: false)

@@ -13,7 +13,7 @@ module Catalog
         next if existing.include?(uid)
 
         term = Term.create!(uid: uid, **TermCode.year_and_season(uid))
-        Rails.logger.info "[Catalog::EnsureFutureTermsJob] Created term: #{term.season.capitalize} #{term.year} (uid: #{uid})"
+        Rails.logger.info "[Catalog::EnsureFutureTermsJob] Created term: #{term.name} (uid: #{uid})"
       end
     end
   end

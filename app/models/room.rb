@@ -26,7 +26,7 @@
 class Room < ApplicationRecord
   include EncodedIds::HashidIdentifiable
 
-  set_public_id_prefix :rom
+  set_public_id_prefix :rom, use_prefix_in_routes: true
 
   belongs_to :building
   has_many :meeting_time_rooms, class_name: "Course::MeetingTimeRoom", dependent: :destroy
@@ -59,10 +59,6 @@ class Room < ApplicationRecord
     else
       number.to_s
     end
-  end
-
-  def to_param
-    public_id
   end
 
   def tbd?

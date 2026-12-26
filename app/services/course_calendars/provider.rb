@@ -264,8 +264,7 @@ module CourseCalendars
         return keep_recurrence_edit(row, remote, edits) if edits.recurrence_changed?
 
         event_id = remote.id
-        # Rows from before EventEdits stopped counting the description can still list it.
-        edited = ((row.user_edited_fields || []) - [ "description" ] + edits.edited_fields).uniq
+        edited = (row.user_edited_fields || []) | edits.edited_fields
         merged = edits.merge(event, edited)
       end
 

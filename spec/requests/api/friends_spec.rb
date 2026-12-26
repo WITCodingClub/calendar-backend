@@ -3,14 +3,10 @@
 require "rails_helper"
 
 RSpec.describe "Api::Friends", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user)    { create(:user, first_name: "Ada", last_name: "Lovelace") }
   let(:friend)  { create(:user, first_name: "Grace", last_name: "Hopper") }
   let(:headers) { auth_headers_for(user) }
   let(:body)    { response.parsed_body }
-
-  after { Flipper.disable(FeatureFlags::FRIEND_EXPIRY) }
 
   def enable_friend_expiry(actor = user)
     Flipper.enable_actor(FeatureFlags::FRIEND_EXPIRY, actor)

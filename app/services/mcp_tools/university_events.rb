@@ -42,7 +42,7 @@ module McpTools
       end
 
       events = events.by_categories(categories) if categories.present?
-      events = events.limit(limit_value(limit, default: DEFAULT_LIMIT, max: MAX_LIMIT))
+      events = events.limit((limit || DEFAULT_LIMIT).to_i.clamp(1, MAX_LIMIT))
 
       { events: events.map { |event| UniversityCalendarEventSerializer.new(event).as_json } }
     end

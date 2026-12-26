@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe GoogleCalendar::Provider do
-  include ActiveSupport::Testing::TimeHelpers
-
   it ".gone? is true for a 404 or a 410, and .rate_limited? for a RateLimitError" do
     expect(described_class.gone?(Google::Apis::ClientError.new("missing", status_code: 404))).to be(true)
     expect(described_class.gone?(Google::Apis::ClientError.new("deleted", status_code: 410))).to be(true)

@@ -5,8 +5,6 @@ require "rails_helper"
 RSpec.describe CourseCalendars::Providers do
   let(:user) { create(:user) }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   def enable_microsoft_for(person)
     Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, person)
   end
@@ -66,8 +64,6 @@ RSpec.describe CourseCalendars::Providers do
   end
 
   describe ".syncs?" do
-    let(:user) { create(:user) }
-
     it "is false for a person whose Microsoft calendar the flag keeps out" do
       create(:course_calendar, :microsoft, oauth_credential: create(:oauth_credential, :microsoft, user: user))
 

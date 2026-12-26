@@ -13,10 +13,6 @@ RSpec.describe GoogleCalendar::CalendarManager do
   end
   let(:json_headers) { { "Content-Type" => "application/json" } }
 
-  def google_error(status)
-    { status: status, body: { error: { code: status, message: "Synthetic error" } }.to_json, headers: json_headers }
-  end
-
   before { stub_google_service_account }
 
   describe "#create_calendar" do

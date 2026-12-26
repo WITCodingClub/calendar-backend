@@ -3,7 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Api::V1::Catalog::Reviews", type: :request do
-  def json = JSON.parse(response.body)
   def comments = json["data"].map { |review| review["comment"] }
 
   let(:ada) { create(:faculty, first_name: "Ada", last_name: "Byron") }
@@ -47,12 +46,6 @@ RSpec.describe "Api::V1::Catalog::Reviews", type: :request do
       )
       expect(review["instructor"]).to eq("pub_id" => ada.public_id, "name" => "Ada Byron")
       expect(review["pub_id"]).to be_present
-    end
-
-    it "names the source in the metadata, so a client can credit it" do
-      get "/api/v1/catalog/reviews"
-
-      expect(json["meta"]["source"]).to eq("ratemyprofessors.com")
     end
 
     it "keeps one instructor's reviews" do

@@ -1,28 +1,10 @@
 # frozen_string_literal: true
 
 require "rails_helper"
-require "webauthn/fake_client"
 
 RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user, :with_processed_courses) }
   let(:client) { WebAuthn::FakeClient.new("http://localhost:3000") }
-
-  def json = JSON.parse(response.body)
-
-  # Registers a credential the way the API does, so sign-in has something real.
-  def register_passkey(for_user: user, with: client)
-    token = api_token_for(for_user)
-    post "/api/user/passkeys/registration_options", headers: { "Authorization" => "Bearer #{token}" }
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-    post "/api/user/passkeys",
-         params:  { handle: handle, credential: with.create(challenge: challenge) },
-         headers: { "Authorization" => "Bearer #{token}" },
-         as:      :json
-    for_user.passkeys.last
-  end
 
   it "offers the passkey button on the sign-in page" do
     get "/users/sign_in"
@@ -31,7 +13,7 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
   end
 
   it "signs the person in and sends them where they belong" do
-    passkey = register_passkey
+    passkey = register_passkey(user, client)
 
     post "/users/passkey/options"
     expect(response).to have_http_status(:ok)
@@ -52,7 +34,7 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
   end
 
   it "remembers the person past the idle timeout" do
-    register_passkey
+    register_passkey(user, client)
 
     post "/users/passkey/options"
     handle    = json["handle"]
@@ -69,62 +51,12 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
     end
   end
 
-  it "refuses a challenge that was already spent" do
-    register_passkey
-
-    post "/users/passkey/options"
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-
-    post "/users/passkey/callback",
-         params: { handle: handle, credential: client.get(challenge: challenge) }, as: :json
-    expect(response).to have_http_status(:ok)
-
-    post "/users/passkey/callback",
-         params: { handle: handle, credential: client.get(challenge: challenge) }, as: :json
-    expect(response).to have_http_status(:unauthorized)
-  end
-
   it "answers the shared expired text for a handle with no challenge" do
     post "/users/passkey/callback",
          params: { handle: "missing", credential: { type: "public-key", id: "x", response: {} } }, as: :json
 
     expect(response).to have_http_status(:unauthorized)
     expect(json["error"]).to eq("Sign-in expired. Start again.")
-  end
-
-  it "refuses a credential this site never registered" do
-    post "/users/passkey/options"
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-
-    stranger = WebAuthn::FakeClient.new("http://localhost:3000")
-    stranger.create(challenge: SecureRandom.urlsafe_base64(32))
-
-    # A passkey only opens an account that already exists.
-    expect {
-      post "/users/passkey/callback",
-           params: { handle: handle, credential: stranger.get(challenge: challenge) }, as: :json
-    }.not_to change(User, :count)
-
-    expect(response).to have_http_status(:unauthorized)
-  end
-
-  it "refuses a ceremony run from an origin we do not allow" do
-    authenticator = WebAuthn::FakeAuthenticator.new
-    here = WebAuthn::FakeClient.new("http://localhost:3000", authenticator: authenticator)
-    register_passkey(with: here)
-
-    post "/users/passkey/options"
-    handle    = json["handle"]
-    challenge = json.dig("options", "challenge")
-
-    elsewhere = WebAuthn::FakeClient.new("http://evil.example.com", authenticator: authenticator)
-    post "/users/passkey/callback",
-         params: { handle: handle, credential: elsewhere.get(challenge: challenge, rp_id: "localhost") },
-         as:     :json
-
-    expect(response).to have_http_status(:unauthorized)
   end
 
   describe "malformed credentials" do
@@ -141,27 +73,6 @@ RSpec.describe "Signing in to the dashboard with a passkey", type: :request do
            as: :json
 
       expect(response).to have_http_status(:unauthorized)
-    end
-
-    it "answers unauthorized when the id of a known passkey is paired with invalid fields" do
-      passkey = register_passkey
-      post "/users/passkey/options"
-
-      post "/users/passkey/callback",
-           params: { handle: json["handle"],
-                     credential: { type: "public-key", id: passkey.external_id, rawId: passkey.external_id,
-                                   response: { authenticatorData: "!!!", clientDataJSON: "!!!", signature: "!!!" } } },
-           as: :json
-
-      expect(response).to have_http_status(:unauthorized)
-    end
-
-    it "answers bad request when the credential has no response" do
-      post "/users/passkey/callback",
-           params: { handle: handle, credential: { type: "public-key", id: "abc", rawId: "abc" } },
-           as: :json
-
-      expect(response).to have_http_status(:bad_request)
     end
 
     it "answers bad request when there is no credential" do

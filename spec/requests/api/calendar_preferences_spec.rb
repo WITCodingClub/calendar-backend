@@ -4,9 +4,8 @@ require "rails_helper"
 
 RSpec.describe "Api::CalendarPreferences", type: :request do
   let(:user) { create(:user, :with_calendar) }
-  let(:headers) { { "Authorization" => "Bearer #{api_token_for(user)}" } }
+  let(:headers) { auth_headers_for(user) }
 
-  def json = JSON.parse(response.body)
   def university_preference = user.calendar_preferences.find_by(scope: :uni_cal_global)
 
   describe "PATCH /api/calendar_preferences/uni_cal" do
@@ -140,12 +139,6 @@ RSpec.describe "Api::CalendarPreferences", type: :request do
       expect(response).to have_http_status(:ok)
       expect(json["uni_cal_global"]["reminder_settings"]).to eq([])
       expect(json["global"]).to be_nil
-    end
-
-    it "reports no university wide preference until one is set" do
-      get "/api/calendar_preferences", headers: headers
-
-      expect(json["uni_cal_global"]).to be_nil
     end
   end
 end

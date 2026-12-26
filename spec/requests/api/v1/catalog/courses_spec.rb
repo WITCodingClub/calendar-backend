@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Catalog courses API", type: :request do
-  def json = response.parsed_body
-
   let(:term) { create(:term, uid: 202720, year: 2027, season: :spring) }
   let!(:comp1050) { create(:catalog_course, subject_code: "COMP", course_number: 1050, title: "Computer Science II") }
   let!(:comp2000) do

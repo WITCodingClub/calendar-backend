@@ -7,11 +7,6 @@ RSpec.describe "Admin user access level", type: :request do
   let(:owner)       { create(:user, access_level: :owner) }
   let(:student)     { create(:user) }
 
-  before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-  end
-
   def set_level(user, level)
     patch admin_user_path(user), params: { user: { access_level: level } }
   end

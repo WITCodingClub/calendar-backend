@@ -4,8 +4,6 @@ require "rails_helper"
 
 RSpec.describe "Admin service account", type: :request do
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
     allow(Rails.application.credentials).to receive(:dig).and_call_original
     allow(Rails.application.credentials).to receive(:dig).with(:google, :client_id).and_return("client-id")
     allow(Rails.application.credentials).to receive(:dig).with(:google, :client_secret).and_return("client-secret")

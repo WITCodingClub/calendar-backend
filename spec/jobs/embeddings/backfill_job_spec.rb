@@ -39,9 +39,7 @@ RSpec.describe Embeddings::BackfillJob, :embeddings do
     expect { described_class.perform_now("User") }.to raise_error(ArgumentError, /Unknown model/)
   end
 
-  it "queues the run as one batch that reports when the last vector is written" do
-    previous = Embeddings::GenerateJob.queue_adapter
-    Embeddings::GenerateJob.queue_adapter = :solid_queue
+  it "queues the run as one batch that reports when the last vector is written", solid_queue: Embeddings::GenerateJob do
     create(:catalog_course)
 
     described_class.perform_now("CatalogCourse")
@@ -50,8 +48,6 @@ RSpec.describe Embeddings::BackfillJob, :embeddings do
     expect(batch.metadata[:models]).to eq([ "CatalogCourse" ])
     expect(batch.jobs.pluck(:class_name)).to eq([ "Embeddings::GenerateJob" ])
     expect(batch.on_finish["job_class"]).to eq("Batches::ReportJob")
-  ensure
-    Embeddings::GenerateJob.queue_adapter = previous
   end
 
   it "makes no batch when nothing needs a vector" do

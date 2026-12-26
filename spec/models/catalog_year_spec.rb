@@ -23,7 +23,6 @@ RSpec.describe CatalogYear do
   subject { create(:catalog_year) }
 
   it { is_expected.to have_many(:requirement_sets).dependent(:destroy) }
-  it { is_expected.to have_many(:degree_programs).through(:requirement_sets) }
   it { is_expected.to have_many(:catalog_year_courses).dependent(:delete_all) }
   it { is_expected.to validate_presence_of(:start_year) }
   it { is_expected.to validate_uniqueness_of(:start_year) }

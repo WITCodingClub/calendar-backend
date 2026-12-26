@@ -70,8 +70,6 @@ RSpec.describe UniversityCalendarEvent, type: :model do
   end
 
   describe "scopes" do
-    include ActiveSupport::Testing::TimeHelpers
-
     around { |example| travel_to(Time.zone.local(2026, 10, 9, 12, 0)) { example.run } }
 
     def event_in(category, **attrs)
@@ -146,16 +144,9 @@ RSpec.describe UniversityCalendarEvent, type: :model do
     end
   end
 
-  describe ".no_class_spans_between caching" do
+  describe ".no_class_spans_between caching", :memory_cache do
     let(:key) { UniversityCalendarEvent::NO_CLASS_SPANS_CACHE_KEY }
     let(:range) { [ Date.new(2026, 11, 1), Date.new(2026, 11, 30) ] }
-
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-      Rails.cache = original
-    end
 
     def holiday_on(day)
       create(:university_calendar_event, category: "holiday", start_time: day, end_time: day + 1.hour)

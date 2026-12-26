@@ -33,7 +33,7 @@
 class Term < ApplicationRecord
   include EncodedIds::HashidIdentifiable
 
-  set_public_id_prefix :trm
+  set_public_id_prefix :trm, use_prefix_in_routes: true
 
   has_many :courses, dependent: :destroy
   has_many :enrollments, through: :courses
@@ -132,20 +132,10 @@ class Term < ApplicationRecord
   end
 
   # Classes end in the term's own year for every season.
-  def self.plausible_end_date?(date, year, window = nil)
+  def self.plausible_end_date?(date, year, window)
     return false if date.nil? || date.year != year
 
-    window.nil? || date.in?(window)
-  end
-
-  def date_window = self.class.date_window(year, season)
-
-  # The date columns that fall outside date_window, for lib/tasks/term_dates.rake.
-  def implausible_date_fields
-    fields = []
-    fields << :start_date if start_date && !start_date.in?(date_window)
-    fields << :end_date if end_date && !self.class.plausible_end_date?(end_date, year, date_window)
-    fields
+    date.in?(window)
   end
 
   def active?
@@ -164,10 +154,6 @@ class Term < ApplicationRecord
     return false if end_date.nil?
 
     Time.zone.today > end_date
-  end
-
-  def current_or_future?
-    !past?
   end
 
   # True when the term has final exams and a finals schedule upload finished.
@@ -222,8 +208,7 @@ class Term < ApplicationRecord
       return fall_term if fall_term&.active?
     end
 
-    upcoming_term = where.not(start_date: nil)
-                         .where("start_date > ?", today)
+    upcoming_term = where("start_date > ?", today)
                          .where(year: today.year..)
                          .order(start_date: :asc)
                          .first
@@ -256,15 +241,6 @@ class Term < ApplicationRecord
   end
 
   def self.find_by_date(date)
-    return nil unless date
-
-    date = date.to_date if date.respond_to?(:to_date)
-    where.not(start_date: nil).where.not(end_date: nil)
-         .where("start_date <= ? AND end_date >= ?", date, date)
-         .first
-  end
-
-  def to_param
-    public_id
+    where("start_date <= ? AND end_date >= ?", date, date).first
   end
 end

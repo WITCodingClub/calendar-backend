@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe DegreeRequirements::Importer do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:catalog_year) { create(:catalog_year, start_year: 2024) }
   let(:client) { DegreeRequirements::CatalogSiteClient.new(delay: 0, wayback_delay: 0) }
   let(:base) { "https://catalog.wit.edu/previous-catalogs/2024-2025" }

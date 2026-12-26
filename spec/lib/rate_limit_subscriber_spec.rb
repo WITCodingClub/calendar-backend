@@ -34,9 +34,7 @@ RSpec.describe RateLimitSubscriber do
     expect(Rails.logger).to have_received(:warn).with(/RateLimitSubscriber failed: RuntimeError/)
   end
 
-  it "is subscribed to the requests that Rack::Attack throttles" do
-    original_store = Rack::Attack.cache.store
-    Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+  it "is subscribed to the requests that Rack::Attack throttles", :rack_attack_memory_store do
     limit = Rack::Attack.throttles.fetch("meet/pick/ip").limit
     env = { method: "POST", "REMOTE_ADDR" => "203.0.113.41", "HTTP_USER_AGENT" => "Mozilla/5.0" }
 
@@ -49,7 +47,5 @@ RSpec.describe RateLimitSubscriber do
     limit.times { post_meeting_pick.call }
 
     expect { expect(post_meeting_pick.call).to eq(429) }.to change { limited_count("meet/pick/ip") }.by(1)
-  ensure
-    Rack::Attack.cache.store = original_store
   end
 end

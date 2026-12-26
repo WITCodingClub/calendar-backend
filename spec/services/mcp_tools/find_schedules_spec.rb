@@ -6,12 +6,6 @@ RSpec.describe McpTools::FindSchedules, :schedule_builder do
   let(:user) { create(:user) }
   let(:term) { create(:term) }
 
-  def call(user: self.user, scopes: nil, **arguments)
-    context = mcp_context(user)
-    context = context.merge(scopes: scopes) if scopes
-    described_class.call(server_context: context, **arguments)
-  end
-
   before do
     create(:catalog_course, subject_code: "COMP", course_number: 3350)
     lecture = create(:course, term: term, crn: 20410, subject: "Computer Science (COMP)", course_number: 3350)
@@ -61,13 +55,6 @@ RSpec.describe McpTools::FindSchedules, :schedule_builder do
 
     expect(result.error?).to be(true)
     expect(result.content.first[:text]).to eq(McpTools::BaseTool::FLAG_OFF_MESSAGE)
-  end
-
-  it "answers for a student who has the flag" do
-    Flipper.disable(FeatureFlags::SCHEDULE_BUILDER)
-    Flipper.enable_actor(FeatureFlags::SCHEDULE_BUILDER, user)
-
-    expect(call(term_uid: term.uid, courses: [ { codes: [ "COMP 3350" ] } ]).error?).to be(false)
   end
 
   it "asks the client to try again when every slot is in use" do

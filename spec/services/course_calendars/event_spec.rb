@@ -26,8 +26,6 @@ RSpec.describe CourseCalendars::Event do
   end
 
   describe ".read_at" do
-    include ActiveSupport::Testing::TimeHelpers
-
     it "is the latest updated_at of the source and the records it shows" do
       meeting_time = create(:course_meeting_time)
       room = create(:room)

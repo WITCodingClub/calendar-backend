@@ -50,9 +50,7 @@ class FinalExam < ApplicationRecord
 
   delegate :title, to: :course, prefix: true, allow_nil: true
 
-  scope :orphan,   -> { where(course_id: nil) }
-  scope :linked,   -> { where.not(course_id: nil) }
-  scope :upcoming, -> { where(exam_date: Time.zone.today..) }
+  scope :orphan, -> { where(course_id: nil) }
 
   # A date counts as part of finals week when it holds at least this share of
   # the term's exams.
@@ -84,20 +82,22 @@ class FinalExam < ApplicationRecord
   def linked?   = course.present?
   def orphan?   = course.blank?
 
-  def formatted_start_time      = start_time && Hhmm.format(start_time)
-  def formatted_end_time        = end_time && Hhmm.format(end_time)
-  def formatted_start_time_ampm = start_time && Hhmm.format_12h(start_time)
-  def formatted_end_time_ampm   = end_time && Hhmm.format_12h(end_time)
+  # Links an orphan exam to its course, for the two course imports.
+  def link_to!(course)
+    update!(course: course)
+    Rails.logger.info("Linked FinalExam for CRN #{course.crn} to course #{course.id}")
+  end
+
+  def formatted_start_time      = Hhmm.format(start_time)
+  def formatted_end_time        = Hhmm.format(end_time)
+  def formatted_start_time_ampm = Hhmm.format_12h(start_time)
+  def formatted_end_time_ampm   = Hhmm.format_12h(end_time)
 
   def duration_hours
-    return 0 unless start_time && end_time
-
     Hhmm.duration_hours(start_time, end_time)
   end
 
   def time_of_day
-    return nil unless start_time
-
     case start_time / 100
     when 0..11  then "morning"
     when 12..16 then "afternoon"
@@ -136,14 +136,10 @@ class FinalExam < ApplicationRecord
   end
 
   def start_datetime
-    return nil unless exam_date && start_time
-
     Hhmm.on(exam_date, start_time)
   end
 
   def end_datetime
-    return nil unless exam_date && end_time
-
     Hhmm.on(exam_date, end_time)
   end
 

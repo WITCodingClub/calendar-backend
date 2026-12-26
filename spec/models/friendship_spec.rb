@@ -36,7 +36,6 @@ require "rails_helper"
 #
 RSpec.describe Friendship, type: :model do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   describe "associations and validations" do
     subject { create(:friendship) }
@@ -51,10 +50,6 @@ RSpec.describe Friendship, type: :model do
     it { is_expected.to define_enum_for(:status).with_values(pending: 0, accepted: 1).backed_by_column_of_type(:integer).with_default(:pending) }
     it { is_expected.to define_enum_for(:requester_visibility).with_values(full: 0, availability_only: 1).backed_by_column_of_type(:integer).with_prefix(:requester).with_default(:full) }
     it { is_expected.to define_enum_for(:addressee_visibility).with_values(full: 0, availability_only: 1).backed_by_column_of_type(:integer).with_prefix(:addressee).with_default(:full) }
-
-    # #cannot_friend_self and #no_reverse_friendship_exists are custom,
-    # cross-record validations with no single attribute to point a one-liner
-    # at.
   end
 
   let(:requester) { create(:user) }

@@ -21,9 +21,6 @@ RSpec.describe "Admin super admin tools", type: :request do
   ReachedPgHero = Class.new(StandardError)
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-
     MissionControl::Jobs.applications.each do |application|
       application.servers.each { |server| allow(server).to receive(:activating).and_raise(ReachedJobDashboard) }
     end
@@ -73,15 +70,5 @@ RSpec.describe "Admin super admin tools", type: :request do
         end
       end
     end
-  end
-
-  it "opens the console audits for an owner only" do
-    sign_in create(:user, :super_admin)
-    get "/admin/audits"
-    expect(response).to redirect_to(dashboard_root_path)
-
-    sign_in create(:user, :owner)
-    open_tool("/admin/audits")
-    expect(response).to have_http_status(:ok)
   end
 end

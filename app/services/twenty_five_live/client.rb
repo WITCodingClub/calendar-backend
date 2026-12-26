@@ -4,13 +4,7 @@ module TwentyFiveLive
   class Client < ApplicationService
     BASE_URL = "https://webservices.collegenet.com/r25ws/wrd/wit/run/"
 
-    class RequestError < StandardError
-      attr_reader :status
-      def initialize(msg, status: nil)
-        @status = status
-        super(msg)
-      end
-    end
+    class RequestError < StandardError; end
 
     # The reference tables that copy one 25Live list each: the endpoint, the
     # list keys, the key of the id and name fields, and the other columns.
@@ -44,7 +38,7 @@ module TwentyFiveLive
     def fetch(endpoint)
       response = connection.get("#{endpoint}.json")
       unless response.success?
-        raise RequestError.new("25Live API returned #{response.status} for #{endpoint}", status: response.status)
+        raise RequestError, "25Live API returned #{response.status} for #{endpoint}"
       end
 
       body = JSON.parse(response.body)

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::CourseDetailsSync do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:term) { create(:term, uid: 202720, year: 2027, season: :spring) }
 
   def fixture(name) = file_fixture("leopard_web/#{name}.html").read

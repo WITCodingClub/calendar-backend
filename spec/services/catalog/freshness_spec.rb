@@ -2,15 +2,7 @@
 
 require "rails_helper"
 
-RSpec.describe Catalog::Freshness do
-  around do |example|
-    original = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-    example.run
-  ensure
-    Rails.cache = original
-  end
-
+RSpec.describe Catalog::Freshness, :memory_cache do
   let(:synced) { Time.zone.parse("2026-10-21 04:12") }
   let(:term) { create(:term, sections_synced_at: synced, details_synced_at: synced - 1.day) }
 

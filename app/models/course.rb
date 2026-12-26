@@ -64,17 +64,12 @@ class Course < ApplicationRecord
      AND catalog_courses.subject_code = #{SUBJECT_CODE_SQL}
   SQL
 
-  set_public_id_prefix :crs
-
-  def to_param
-    public_id
-  end
+  set_public_id_prefix :crs, use_prefix_in_routes: true
 
   belongs_to :term
 
   # Banner's lecture and lab pairs for this section (Catalog::SectionLinksSync).
   has_many :section_links, dependent: :delete_all
-  has_many :banner_linked_courses, through: :section_links, source: :linked_course
   # Ordered on the join so `faculties.first` is Banner's primary instructor and
   # not whichever join row happens to be oldest.
   has_many :course_faculties, -> { in_banner_order }, dependent: :destroy, inverse_of: :course
@@ -88,7 +83,7 @@ class Course < ApplicationRecord
 
   normalizes :title, with: Courses::TitleFormatter.method(:call)
 
-  validates :crn, uniqueness: { scope: :term_id, message: "has already been taken for this term" }, allow_nil: true
+  validates :crn, uniqueness: { scope: :term_id, message: "has already been taken for this term" }
 
   after_destroy :update_term_dates
   after_save :update_term_dates, if: -> { saved_change_to_start_date? || saved_change_to_end_date? }
@@ -108,12 +103,6 @@ class Course < ApplicationRecord
 
   def prefix
     CourseCode.subject_of(subject)
-  end
-
-  # The public id is derived from the numeric id, not stored, so a list of them
-  # is built rather than plucked.
-  def self.public_id_for(id)
-    "#{get_public_id_prefix}#{EncodedIds.configuration.separator}#{encode_id(id)}"
   end
 
   # Banner writes linked sections as <slot><key>. The slot says what the section
@@ -150,7 +139,6 @@ class Course < ApplicationRecord
           .where(term_id: term_id, subject: subject, course_number: course_number)
           .where("SUBSTRING(link_identifier FROM 2) = ?", link_key)
           .where.not(id: id)
-          .where.not(link_identifier: nil)
           .where("LEFT(link_identifier, 1) <> ?", link_slot)
   end
 
@@ -175,9 +163,10 @@ class Course < ApplicationRecord
   # @param scope [ActiveRecord::Relation<Course>]
   # @param limit [Integer] the most sections to return. A search with no term
   #   can find many sections for each course, so the list is cut here too.
+  # @param except [Integer, nil] the id of a CatalogCourse to leave out
   # @return [Array<Integer>]
-  def self.ids_nearest_to(vector, scope:, limit:)
-    catalog_ids = CatalogCourse.nearest_ids(vector, limit: limit, among: catalog_course_ids_in(scope))
+  def self.ids_nearest_to(vector, scope:, limit:, except: nil)
+    catalog_ids = CatalogCourse.nearest_ids(vector, limit: limit, among: catalog_course_ids_in(scope), except: except)
     ids_in_catalog_order(scope, catalog_ids).first(limit)
   end
 
@@ -216,10 +205,7 @@ class Course < ApplicationRecord
     return Course.none if course&.embedding.nil?
 
     offered = Course.active.where(term_id: term_id)
-    catalog_ids = CatalogCourse.nearest_ids(course.embedding, limit: limit,
-                                                              among: Course.catalog_course_ids_in(offered),
-                                                              except: course.id)
-    ids = Course.ids_in_catalog_order(offered, catalog_ids).first(limit)
+    ids = Course.ids_nearest_to(course.embedding, scope: offered, limit: limit, except: course.id)
 
     Course.where(id: ids).in_order_of(:id, ids)
   end

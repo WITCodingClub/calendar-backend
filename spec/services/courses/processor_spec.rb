@@ -237,7 +237,7 @@ RSpec.describe Courses::Processor do
       expect { Prosopite.scan { process! } }.not_to raise_error
 
       # The second run finds every instructor and join row already saved.
-      expect { Prosopite.scan { process! } }.not_to raise_error
+      expect { Prosopite.scan { process_again! } }.not_to raise_error
 
       expect(Course.where(crn: crns).map { |c| c.faculties.map(&:email) })
         .to all(include("shared@example.edu"))
@@ -300,7 +300,6 @@ RSpec.describe Courses::Processor do
   end
 
   describe "from the catalog" do
-    include ActiveSupport::Testing::TimeHelpers
     include ActiveJob::TestHelper
 
     let(:courses_payload) do

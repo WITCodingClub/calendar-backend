@@ -26,8 +26,6 @@ require "rails_helper"
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 RSpec.describe DisplayToken do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe "associations and validations" do
     subject { create(:display_token) }
 

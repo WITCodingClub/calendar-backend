@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::SeatRefreshJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   around { |example| travel_to(Date.new(2026, 10, 28)) { example.run } }
 
   let!(:running)  { create(:term, uid: 202710, season: :fall, year: 2026, start_date: Date.new(2026, 9, 8), end_date: Date.new(2026, 12, 15)) }

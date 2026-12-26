@@ -150,8 +150,6 @@ RSpec.describe McpTools::BaseTool do
       end
     end
 
-    after { Flipper.disable(FeatureFlags::DEGREE_PLANNING) }
-
     it "answers a tool error while the flag is off for the user" do
       result = flagged.call(server_context: mcp_context(user, scopes: %w[catalog]))
 

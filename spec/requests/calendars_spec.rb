@@ -47,13 +47,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
     }.to_h
   end
 
-  def final_exam_queries
-    count = 0
-    counter = ->(*, payload) { count += 1 if payload[:sql].include?(%("final_exams")) && !payload[:cached] }
-    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
-    count
-  end
-
   it "ends each class the day before its own final" do
     user = student_in(%w[11111 22222 33333])
     final_for(11111, Date.new(2026, 12, 10))
@@ -75,8 +68,8 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
     three = student_in(%w[22222 33333 44444])
     %w[11111 22222 33333 44444].each_with_index { |crn, i| final_for(crn, Date.new(2026, 12, 3 + i)) }
 
-    one_count   = final_exam_queries { get "/calendar/#{one.calendar_token}" }
-    three_count = final_exam_queries { get "/calendar/#{three.calendar_token}" }
+    one_count   = count_queries(matching: /"final_exams"/) { get "/calendar/#{one.calendar_token}" }
+    three_count = count_queries(matching: /"final_exams"/) { get "/calendar/#{three.calendar_token}" }
 
     expect(response).to have_http_status(:ok)
     expect(three_count).to eq(one_count)
@@ -96,8 +89,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
   end
 
   describe "HTTP caching" do
-    include ActiveSupport::Testing::TimeHelpers
-
     it "sends the same ETag for the same data, even at a later time" do
       user = student_in(%w[11111])
 
@@ -127,17 +118,7 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
 
   # The server keeps the rendered body in Rails.cache until a row that the
   # feed reads changes (#680).
-  describe "server cache" do
-    include ActiveSupport::Testing::TimeHelpers
-
-    around do |example|
-      original = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      Rails.cache = original
-    end
-
+  describe "server cache", :memory_cache do
     it "serves the cached body while no row that the feed reads changes" do
       user = student_in(%w[11111])
 
@@ -169,8 +150,6 @@ RSpec.describe "GET /calendar/:calendar_token", type: :request do
   # SEQUENCE goes up. Settings and rows outside the course and meeting time
   # also change the event, so they must move these fields too.
   describe "LAST-MODIFIED of a class event" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let!(:user) { student_in(%w[11111]) }
     let(:meeting_time) { Course.find_by!(crn: 11111).meeting_times.first }
 

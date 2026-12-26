@@ -7,8 +7,6 @@ RSpec.describe "Admin courses", type: :request do
   let(:term)  { create(:term) }
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
     sign_in admin
   end
 

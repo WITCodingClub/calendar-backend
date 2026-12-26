@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Courses::Schedule do
-  include ActiveSupport::Testing::TimeHelpers
-
   describe ".week_start_for" do
     it "gives the Monday of the week of the date" do
       expect(described_class.week_start_for("2026-09-17")).to eq(Date.new(2026, 9, 14))

@@ -27,7 +27,6 @@ module AcademicProfiles
 
     def initialize(programs)
       @programs = programs
-      super()
     end
 
     def call

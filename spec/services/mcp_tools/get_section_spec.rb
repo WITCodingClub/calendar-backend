@@ -6,8 +6,6 @@ RSpec.describe McpTools::GetSection do
   let(:user) { create(:user) }
   let(:course) { create(:course) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   it "gets a section by CRN with its final exam" do
     create(:final_exam, term: course.term, crn: course.crn, course: course)
 
@@ -17,25 +15,13 @@ RSpec.describe McpTools::GetSection do
     expect(result.structured_content[:final_exam]).to include(date: Date.new(2026, 12, 17))
   end
 
-  it "gives a null cross_list for a section that is not cross-listed" do
-    expect(call(crn: course.crn, term_uid: course.term.uid).structured_content[:cross_list]).to be_nil
-  end
-
   it "finds a cancelled section, the same as the REST API" do
     course.update!(status: :cancelled)
 
     expect(call(crn: course.crn, term_uid: course.term.uid).error?).to be(false)
   end
 
-  describe "the Banner refresh" do
-    around do |example|
-      cache = Rails.cache
-      Rails.cache = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      Rails.cache = cache
-    end
-
+  describe "the Banner refresh", :memory_cache do
     it "queues a refresh of a section whose Banner data is old, one time" do
       course.update!(banner_synced_at: 37.hours.ago)
 

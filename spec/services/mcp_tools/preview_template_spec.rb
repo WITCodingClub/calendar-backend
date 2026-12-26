@@ -9,8 +9,6 @@ RSpec.describe McpTools::PreviewTemplate do
 
   before { create(:enrollment, user: user, course: course) }
 
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
   it "renders the template for the class without saving anything" do
     result = call(template: "Class: {{title}}", meeting_time_id: meeting_time.public_id)
 

@@ -32,8 +32,32 @@ module McpToolHelpers
     answer[:content] = { confirm: confirm } if action == "accept"
     { McpTools::Confirmation::KEY => answer }
   end
+
+  def mcp_request_headers(token)
+    {
+      "Content-Type"  => "application/json",
+      "Accept"        => "application/json, text/event-stream",
+      "Authorization" => "Bearer #{token}"
+    }
+  end
+
+  # Sends one JSON-RPC request to the MCP endpoint. The token is plain text.
+  def mcp_post(method, params = {}, token:, headers: {})
+    post "/api/mcp", params: { jsonrpc: "2.0", id: 1, method: method, params: params }.to_json,
+                     headers: mcp_request_headers(token).merge(headers)
+  end
+end
+
+# For the spec of one tool, which defines let(:user).
+module McpToolCallHelpers
+  def call(scopes: McpTools::Scopes::NAMES, **arguments)
+    described_class.call(server_context: mcp_context(user, scopes: scopes), **arguments)
+  end
+
+  def text(result) = result.content.first[:text]
 end
 
 RSpec.configure do |config|
   config.include McpToolHelpers
+  config.include McpToolCallHelpers, file_path: %r{spec/services/mcp_tools/}
 end

@@ -53,7 +53,7 @@ RSpec.describe Courses::Reprocessor do
     end
 
     it "rejects courses from more than one term" do
-      mixed = [ { crn: "1", term: "202710" }, { "crn" => "2", "term" => "202720" } ]
+      mixed = [ { crn: "1", term: "202710" }, { crn: "2", term: "202720" } ]
 
       expect { described_class.new(mixed, user).call }.to raise_error(ArgumentError, "All courses must be from the same term")
     end
@@ -70,16 +70,6 @@ RSpec.describe Courses::Reprocessor do
 
       expect { described_class.new(too_many, user).call }.to raise_error(Courses::InvalidPayloadError)
       expect(Enrollment.exists?(enrollment.id)).to be(true)
-    end
-  end
-
-  describe "#term_uid" do
-    it "reads a string key" do
-      expect(described_class.new([ { "term" => "202710" } ], user).term_uid).to eq("202710")
-    end
-
-    it "is nil when the first course is not a hash" do
-      expect(described_class.new([ "x" ], user).term_uid).to be_nil
     end
   end
 

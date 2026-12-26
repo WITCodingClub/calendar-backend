@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe McpTools::ListTerms do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   it "lists the terms newest first with section counts and the current term" do

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Catalog instructor details", type: :request do
-  def json = response.parsed_body
-
   let(:term) { create(:term) }
   let(:faculty) { create(:faculty) }
 

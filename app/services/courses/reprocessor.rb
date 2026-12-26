@@ -2,21 +2,17 @@
 
 module Courses
   class Reprocessor < ApplicationService
-    attr_reader :courses, :user, :term_uid
+    attr_reader :courses, :user
 
     def initialize(courses, user)
       @courses = courses
       @user = user
-      if courses.is_a?(Array) && courses.any?
-        first_course = courses.first
-        @term_uid = first_course.is_a?(Hash) ? (first_course[:term] || first_course["term"]) : nil
-      end
-      super()
     end
 
     def call
       validate_input!
 
+      term_uid = courses.first[:term]
       term = Term.find_by(uid: term_uid)
       raise Courses::InvalidPayloadError, "Term with UID #{term_uid} not found" unless term
 
@@ -25,8 +21,7 @@ module Courses
       current_enrollments = user.enrollments.includes(:course).where(term: term)
       current_crns        = current_enrollments.map { |e| e.course.crn }
 
-      @courses = courses.map { |c| c.deep_symbolize_keys }
-      new_crns = @courses.map { |c| c[:crn].to_i }
+      new_crns = courses.map { |c| c[:crn].to_i }
 
       crns_to_remove = current_crns - new_crns
 
@@ -66,17 +61,13 @@ module Courses
     private
 
     def validate_input!
-      raise Courses::InvalidPayloadError, "courses cannot be nil"   if courses.nil?
-      raise Courses::InvalidPayloadError, "courses must be an array" unless courses.is_a?(Array)
-      raise Courses::InvalidPayloadError, "courses cannot be empty"  if courses.empty?
-
-      term_uids = courses.map { |c| c[:term] || c["term"] }.uniq
-      raise Courses::InvalidPayloadError, "All courses must be from the same term" if term_uids.length > 1
-
       # Check the whole payload before any enrollment is removed below. A
       # payload that Courses::Processor refuses must not cost the user their
       # enrollments and calendar events.
       Courses::Processor.new(courses, user).validate!
+
+      term_uids = courses.map { |c| c[:term] }.uniq
+      raise Courses::InvalidPayloadError, "All courses must be from the same term" if term_uids.length > 1
     end
   end
 end

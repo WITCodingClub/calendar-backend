@@ -44,10 +44,7 @@ RSpec.describe CourseCalendars::SyncJob do
   describe ".perform_bulk_in_batch" do
     let(:users) { create_list(:user, 2) }
 
-    it "queues a bulk sync for each user in one batch, which waits for them" do
-      previous = described_class.queue_adapter
-      described_class.queue_adapter = :solid_queue
-
+    it "queues a bulk sync for each user in one batch, which waits for them", solid_queue: described_class do
       batch = described_class.perform_bulk_in_batch(User.where(id: users.map(&:id)).order(id: :desc), reason: "finals", force: true)
 
       expect(batch.metadata[:reason]).to eq("finals")
@@ -56,8 +53,6 @@ RSpec.describe CourseCalendars::SyncJob do
       expect(batch.jobs.order(:id).map { |job| GlobalID::Locator.locate(job.arguments["arguments"].first["_aj_globalid"]).id })
         .to eq(users.map(&:id).sort)
       expect(SolidQueue::Job.where(class_name: "CourseCalendars::BulkSyncFinishedJob")).to be_empty
-    ensure
-      described_class.queue_adapter = previous
     end
   end
 end

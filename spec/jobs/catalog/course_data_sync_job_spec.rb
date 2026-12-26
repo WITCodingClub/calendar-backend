@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::CourseDataSyncJob do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:term) { create(:term, uid: 202710, season: :fall, year: 2026) }
   let(:course) do
     create(:course,
@@ -50,8 +48,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
   end
 
   def stub_leopard_web(meeting_times, faculty: [])
-    allow(Catalog::LeopardWebClient).to receive(:get_active_terms)
-      .and_return([ { code: term.uid.to_s, description: term.name } ])
     allow(Catalog::LeopardWebClient).to receive(:get_class_details)
       .with(term: term.uid, course_reference_number: course.crn)
       .and_return(class_details(meeting_times: meeting_times, faculty: faculty))
@@ -86,11 +82,7 @@ RSpec.describe Catalog::CourseDataSyncJob do
   describe "details batch" do
     before { stub_leopard_web([ banner_meeting_time(room: "308") ]) }
 
-    it "puts the details jobs in one batch, which waits for them" do
-      # The :test adapter gives a job no batch, so the details job goes to the
-      # Solid Queue tables here, as in production.
-      previous = Catalog::CourseDetailsSyncJob.queue_adapter
-      Catalog::CourseDetailsSyncJob.queue_adapter = :solid_queue
+    it "puts the details jobs in one batch, which waits for them", solid_queue: Catalog::CourseDetailsSyncJob do
       described_class.perform_now(term_uids: [ term.uid ])
 
       batch = SolidQueue::Batch.last
@@ -98,21 +90,15 @@ RSpec.describe Catalog::CourseDataSyncJob do
       expect(batch.jobs.pluck(:class_name)).to eq([ "Catalog::CourseDetailsSyncJob" ])
       expect(batch).not_to be_finished
       expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob")).to be_empty
-    ensure
-      Catalog::CourseDetailsSyncJob.queue_adapter = previous
     end
 
-    it "still starts the embeddings backfill when a details job fails" do
-      previous = Catalog::CourseDetailsSyncJob.queue_adapter
-      Catalog::CourseDetailsSyncJob.queue_adapter = :solid_queue
+    it "still starts the embeddings backfill when a details job fails", solid_queue: Catalog::CourseDetailsSyncJob do
       described_class.perform_now(term_uids: [ term.uid ])
 
       SolidQueue::Batch.last.jobs.sole.failed_with(StandardError.new("Banner is down"))
 
       expect(SolidQueue::Batch.last).to be_finished
       expect(SolidQueue::Job.where(class_name: "Embeddings::BackfillJob").count).to eq(1)
-    ensure
-      Catalog::CourseDetailsSyncJob.queue_adapter = previous
     end
   end
 
@@ -294,13 +280,6 @@ RSpec.describe Catalog::CourseDataSyncJob do
   end
 
   describe "term selection" do
-    it "syncs the running and upcoming terms, not every term Banner lists" do
-      allow(Catalog::LeopardWebClient).to receive(:get_active_terms).and_raise("Banner should not be asked")
-      allow(Catalog::LeopardWebClient).to receive(:get_class_details).and_return(nil)
-
-      expect(Term.synced_uids).to include(term.uid)
-    end
-
     it "leaves out a term that has already ended" do
       old_term = create(:term, uid: 201710, season: :fall, year: 2016,
                         start_date: Date.new(2016, 9, 1), end_date: Date.new(2016, 12, 20))

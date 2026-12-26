@@ -7,8 +7,6 @@ RSpec.describe "Dashboard::ConnectedAccounts", type: :request do
 
   before { sign_in user }
 
-  after { Flipper.disable(FeatureFlags::MICROSOFT_GRAPH_CALENDAR) }
-
   def disconnect_path_for(credential)
     get dashboard_connected_accounts_path
     form = Nokogiri::HTML(response.body).at_css("form[action*='/dashboard/connected_accounts/'][action*='#{credential.public_id}']")
@@ -84,7 +82,7 @@ RSpec.describe "Dashboard::ConnectedAccounts", type: :request do
       it "does not show the Outlook section when only the flag is on", :microsoft_graph do
         Flipper.enable_actor(FeatureFlags::MICROSOFT_GRAPH_CALENDAR, user)
 
-        with_microsoft_client_unset { get dashboard_connected_accounts_path }
+        with_env(MicrosoftGraphHelpers::CONFIGURED_ENV.transform_values { nil }) { get dashboard_connected_accounts_path }
 
         expect(outlook_section).to be_nil
       end
@@ -261,12 +259,5 @@ RSpec.describe "Dashboard::ConnectedAccounts", type: :request do
       expect(flash[:notice]).to eq("Account disconnected.")
       expect(user.oauth_credentials.microsoft).to be_empty
     end
-  end
-
-  def with_microsoft_client_unset
-    original = MicrosoftGraphHelpers::CONFIGURED_ENV.keys.index_with { |key| ENV.delete(key) }
-    yield
-  ensure
-    original.each { |key, value| ENV[key] = value if value }
   end
 end

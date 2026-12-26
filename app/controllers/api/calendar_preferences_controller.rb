@@ -6,7 +6,7 @@ module Api
 
     authenticate_with_token
 
-    before_action :set_calendar_preference, only: [ :show, :update, :destroy ]
+    before_action :set_calendar_preference, only: [ :update, :destroy ]
 
     def index
       # One query for every preference the user has, split up here, instead
@@ -23,11 +23,6 @@ module Api
         event_types:     event_type_prefs.index_by(&:event_type).transform_values { |p| CalendarPreferenceSerializer.new(p).as_json },
         uni_cal_categories: uni_cal_cat_prefs.index_by(&:event_type).transform_values { |p| CalendarPreferenceSerializer.new(p).as_json }
       }
-    end
-
-    def show
-      authorize @calendar_preference
-      render json: CalendarPreferenceSerializer.new(@calendar_preference).as_json
     end
 
     def update
@@ -61,16 +56,10 @@ module Api
         return
       end
 
-      meeting_time = find_by_any_id(Course::MeetingTime.includes(course: :faculties), meeting_time_id)
+      enrolled     = Course::MeetingTime.joins(course: :enrollments).where(enrollments: { user_id: current_user.id })
+      meeting_time = find_by_any_id(enrolled.includes(course: :faculties), meeting_time_id)
 
       unless meeting_time
-        render_error "Meeting time not found", status: :not_found
-        return
-      end
-
-      unless Course::MeetingTime.joins(course: :enrollments)
-                                .where(enrollments: { user_id: current_user.id })
-                                .exists?(id: meeting_time.id)
         render_error "Meeting time not found", status: :not_found
         return
       end
@@ -85,7 +74,7 @@ module Api
     private
 
     def set_calendar_preference
-      @calendar_preference = Preferences::ScopeParam.find_or_initialize(current_user, params[:id] || params[:scope])
+      @calendar_preference = Preferences::ScopeParam.find_or_initialize(current_user, params[:id])
     end
   end
 end

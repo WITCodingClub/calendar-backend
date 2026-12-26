@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe Catalog::SectionLinksSync do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:now)     { Time.zone.local(2026, 11, 1, 12) }
   let(:term)    { create(:term, uid: 202720, season: :spring, year: 2027) }
   let(:lecture) { create(:course, term: term, crn: 20452, course_number: 4960, schedule_type: "LEC", is_section_linked: true, link_identifier: "A2") }

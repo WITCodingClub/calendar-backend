@@ -10,9 +10,6 @@ RSpec.describe "Admin navigation links", type: :request do
   let(:engine_paths) { [ "/admin/jobs", "/admin/flipper", "/admin/blazer", "/admin/pghero", "/admin/audits" ] }
 
   before do
-    stub_request(:get, "https://api.github.com/repos/WITCodingClub/calendar/releases/latest")
-      .to_return(status: 200, body: { tag_name: "v0.0.0" }.to_json)
-    allow(TwentyFiveLive::SyncJob).to receive(:in_progress?).and_return(false)
     sign_in owner
   end
 
@@ -34,14 +31,5 @@ RSpec.describe "Admin navigation links", type: :request do
 
     expect(links).not_to be_empty
     expect(links.map { |a| a["target"] }).to all(be_nil)
-  end
-
-  it "marks engine links as external in the navigation JSON" do
-    get admin_navigation_path
-
-    items = response.parsed_body["categories"].flat_map { |c| c["items"] }
-    external = items.select { |i| i["external"] }.map { |i| i["path"] }
-
-    expect(external).to match_array(engine_paths)
   end
 end

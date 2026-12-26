@@ -3,14 +3,8 @@
 require "rails_helper"
 
 RSpec.describe McpTools::ListTermElectives do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
   let(:term) { create(:term) }
-
-  def call(**arguments) = described_class.call(server_context: mcp_context(user), **arguments)
-
-  def text(result) = result.content.first[:text]
 
   before do
     list = create(:term_elective_list, term: term, school: "SCDS")

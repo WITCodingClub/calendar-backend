@@ -3,11 +3,7 @@
 require "rails_helper"
 
 RSpec.describe Preferences::Version do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
-
-  before { allow(CourseCalendars::SyncJob).to receive(:perform_later) }
 
   {
     title_template: "Saved title",

@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe McpTools::MyCalendarSettings do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:user) { create(:user) }
 
   def call = described_class.call(server_context: mcp_context(user))

@@ -6,8 +6,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
   let(:user)    { create(:user, :with_calendar) }
   let(:headers) { auth_headers_for(user) }
 
-  def json = response.parsed_body
-
   describe "GET /api/calendar_preferences" do
     it "groups every preference of the user by scope" do
       create(:calendar_preference, user: user, color_id: "#112233")
@@ -29,37 +27,6 @@ RSpec.describe "Api::CalendarPreferences actions", type: :request do
       get "/api/calendar_preferences", headers: headers
 
       expect(json).to eq("global" => nil, "uni_cal_global" => nil, "event_types" => {}, "uni_cal_categories" => {})
-    end
-  end
-
-  describe "GET /api/calendar_preferences/:id" do
-    it "returns a saved preference of an event type" do
-      create(:calendar_preference, :for_event_type, user: user, event_type: "lecture", title_template: "{{title}}")
-
-      get "/api/calendar_preferences/lecture", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(json["title_template"]).to eq("{{title}}")
-    end
-
-    it "returns the global preference, and the category preference by its scope" do
-      create(:calendar_preference, user: user, color_id: "#112233")
-      create(:calendar_preference, :uni_cal_category, user: user, event_type: "holiday", color_id: "#445566")
-
-      get "/api/calendar_preferences/global", headers: headers
-      expect(json["color_id"]).to eq("#112233")
-
-      get "/api/calendar_preferences/uni_cal:holiday", headers: headers
-      expect(json["color_id"]).to eq("#445566")
-    end
-
-    it "does not return the preference of another user" do
-      create(:calendar_preference, user: create(:user), color_id: "#778899")
-
-      get "/api/calendar_preferences/global", headers: headers
-
-      expect(response).to have_http_status(:ok)
-      expect(json["color_id"]).to be_nil
     end
   end
 

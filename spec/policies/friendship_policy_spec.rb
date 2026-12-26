@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe FriendshipPolicy do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:requester) { create(:user) }
   let(:addressee) { create(:user) }
   let(:stranger)  { create(:user) }
@@ -160,20 +158,6 @@ RSpec.describe FriendshipPolicy do
       expect(described_class.new(addressee, friendship).accept?).to be(true)
       travel 8.days do
         expect(described_class.new(addressee, friendship).accept?).to be(false)
-      end
-    end
-  end
-
-  describe "Scope" do
-    it "leaves out an expired friendship" do
-      kept    = create(:friendship, :accepted, requester: requester)
-      expired = create(:friendship, :accepted, :temporary, requester: requester)
-
-      travel 8.days do
-        resolved = described_class::Scope.new(requester, Friendship).resolve
-
-        expect(resolved).to include(kept)
-        expect(resolved).not_to include(expired)
       end
     end
   end

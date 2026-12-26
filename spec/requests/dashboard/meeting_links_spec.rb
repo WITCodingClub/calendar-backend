@@ -3,8 +3,6 @@
 require "rails_helper"
 
 RSpec.describe "Dashboard::MeetingLinks", type: :request do
-  include ActiveSupport::Testing::TimeHelpers
-
   let(:zone) { Time.zone }
   let(:user) { create(:user, :with_processed_courses) }
   let(:form) { { title: "Project check-in", starts_on: "2026-10-08", ends_on: "2026-10-16", duration_minutes: "30", expires_on: "2026-10-12" } }
@@ -12,8 +10,6 @@ RSpec.describe "Dashboard::MeetingLinks", type: :request do
   around { |example| travel_to(zone.local(2026, 10, 7, 12)) { example.run } }
 
   before { sign_in user }
-
-  after { Flipper.disable(FeatureFlags::MEETING_LINKS) }
 
   it "answers 404 while the flag is off" do
     get dashboard_meeting_links_path
@@ -117,14 +113,6 @@ RSpec.describe "Dashboard::MeetingLinks", type: :request do
 
       expect(MeetingLink.exists?(revoked.id)).to be(false)
       expect(flash[:notice]).to eq("Link deleted.")
-    end
-
-    it "deletes an expired link" do
-      link = create(:meeting_link, :expired, user: user)
-
-      delete dashboard_meeting_link_path(link.public_id, permanent: true)
-
-      expect(MeetingLink.exists?(link.id)).to be(false)
     end
 
     it "does not find another person's link" do

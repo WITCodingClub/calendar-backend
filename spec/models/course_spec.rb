@@ -54,7 +54,6 @@ RSpec.describe Course, type: :model do
 
     it { is_expected.to belong_to(:term) }
     it { is_expected.to have_many(:section_links).dependent(:delete_all) }
-    it { is_expected.to have_many(:banner_linked_courses).through(:section_links).source(:linked_course) }
     it { is_expected.to have_many(:course_faculties).dependent(:destroy) }
     it { is_expected.to have_many(:faculties).through(:course_faculties) }
     it { is_expected.to have_many(:meeting_times).class_name("Course::MeetingTime").dependent(:destroy) }
@@ -65,11 +64,6 @@ RSpec.describe Course, type: :model do
     it { is_expected.to have_one(:final_exam).dependent(:destroy) }
     it { is_expected.to normalize(:title).from("AGENTIC AI AND INTELLIGENT AGENTS").to("Agentic AI And Intelligent Agents") }
 
-    # allow_nil isn't checked here: the model validation allows a nil crn, but
-    # the courses.crn column is NOT NULL at the database level, so the model's
-    # allow_nil: true can never actually be exercised (a nil crn fails at the
-    # database before the validation would waive it). Worth a look as a
-    # possible model bug.
     it do
       expect(subject).to validate_uniqueness_of(:crn)
         .scoped_to(:term_id)
@@ -221,8 +215,6 @@ RSpec.describe Course, type: :model do
   end
 
   describe "#cross_listed_crns" do
-    let(:term) { create(:term) }
-
     it "lists the other active sections of the group in the same term" do
       section = create(:course, :cross_listed, term: term, crn: 16182)
       create(:course, :cross_listed, term: term, crn: 16211)

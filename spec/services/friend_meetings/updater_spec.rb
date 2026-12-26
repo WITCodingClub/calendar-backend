@@ -4,7 +4,6 @@ require "rails_helper"
 
 RSpec.describe FriendMeetings::Updater do
   include ActiveJob::TestHelper
-  include ActiveSupport::Testing::TimeHelpers
 
   let(:zone) { Time.find_zone!("America/New_York") }
   let(:meeting) do

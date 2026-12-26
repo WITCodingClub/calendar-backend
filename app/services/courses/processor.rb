@@ -7,7 +7,6 @@ module Courses
     def initialize(courses, user)
       @courses = courses
       @user = user
-      super()
     end
 
     # The most sections (CRN and term pairs) in one payload. A full-time
@@ -17,7 +16,7 @@ module Courses
     MAX_SECTIONS = 40
 
     def call
-      validate_courses_data!
+      validate!
       started_at = monotonic_now
 
       processed = []
@@ -56,10 +55,8 @@ module Courses
         term_uid = crn_and_term.last
         next if class_details[crn_and_term].nil? || term_cache.key?(term_uid.to_s)
 
-        raise Courses::InvalidTermError.new(
-          term_uid,
-          "Term with UID #{term_uid} not found. Please ensure Catalog::EnsureFutureTermsJob has run."
-        )
+        raise Courses::InvalidTermError,
+              "Term with UID #{term_uid} not found. Please ensure Catalog::EnsureFutureTermsJob has run."
       end
 
       # Load what the loop below reads for each course in one query each, so a
@@ -138,20 +135,13 @@ module Courses
               enrollment_flags[course.id] = false
             end
 
-            if course.persisted? && !course.new_record?
-              update_attrs = {}
-              update_attrs[:start_date] = start_date if start_date.present?
-              update_attrs[:end_date] = end_date if end_date.present?
+            update_attrs = {}
+            update_attrs[:start_date] = start_date if start_date.present?
+            update_attrs[:end_date] = end_date if end_date.present?
+            update_attrs[:title] = detailed_course_info[:title] if detailed_course_info[:title].present?
+            update_attrs.merge!(section.counts)
 
-              if detailed_course_info[:title].present?
-                new_title = Course.normalize_value_for(:title, detailed_course_info[:title])
-                update_attrs[:title] = new_title if course.title != new_title
-              end
-
-              update_attrs.merge!(section.counts)
-
-              course.update!(update_attrs) if update_attrs.any?
-            end
+            course.update!(update_attrs) if update_attrs.any?
 
             link_orphan_exam(orphan_exam_cache, course, term)
 
@@ -240,8 +230,6 @@ module Courses
                                 name: mt.building.name,
                                 abbreviation: mt.building.abbreviation
                               }
-                          else
-                              nil
                           end,
                 rooms: mt.rooms.map(&:formatted_number)
               }
@@ -270,7 +258,35 @@ module Courses
     # Checks the payload shape without calling Banner or writing anything.
     # Raises Courses::InvalidPayloadError when the payload is not valid.
     def validate!
-      validate_courses_data!
+      raise Courses::InvalidPayloadError, "courses cannot be nil" if courses.nil?
+      raise Courses::InvalidPayloadError, "courses must be an array" unless courses.is_a?(Array)
+      raise Courses::InvalidPayloadError, "courses cannot be empty" if courses.empty?
+
+      courses.each_with_index do |course_data, index|
+        unless course_data.is_a?(Hash)
+          raise Courses::InvalidPayloadError, "course at index #{index} must be a hash"
+        end
+
+        if course_data[:crn].blank?
+          raise Courses::InvalidPayloadError, "course at index #{index} missing required field: crn"
+        end
+
+        if course_data[:term].blank?
+          raise Courses::InvalidPayloadError, "course at index #{index} missing required field: term"
+        end
+
+        unless course_data[:term].to_s.match?(/^\d+$/)
+          raise Courses::InvalidPayloadError, "course at index #{index} has invalid term UID: #{course_data[:term]}"
+        end
+      end
+
+      # The same key as the grouping in #call, so the count matches the number
+      # of Banner lookups. "12345" and 12345 are two keys there, so they count
+      # twice here too.
+      sections = courses.map { |c| [ c[:crn], c[:term] ] }.uniq.size
+      return if sections <= MAX_SECTIONS
+
+      raise Courses::InvalidPayloadError, "A request can have at most #{MAX_SECTIONS} sections, got #{sections}"
     end
 
     private
@@ -301,11 +317,7 @@ module Courses
     end
 
     def link_orphan_exam(orphan_exam_cache, course, term)
-      orphan_exam = orphan_exam_cache[[ course.crn.to_s, term.id ]]
-      return unless orphan_exam
-
-      orphan_exam.update!(course: course)
-      Rails.logger.info("Linked FinalExam for CRN #{course.crn} to course #{course.id}")
+      orphan_exam_cache[[ course.crn.to_s, term.id ]]&.link_to!(course)
     end
 
     def monotonic_now
@@ -314,38 +326,6 @@ module Courses
 
     def elapsed_ms(since)
       ((monotonic_now - since) * 1000).round
-    end
-
-    def validate_courses_data!
-      raise Courses::InvalidPayloadError, "courses cannot be nil" if courses.nil?
-      raise Courses::InvalidPayloadError, "courses must be an array" unless courses.is_a?(Array)
-      raise Courses::InvalidPayloadError, "courses cannot be empty" if courses.empty?
-
-      courses.each_with_index do |course_data, index|
-        unless course_data.is_a?(Hash)
-          raise Courses::InvalidPayloadError, "course at index #{index} must be a hash"
-        end
-
-        if course_data[:crn].blank?
-          raise Courses::InvalidPayloadError, "course at index #{index} missing required field: crn"
-        end
-
-        if course_data[:term].blank?
-          raise Courses::InvalidPayloadError, "course at index #{index} missing required field: term"
-        end
-
-        unless course_data[:term].to_s.match?(/^\d+$/)
-          raise Courses::InvalidPayloadError, "course at index #{index} has invalid term UID: #{course_data[:term]}"
-        end
-      end
-
-      # The same key as the grouping in #call, so the count matches the number
-      # of Banner lookups. "12345" and 12345 are two keys there, so they count
-      # twice here too.
-      sections = courses.map { |c| [ c[:crn], c[:term] ] }.uniq.size
-      return if sections <= MAX_SECTIONS
-
-      raise Courses::InvalidPayloadError, "A request can have at most #{MAX_SECTIONS} sections, got #{sections}"
     end
 
     # Prefer structured meeting times from getFacultyMeetingTimes: correct room/time data

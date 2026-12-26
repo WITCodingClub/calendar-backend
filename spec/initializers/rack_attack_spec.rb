@@ -147,15 +147,6 @@ RSpec.describe Rack::Attack do
       expect(JSON.parse(body.join)["retry_after"]).to eq(3600 - (1_003_590 % 3600))
     end
 
-    it "sends no older RateLimit-Limit, RateLimit-Remaining, or RateLimit-Reset fields" do
-      env = Rack::MockRequest.env_for("/api/v1/catalog/terms")
-      env["rack.attack.match_data"] = { limit: 300, period: 60, count: 301, epoch_time: 1_000_020 }
-
-      _status, headers, _body = described_class.throttled_responder.call(Rack::Attack::Request.new(env))
-
-      expect(headers.keys.map(&:downcase)).not_to include("ratelimit-limit", "ratelimit-remaining", "ratelimit-reset")
-    end
-
     it "gives a blocked request a typed error body" do
       status, _headers, body = described_class.blocklisted_responder.call(nil)
 
@@ -285,9 +276,7 @@ RSpec.describe Rack::Attack do
       expect(described_class.throttles.keys.grep(%r{\Acalendar/})).to eq([ "calendar/token" ])
     end
 
-    it "serves many feeds to one IP address without a 429" do
-      original_store = Rack::Attack.cache.store
-      Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+    it "serves many feeds to one IP address without a 429", :rack_attack_memory_store do
       users = create_list(:user, 3)
       env = { "REMOTE_ADDR" => "5.6.7.8", "HTTP_USER_AGENT" => "Cozi-iCalendar-FeedReader" }
 
@@ -301,8 +290,6 @@ RSpec.describe Rack::Attack do
       end
 
       expect(statuses).to all(eq(200))
-    ensure
-      Rack::Attack.cache.store = original_store
     end
   end
 
@@ -383,9 +370,7 @@ RSpec.describe Rack::Attack do
       expect(key).not_to include("sample-token")
     end
 
-    it "answers 429 once a guest uses up the pick budget" do
-      original_store = Rack::Attack.cache.store
-      Rack::Attack.cache.store = ActiveSupport::Cache::MemoryStore.new
+    it "answers 429 once a guest uses up the pick budget", :rack_attack_memory_store do
       env = { "REMOTE_ADDR" => "5.6.7.8", "HTTP_USER_AGENT" => "Mozilla/5.0" }
       app = Rails.application
 
@@ -399,10 +384,6 @@ RSpec.describe Rack::Attack do
 
       expect(statuses.last).to eq(429)
       expect(statuses.first(5)).to all(satisfy { |status| status != 429 })
-    ensure
-      # Put back the FailOpenStore from the initializer. Rails.cache alone
-      # breaks the "cache store" examples that run after this one.
-      Rack::Attack.cache.store = original_store
     end
   end
 
@@ -500,16 +481,8 @@ RSpec.describe Rack::Attack do
     end
   end
 
-  describe "suspicious requests" do
+  describe "suspicious requests", :rack_attack_memory_store do
     let(:app) { ->(_env) { [ 200, {}, [ "ok" ] ] } }
-
-    around do |example|
-      original = described_class.cache.store
-      described_class.cache.store = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      described_class.cache.store = original
-    end
 
     def status_for(path)
       described_class.new(app).call(
@@ -621,15 +594,7 @@ RSpec.describe Rack::Attack do
     end
   end
 
-  describe ".semantic_search_throttled?" do
-    around do |example|
-      original = described_class.cache.store
-      described_class.cache.store = ActiveSupport::Cache::MemoryStore.new
-      example.run
-    ensure
-      described_class.cache.store = original
-    end
-
+  describe ".semantic_search_throttled?", :rack_attack_memory_store do
     def env_for(path, ip: "203.0.113.30")
       Rack::MockRequest.env_for(path, method: "POST", "REMOTE_ADDR" => ip)
     end

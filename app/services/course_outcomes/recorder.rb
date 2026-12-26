@@ -22,7 +22,6 @@ module CourseOutcomes
     def initialize(user, entries)
       @user = user
       @entries = entries
-      super()
     end
 
     # Returns one Result per term. Raises InvalidOutcomesError
@@ -39,19 +38,19 @@ module CourseOutcomes
     private
 
     def normalize
-      raise invalid("terms must be a non-empty list") unless entries.is_a?(Array) && entries.any?
-      raise invalid("terms can have at most #{MAX_TERMS} entries") if entries.size > MAX_TERMS
+      raise InvalidOutcomesError, "terms must be a non-empty list" unless entries.is_a?(Array) && entries.any?
+      raise InvalidOutcomesError, "terms can have at most #{MAX_TERMS} entries" if entries.size > MAX_TERMS
 
       seen = Set.new
       entries.each_with_index.map do |entry, index|
-        raise invalid("terms[#{index}] must be an object") unless entry.is_a?(Hash)
+        raise InvalidOutcomesError, "terms[#{index}] must be an object" unless entry.is_a?(Hash)
 
         entry = entry.with_indifferent_access
         uid = TermCode.parse(entry[:term])
         unless uid
-          raise invalid("terms[#{index}].term must be a term code or a term such as \"Fall 2025\"", code: "invalid_term")
+          raise InvalidOutcomesError.new("terms[#{index}].term must be a term code or a term such as \"Fall 2025\"", code: "invalid_term")
         end
-        raise invalid("Term #{uid} appears more than once") unless seen.add?(uid)
+        raise InvalidOutcomesError, "Term #{uid} appears more than once" unless seen.add?(uid)
 
         [ uid, normalize_courses(entry[:courses], index) ]
       end
@@ -59,20 +58,20 @@ module CourseOutcomes
 
     # Returns { crn => outcome }.
     def normalize_courses(courses, index)
-      raise invalid("terms[#{index}].courses must be a list") unless courses.is_a?(Array)
-      raise invalid("terms[#{index}].courses can have at most #{MAX_COURSES} entries") if courses.size > MAX_COURSES
+      raise InvalidOutcomesError, "terms[#{index}].courses must be a list" unless courses.is_a?(Array)
+      raise InvalidOutcomesError, "terms[#{index}].courses can have at most #{MAX_COURSES} entries" if courses.size > MAX_COURSES
 
       courses.each_with_index.to_h do |course, position|
         field = "terms[#{index}].courses[#{position}]"
-        raise invalid("#{field} must be an object") unless course.is_a?(Hash)
+        raise InvalidOutcomesError, "#{field} must be an object" unless course.is_a?(Hash)
 
         course = course.with_indifferent_access
         crn = course[:crn].to_s.strip
-        raise invalid("#{field}.crn must be a number") unless crn.match?(/\A\d{1,10}\z/)
+        raise InvalidOutcomesError, "#{field}.crn must be a number" unless crn.match?(/\A\d{1,10}\z/)
 
         outcome = course[:outcome].to_s
         unless CourseOutcome::OUTCOMES.value?(outcome)
-          raise invalid("#{field}.outcome must be one of: #{CourseOutcome::OUTCOMES.values.join(', ')}")
+          raise InvalidOutcomesError, "#{field}.outcome must be one of: #{CourseOutcome::OUTCOMES.values.join(', ')}"
         end
 
         [ crn.to_i, outcome ]
@@ -97,10 +96,6 @@ module CourseOutcomes
 
     def enrolled_crns(term, crns)
       Course.where(term: term, crn: crns).where(id: user.enrollments.select(:course_id)).pluck(:crn)
-    end
-
-    def invalid(message, code: "invalid_outcome")
-      InvalidOutcomesError.new(message, code: code)
     end
   end
 end
