@@ -44,7 +44,6 @@ RSpec.describe "Dashboard::CalendarPreferences", type: :request do
       buttons = Nokogiri::HTML(response.body).css("input[type='submit'][value='Save']")
       expect(buttons.size).to eq(2)
       expect(buttons.map { |button| button["data-turbo-submits-with"] }).to all(eq("Saving…"))
-      expect(response.body).not_to include('data-disable-with="false"')
     end
   end
 

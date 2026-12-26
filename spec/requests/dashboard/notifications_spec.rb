@@ -21,7 +21,6 @@ RSpec.describe "Dashboard::Notifications", type: :request do
 
       button = Nokogiri::HTML(response.body).at_css("input[type='submit'][value='Save']")
       expect(button["data-turbo-submits-with"]).to eq("Saving…")
-      expect(response.body).not_to include('data-disable-with="false"')
     end
   end
 

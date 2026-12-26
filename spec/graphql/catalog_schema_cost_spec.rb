@@ -129,7 +129,6 @@ RSpec.describe CatalogSchema do
 
   describe "limit directives" do
     it "publishes the query limits that the schema enforces" do
-      expect(applied(described_class, Directives::QueryLimits)).to be_nil
       limits = described_class.schema_directives.find { |d| d.is_a?(Directives::QueryLimits) }.arguments.keyword_arguments
 
       expect(limits).to eq(

@@ -52,7 +52,7 @@ RSpec.describe DegreeRequirements::PdfCatalog::CourseLeafParser do
   end
 
   it "ends a plan with no total at the first year of the next plan" do
-    text = file_fixture("degree_requirements/pdf/courseleaf.txt").read.sub(/^ +Total Credits +24\n/, "")
+    text = file_fixture("degree_requirements/pdf/courseleaf.txt").read.sub(/^ +Total Credits +24(?=\f)/, "")
 
     plans = described_class.call(text)
 

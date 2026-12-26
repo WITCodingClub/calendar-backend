@@ -19,7 +19,7 @@ RSpec.describe McpTools::Scopes do
   end
 
   describe ".expand" do
-    it "turns the legacy read scope into every read scope" do
+    it "turns the legacy read scope into the read scopes from before the split" do
       expect(described_class.expand("read")).to match_array(described_class::LEGACY_READ_SCOPES)
     end
 

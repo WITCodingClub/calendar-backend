@@ -21,7 +21,7 @@ RSpec.describe MicrosoftGraph::EventDeleteJob, :microsoft_graph do
   end
 
   it "does nothing for a Google credential" do
-    google = create(:oauth_credential)
+    google = create(:oauth_credential, token_expires_at: 1.hour.from_now)
 
     expect { described_class.perform_now(google.id, "AAMkSyntheticEvent1") }.not_to raise_error
   end

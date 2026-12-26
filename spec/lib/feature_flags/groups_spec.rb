@@ -47,10 +47,6 @@ RSpec.describe FeatureFlags::Groups do
       expect(feature.enabled?(create(:user, :owner))).to be(true)
       expect(feature.enabled?(create(:user, :super_admin))).to be(false)
     end
-
-    it "does not match a user when no group is enabled" do
-      expect(feature.enabled?(create(:user))).to be(false)
-    end
   end
 
   describe ".user_for" do

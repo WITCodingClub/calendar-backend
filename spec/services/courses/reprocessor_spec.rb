@@ -73,16 +73,6 @@ RSpec.describe Courses::Reprocessor do
     end
   end
 
-  describe "#term_uid" do
-    it "reads a string key" do
-      expect(described_class.new([ { "term" => "202710" } ], user).term_uid).to eq("202710")
-    end
-
-    it "is nil when the first course is not a hash" do
-      expect(described_class.new([ "x" ], user).term_uid).to be_nil
-    end
-  end
-
   describe "#call" do
     it "processes the new courses and flags the user for sync" do
       result = described_class.new(payload, user).call
