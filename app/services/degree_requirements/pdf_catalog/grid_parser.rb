@@ -80,9 +80,6 @@ module DegreeRequirements
         cells = Array.new(columns.size)
         rows = Hash.new { |hash, key| hash[key] = [] }
         year = 1
-        # The total rows. Their numbers are not used: some print a grand total
-        # in a semester column.
-        totals = []
         # The column starts before the last page break, and the columns
         # with a code on this page so far.
         page_base = nil
@@ -112,9 +109,10 @@ module DegreeRequirements
           end
           next if body.empty?
 
+          # Total numbers are not used: some rows print a grand total in a
+          # semester column.
           if total_line?(body, labelled_totals)
             flush_all(cells, rows, year, seasons)
-            totals << line
             year += 1
             next
           end
@@ -129,14 +127,12 @@ module DegreeRequirements
         # Each year ends with a total row, but the last year of a graduate
         # plan can have none. Rows after the last total with no course in
         # them are text under the table, such as a "FACULTY" heading.
-        trailing = items.select { |item| item.year_index > totals.size }
-        items -= trailing if totals.any? && trailing.none? { |item| item.kind != "placeholder" }
+        trailing = items.select { |item| item.year_index >= year }
+        items -= trailing if year > 1 && trailing.none? { |item| item.kind != "placeholder" }
         return [ nil, index ] if items.empty?
 
-        plan = ProgramPageParser::Plan.new(name: plan_name(title), years: items.map(&:year_index).max,
-                                           accelerated: title.to_s.match?(/three[\s-]year|accelerated/i),
-                                           total_credits: ItemBuilder.total_credits(items), items: items)
-        [ Program.new(title: title, code: title.to_s[/\(([A-Z]{2,6})\)\s*\z/, 1], page: page_of(header_index), plan: plan,
+        plan = ItemBuilder.plan(plan_name(title), items, accelerated: title.to_s.match?(/three[\s-]year|accelerated/i))
+        [ Program.new(title: title, code: title.to_s[/\(([A-Z]{2,6})\)\s*\z/, 1], page: PdfCatalog.page_of(@lines, header_index), plan: plan,
                       lines: header_index..(index - 1)), index ]
       end
 
@@ -312,7 +308,7 @@ module DegreeRequirements
 
         cells[column] = nil
         season = seasons[column] || "fall"
-        key = [ year, %w[fall spring summer].index(season) || column ]
+        key = [ year, %w[fall spring summer].index(season) ]
         code, title = ItemBuilder.split_choice(cell[:code], cell[:title].join(" "))
         rows[key].concat(ItemBuilder.build(code, title, cell[:credits], year_index: year, season: season))
       end
@@ -364,11 +360,6 @@ module DegreeRequirements
             [ [ text, x ] ]
           end
         end
-      end
-
-      def page_of(index)
-        @page_starts ||= @lines.each_index.select { |i| @lines[i].include?("\f") }
-        1 + @page_starts.count { |start| start <= index }
       end
 
       # A page footer: "2015-2016 Academic Catalog 124", or a page number

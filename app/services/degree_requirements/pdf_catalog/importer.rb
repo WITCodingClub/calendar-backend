@@ -24,10 +24,9 @@ module DegreeRequirements
       # change to PlanWriter or SharedElectives needs its own rake task.
       VERSION = 5
 
-      def initialize(catalog_year, client: CatalogSiteClient.new, matcher: nil)
+      def initialize(catalog_year, client: CatalogSiteClient.new)
         @catalog_year = catalog_year
         @client = client
-        @matcher = matcher
         @stats = Hash.new(0)
       end
 
@@ -96,7 +95,7 @@ module DegreeRequirements
       # { DegreeProgram => [PdfCatalog::Program, ...] } and the titles with no
       # match. A program the PDF prints twice keeps the first copy of each plan.
       def match(programs)
-        matcher = @matcher || ProgramMatcher.new
+        matcher = ProgramMatcher.new
         unmatched = []
         matched = programs.each_with_object({}) do |program, by_program|
           degree_program = matcher.call(program)

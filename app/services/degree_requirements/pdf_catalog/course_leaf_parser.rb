@@ -132,9 +132,7 @@ module DegreeRequirements
         name = plan[:name] || "Plan of Study"
         Program.new(title: program_name(plan[:page], plan[:heading]), code: nil, page: plan[:page],
                     lines: plan[:first_line]..(plan[:last_line] || plan[:first_line]),
-                    plan: ProgramPageParser::Plan.new(name: name, years: items.map(&:year_index).max,
-                                                      accelerated: name.match?(/three[\s-]year|3[\s-]year|accelerated/i),
-                                                      total_credits: ItemBuilder.total_credits(items), items: items))
+                    plan: ItemBuilder.plan(name, items, accelerated: name.match?(/three[\s-]year|3[\s-]year|accelerated/i)))
       end
 
       def items_for(row)

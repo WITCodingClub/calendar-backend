@@ -6,8 +6,6 @@ module DegreeRequirements
   # 2019-2020 it is a flat A-Z list. A link with no list under it is a
   # program in both shapes. A department link has its programs under it.
   class ProgramIndexParser
-    require "nokogiri"
-
     Entry = Data.define(:name, :path, :slug, :kind, :level, :parent_name)
 
     CONTAINERS = "#textcontainer, #minorstextcontainer"
@@ -70,7 +68,7 @@ module DegreeRequirements
           next if link.nil? || li.at_css("ul")
 
           path = program_path(link["href"])
-          names[path] << link.text.gsub(/[[:space:]]+/, " ").strip unless path.nil?
+          names[path] << link.text.squish unless path.nil?
         end
       end
       names.map { |path, list| [ best_name(list.uniq, path), path ] }

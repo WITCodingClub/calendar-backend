@@ -21,11 +21,10 @@ module DegreeRequirements
             title: item.label.truncate(255), min_credits: item.min_credits, max_credits: item.max_credits,
             created_at: now, updated_at: now }
         end
-        return 0 if rows.empty?
+        return if rows.empty?
 
-        inserted = CatalogYearCourse.insert_all(rows, unique_by: :idx_catalog_year_courses_unique).length
+        CatalogYearCourse.insert_all(rows, unique_by: :idx_catalog_year_courses_unique)
         CatalogYearCourse.link_catalog_courses
-        inserted
       end
     end
   end

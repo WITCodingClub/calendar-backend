@@ -2,19 +2,14 @@
 
 module FinalsSchedules
   # Parses a finals PDF and saves one FinalExam per CRN for the term.
-  #
-  # With dry_run: true, the service makes the same changes in a transaction
-  # and rolls it back. The result then shows what an upload would change.
   class Parser < ApplicationService
     TRACKED_ATTRIBUTES = %w[exam_date start_time end_time location combined_crns].freeze
 
-    attr_reader :pdf_content, :term, :dry_run
+    attr_reader :pdf_content, :term
 
-    def initialize(pdf_content:, term:, dry_run: false)
+    def initialize(pdf_content:, term:)
       @pdf_content = pdf_content
       @term        = term
-      @dry_run     = dry_run
-      super()
     end
 
     def call
@@ -22,7 +17,7 @@ module FinalsSchedules
 
       parser  = TableParser.new
       entries = parser.parse(::PdfText.extract(pdf_content))
-      results = dry_run ? rolled_back { process_exam_entries(entries) } : process_exam_entries(entries)
+      results = process_exam_entries(entries)
 
       {
         total:         entries.count,
@@ -32,8 +27,6 @@ module FinalsSchedules
         linked:        results[:linked],
         orphan:        results[:orphan],
         rooms_created: results[:rooms_created],
-        changes:       results[:changes],
-        stale_crns:    FinalExam.where(term: term).where.not(crn: entries.pluck(:crn)).order(:crn).pluck(:crn),
         errors:        parser.warnings + results[:errors]
       }
     end
@@ -41,28 +34,16 @@ module FinalsSchedules
     private
 
     def validate!
-      raise ArgumentError, "PDF content is required"      if pdf_content.blank?
-      raise ArgumentError, "Term is required"             unless term.is_a?(Term)
-      raise ArgumentError, "PDF content must be a string" unless pdf_content.is_a?(String)
-    end
-
-    def rolled_back
-      result = nil
-      ActiveRecord::Base.transaction do
-        result = yield
-        raise ActiveRecord::Rollback
-      end
-      result
+      raise ArgumentError, "PDF content is required" if pdf_content.blank?
     end
 
     def process_exam_entries(entries)
       created = updated = unchanged = linked = orphan = rooms_created = 0
-      errors  = []
-      changes = []
+      errors = []
 
       entries.each do |entry|
-        # A savepoint for each entry: in a dry run, one database error rolls
-        # back only this entry, not the transaction that the others share.
+        # A transaction for each entry: a database error rolls back only this
+        # entry. requires_new makes it a savepoint inside an open transaction.
         ActiveRecord::Base.transaction(requires_new: true) do
           rooms_created += ExamRooms.create_missing_rooms!(entry[:location])
 
@@ -92,7 +73,6 @@ module FinalsSchedules
               unchanged += 1
             end
             course ? linked += 1 : orphan += 1
-            changes << { crn: entry[:crn], action: was_new ? :create : :update, changes: diff } if was_new || diff.any?
           else
             errors << "Failed to save final exam for CRN #{entry[:crn]}: #{final_exam.errors.full_messages.join(', ')}"
           end
@@ -103,7 +83,7 @@ module FinalsSchedules
       end
 
       { created: created, updated: updated, unchanged: unchanged, linked: linked, orphan: orphan,
-        rooms_created: rooms_created, changes: changes, errors: errors }
+        rooms_created: rooms_created, errors: errors }
     end
   end
 end

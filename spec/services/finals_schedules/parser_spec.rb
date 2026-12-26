@@ -22,16 +22,6 @@ RSpec.describe FinalsSchedules::Parser do
       expect { described_class.call(pdf_content: "", term: term) }
         .to raise_error(ArgumentError, "PDF content is required")
     end
-
-    it "requires a Term" do
-      expect { described_class.call(pdf_content: "x", term: nil) }
-        .to raise_error(ArgumentError, "Term is required")
-    end
-
-    it "requires a string" do
-      expect { described_class.call(pdf_content: [ 1 ], term: term) }
-        .to raise_error(ArgumentError, "PDF content must be a string")
-    end
   end
 
   describe "#call" do
@@ -44,20 +34,11 @@ RSpec.describe FinalsSchedules::Parser do
 
       result = described_class.call(pdf_content: "%PDF", term: term)
 
-      expect(result).to include(total: 2, created: 2, updated: 0, unchanged: 0, linked: 1, orphan: 1, errors: [], stale_crns: [])
+      expect(result).to include(total: 2, created: 2, updated: 0, unchanged: 0, linked: 1, orphan: 1, errors: [])
       exam = FinalExam.find_by!(crn: 10_061, term: term)
       expect(exam).to have_attributes(
         course: course, exam_date: Date.new(2026, 4, 10), start_time: 1015, end_time: 1215,
         location: "ZQXB 205", combined_crns: [ 10_061 ]
-      )
-    end
-
-    it "lists each new exam in the changes" do
-      result = described_class.call(pdf_content: "%PDF", term: term)
-
-      expect(result[:changes]).to contain_exactly(
-        include(crn: 10_061, action: :create, changes: include("location" => [ nil, "ZQXB 205" ])),
-        include(crn: 10_062, action: :create)
       )
     end
 
@@ -88,16 +69,13 @@ RSpec.describe FinalsSchedules::Parser do
       expect(result[:errors]).to contain_exactly(a_string_including("Row has no exam date and time"))
     end
 
-    it "counts only changed exams as updated on a second run and lists only real changes" do
+    it "counts only changed exams as updated on a second run" do
       described_class.call(pdf_content: "%PDF", term: term)
       FinalExam.find_by!(crn: 10_062, term: term).update!(start_time: 800, end_time: 1000)
 
       result = described_class.call(pdf_content: "%PDF", term: term)
 
       expect(result).to include(created: 0, updated: 1, unchanged: 1)
-      expect(result[:changes]).to contain_exactly(
-        { crn: 10_062, action: :update, changes: { "start_time" => [ 800, 1500 ], "end_time" => [ 1000, 1700 ] } }
-      )
       expect(FinalExam.where(term: term).count).to eq(2)
     end
 
@@ -108,38 +86,24 @@ RSpec.describe FinalsSchedules::Parser do
       result = described_class.call(pdf_content: "%PDF", term: term)
 
       expect(result).to include(updated: 0, unchanged: 2, linked: 1)
-      expect(result[:changes]).to be_empty
     end
 
-    it "lists stored exams that the PDF no longer has, and keeps them" do
+    it "keeps stored exams that the PDF no longer has" do
       create(:final_exam, term: term, crn: 10_099)
 
-      result = described_class.call(pdf_content: "%PDF", term: term)
+      described_class.call(pdf_content: "%PDF", term: term)
 
-      expect(result[:stale_crns]).to eq([ 10_099 ])
       expect(FinalExam.exists?(term: term, crn: 10_099)).to be(true)
     end
 
-    it "saves nothing in a dry run but reports the same result" do
-      create(:final_exam, term: term, crn: 10_061, exam_date: Date.new(2026, 4, 1), start_time: 800, end_time: 1000)
-
-      result = described_class.call(pdf_content: "%PDF", term: term, dry_run: true)
-
-      expect(result).to include(total: 2, created: 1, updated: 1, unchanged: 0, rooms_created: 2)
-      expect(result[:changes].map { |c| c[:crn] }).to contain_exactly(10_061, 10_062)
-      expect(FinalExam.where(term: term).pluck(:crn)).to eq([ 10_061 ])
-      expect(FinalExam.find_by!(crn: 10_061).start_time).to eq(800)
-      expect(building.rooms).to be_empty
-    end
-
-    it "keeps going in a dry run after a database error on one entry" do
+    it "rolls back only the entry with a database error" do
       allow(Rails.error).to receive(:report)
       allow(Course).to receive(:find_by).and_wrap_original do |original, **args|
         ActiveRecord::Base.connection.execute("SELECT 1/0") if args[:crn] == 10_061
         original.call(**args)
       end
 
-      result = described_class.call(pdf_content: "%PDF", term: term, dry_run: true)
+      result = described_class.call(pdf_content: "%PDF", term: term)
 
       expect(result[:errors]).to contain_exactly(a_string_including("Error processing CRN 10061"))
       expect(result).to include(created: 1)

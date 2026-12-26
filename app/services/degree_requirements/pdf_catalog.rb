@@ -39,6 +39,9 @@ module DegreeRequirements
 
     module_function
 
+    # The 1-based PDF page of lines[index]. A form feed starts a page.
+    def page_of(lines, index) = 1 + lines[0..index].count { |line| line.include?("\f") }
+
     def url_for(start_year)
       file = FILES[start_year]
       file && "#{SITE_URL}/previous-catalogs/#{file}"

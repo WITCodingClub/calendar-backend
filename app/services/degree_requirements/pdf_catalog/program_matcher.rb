@@ -26,7 +26,8 @@ module DegreeRequirements
         \bconcentration\b | \bminor\b | \bcertificate\b | \bprofessional\b
       /xi
 
-      def initialize(programs = DegreeProgram.all.to_a)
+      def initialize
+        programs = DegreeProgram.all.to_a
         @by_key = programs.group_by { |program| [ self.class.subject(program.name), program.kind ] }
         @by_subject = programs.group_by { |program| self.class.subject(program.name) }
       end

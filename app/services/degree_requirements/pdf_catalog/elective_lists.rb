@@ -65,22 +65,19 @@ module DegreeRequirements
       MAX_DISTANCE = 300
       # The most lines between two plans of one run (see reachable?).
       PLAN_RUN_GAP = 60
-      # "The Advanced Security Elective courses may include: COMP3800".
-      MIN_COURSES = 1
-
       def self.call(text, programs) = new(text, programs).call
 
       def initialize(text, programs)
         @lines = text.to_s.split("\n").map { |line| line.delete("\f") }
         @programs = programs
-        @spans = programs.filter_map(&:lines).uniq
+        @spans = programs.map(&:lines).uniq
         @plan_lines = Set.new(@spans.flat_map(&:to_a))
       end
 
       # The programs, each with its lists and its slots linked to them.
       def call
         lists = find_lists
-        @programs.map { |program| program.lines ? link(program, lists) : program }
+        @programs.map { |program| link(program, lists) }
       end
 
       private
@@ -99,9 +96,8 @@ module DegreeRequirements
         groups = near.map { |list| list[:group] }.reject { |group| SharedElectives.rule_for(group.name) }
         return program if groups.empty?
 
-        plan = program.plan.with(items: program.plan.items.map { |item| shared?(item) ? item : item.with(group_index: nil) })
-        linked = PlaceholderLinker.call([ plan ], groups).first
-        linked = linked.with(items: linked.items.zip(plan.items).map { |item, before| shared?(before) ? before : item })
+        linked = PlaceholderLinker.call([ program.plan ], groups).first
+        linked = linked.with(items: linked.items.zip(program.plan.items).map { |item, before| shared?(before) ? before : item })
 
         used = linked.items.filter_map(&:group_index).uniq.sort
         return program if used.empty?
@@ -187,8 +183,6 @@ module DegreeRequirements
         end
 
         codes.uniq!
-        return [ nil, last_row + 1 ] if codes.size < MIN_COURSES
-
         context = context_before(start, previous_end)
         # A plan that no parser reads: "Elective   Technical Elective (4 credits)"
         # over "MATH1005   Math A (3 credits)".
