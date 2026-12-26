@@ -50,6 +50,9 @@ public/*.webp
 # Ignore key files for decrypting credentials and more.
 /config/credentials/*.key
 
+# The Google service account key of the risc:* tasks (Risc::StreamClient).
+/config/service_account_key.json
+
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
