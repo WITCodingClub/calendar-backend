@@ -5,9 +5,6 @@ require "rails_helper"
 RSpec.describe Faculties::Directory, type: :service do
   let(:base_url) { Faculties::Directory::BASE_URL }
 
-  # HttpFetcher waits between retries. A spec has no need to wait.
-  before { stub_const("HttpFetcher::RETRY_OPTIONS", HttpFetcher::RETRY_OPTIONS.merge(interval: 0)) }
-
   def stub_page(page:, fixture:, status: 200, employee_type: "All")
     stub_request(:get, base_url)
       .with(query: hash_including("page" => page.to_s, "employee_type" => employee_type))

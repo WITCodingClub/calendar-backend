@@ -26,16 +26,6 @@ RSpec.describe "My programs", :degree_planning, type: :system do
     visit dashboard_programs_path
   end
 
-  # Saves a screenshot for the pull request when SCREENSHOTS is set.
-  def screenshot(name, selector = "main")
-    return unless ENV["SCREENSHOTS"]
-
-    # A tall window, so the element is not cut off at the bottom of the screen.
-    page.current_window.resize_to(1280, 3000)
-    page.save_screenshot(Rails.root.join("tmp/screenshots/#{name}.png").to_s, selector: selector)
-    page.current_window.resize_to(1280, 800)
-  end
-
   it "shows the plan of a major against real terms" do
     expect(page).to have_text("not an official degree audit")
     card = find("#program-#{major.public_id}")
@@ -44,7 +34,6 @@ RSpec.describe "My programs", :degree_planning, type: :system do
 
     expect(card).to have_text("Year 3, fall: Fall 2027")
     expect(card).to have_text("WDGT 3000")
-    screenshot("my-programs", "#program-#{major.public_id}")
   end
 
   it "confirms the assumed plan, then picks another plan" do
@@ -75,7 +64,6 @@ RSpec.describe "My programs", :degree_planning, type: :system do
       expect(page).to have_text("Courses it adds")
       expect(page).to have_text("Gear Electives: pick 1")
     end
-    screenshot("my-programs-planned", "#planned-programs")
 
     accept_confirm { click_button("Remove Gear Minor") }
 
@@ -100,7 +88,6 @@ RSpec.describe "My programs", :degree_planning, type: :system do
       expect(page).to have_css("#pathway-#{pathway.slug}")
       expect(page).to have_text("part of #{pathway.name}")
     end
-    screenshot("my-programs-pathway", "#planned-programs")
 
     accept_confirm { click_button("Remove #{pathway.name}") }
 
