@@ -59,7 +59,6 @@ class CatalogCourse < ApplicationRecord
   belongs_to :source_term, class_name: "Term", optional: true
 
   has_many :course_prerequisites, dependent: :delete_all
-  has_many :prerequisite_courses, through: :course_prerequisites, source: :required_catalog_course
   # The prerequisite rows of other courses that name this one.
   has_many :required_by, class_name: "CoursePrerequisite", foreign_key: :required_catalog_course_id,
                          inverse_of: :required_catalog_course, dependent: :nullify

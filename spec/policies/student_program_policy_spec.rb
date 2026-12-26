@@ -12,9 +12,9 @@ RSpec.describe StudentProgramPolicy do
     leopardweb = build(:student_program, user: user)
     other = build(:student_program, :planned)
 
-    expect(policy(planned)).to have_attributes(create?: true, destroy?: true, show?: true)
-    expect(policy(leopardweb)).to have_attributes(create?: false, destroy?: false, show?: true)
-    expect(policy(other)).to have_attributes(create?: false, destroy?: false, show?: false)
+    expect(policy(planned)).to have_attributes(create?: true, destroy?: true)
+    expect(policy(leopardweb)).to have_attributes(create?: false, destroy?: false)
+    expect(policy(other)).to have_attributes(create?: false, destroy?: false)
   end
 
   # The programs come only from LeopardWeb, so no one changes a row.

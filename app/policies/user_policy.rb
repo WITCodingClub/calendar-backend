@@ -3,7 +3,6 @@
 class UserPolicy < ApplicationPolicy
   def index?   = admin?
   def show?    = record == user || admin?
-  def create?  = admin?
   def update?  = record == user || super_admin?
   def destroy? = can_perform_destructive_action?
 

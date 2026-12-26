@@ -73,10 +73,6 @@ class Faculty < ApplicationRecord
     display_name.presence || [ first_name, middle_name, last_name ].compact.join(" ").squish
   end
 
-  def formal_name
-    [ title.presence, first_name, middle_name, last_name ].compact.join(" ").squish
-  end
-
   def initials
     "#{first_name[0]}#{last_name[0]}"
   end

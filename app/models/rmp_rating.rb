@@ -46,7 +46,6 @@ class RmpRating < ApplicationRecord
 
   validates :rmp_id, presence: true, uniqueness: true
 
-  scope :recent,   -> { order(rating_date: :desc) }
   scope :positive, -> { where(clarity_rating: 4..) }
   scope :negative, -> { where(clarity_rating: ..2) }
 

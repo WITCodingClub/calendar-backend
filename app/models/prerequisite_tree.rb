@@ -9,8 +9,6 @@
 # Every reader of the tree walks it through this object, so a new node type
 # changes this file and the readers that give it a meaning.
 class PrerequisiteTree
-  GROUPS = %w[and or].freeze
-
   attr_reader :root
 
   # root: the tree, or nil for a course with no prerequisites.
@@ -57,8 +55,6 @@ class PrerequisiteTree
 
     yield(node, operands(node).map { |operand| fold(operand, depth + 1, &block) }, depth)
   end
-
-  def group?(node) = GROUPS.include?(node["type"])
 
   private
 

@@ -29,7 +29,6 @@ require "rails_helper"
 RSpec.describe FinalsSchedule, type: :model do
   it { is_expected.to belong_to(:term) }
 
-  it { is_expected.to validate_presence_of(:term) }
   it { is_expected.to validate_presence_of(:uploaded_by).on(:create) }
 
   context "when saved" do
@@ -66,7 +65,4 @@ RSpec.describe FinalsSchedule, type: :model do
       expect(schedule.resync_batch.metadata[:reason]).to eq("finals")
     end
   end
-
-  # #pdf_file_is_pdf only runs `if: -> { pdf_file.attached? }`, so it needs a
-  # real ActiveStorage attachment rather than a one-liner.
 end

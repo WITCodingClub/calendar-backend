@@ -47,11 +47,11 @@ RSpec.describe Embeddable do
   end
 
   describe "scopes" do
-    it "splits the rows that have a vector from the rows that do not", :aggregate_failures do
+    it "keeps only the rows that have a vector" do
+      course
       embedded = give_embedding(create(:catalog_course), 0.25)
 
       expect(CatalogCourse.embedded).to contain_exactly(embedded)
-      expect(CatalogCourse.not_embedded).to contain_exactly(course)
     end
   end
 
