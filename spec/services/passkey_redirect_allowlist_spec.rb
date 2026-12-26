@@ -32,6 +32,28 @@ RSpec.describe PasskeyRedirectAllowlist do
     end
   end
 
+  context "with nothing configured in production" do
+    before { allow(Rails).to receive(:env).and_return(ActiveSupport::EnvironmentInquirer.new("production")) }
+
+    it "accepts the published extension in each browser" do
+      expect(described_class::PUBLISHED).to all(satisfy { |uri| allows?(uri) })
+      # Firefox makes the host from the add-on id in the extension's manifest.
+      expect(described_class::PUBLISHED.last).to include(Digest::SHA1.hexdigest("wit-calendar@witcc.dev"))
+    end
+
+    it "refuses any other extension" do
+      expect(allows?("https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/")).to be(false)
+      expect(allows?("https://7145dcff.extensions.allizom.org/")).to be(false)
+    end
+
+    it "refuses any other extension when the list has no valid address" do
+      allow(ENV).to receive(:[]).and_call_original
+      allow(ENV).to receive(:[]).with("PASSKEY_REDIRECT_URIS").and_return("not a uri")
+
+      expect(allows?("https://abcdefghijklmnopabcdefghijklmnop.chromiumapp.org/")).to be(false)
+    end
+  end
+
   context "with an explicit list" do
     before do
       allow(ENV).to receive(:[]).and_call_original
