@@ -10,7 +10,7 @@ namespace :catalog do
     # DRY_RUN=0 or false runs for real. Only a true value prints the plan.
     if ActiveModel::Type::Boolean.new.cast(ENV["DRY_RUN"])
       # One request for the term list. The plan is the same one the job builds.
-      plan = Catalog::BannerThrottle.with_budget(:job) { Catalog::ReimportPlan.new(from: from, to: to).call }
+      plan = Catalog::ReimportPlan.new(from: from, to: to).call
 
       puts "Would import #{plan.term_uids.size} terms, newest first:"
       plan.term_uids.each { |uid| puts "  #{uid}" }

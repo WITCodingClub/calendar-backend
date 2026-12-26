@@ -37,7 +37,6 @@ class FriendGroup < ApplicationRecord
 
   belongs_to :user
   has_many :memberships, class_name: "FriendGroupMembership", dependent: :destroy, inverse_of: :friend_group
-  has_many :friendships, through: :memberships
   has_many :opt_outs, class_name: "FriendGroupOptOut", dependent: :delete_all, inverse_of: :friend_group
 
   # A group with an end date in the past is gone for the owner (Expirable).
@@ -136,12 +135,6 @@ class FriendGroup < ApplicationRecord
     else
       memberships.find_by(friendship_id: other_user.accepted_friendships.select(:id))
     end
-  end
-
-  # True when other_user is in the group through an accepted friendship with
-  # the owner, with any status.
-  def member?(other_user)
-    membership_for(other_user).present?
   end
 
   # Raised when some member ids are not accepted friends of the owner.

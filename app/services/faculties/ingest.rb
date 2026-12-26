@@ -21,7 +21,6 @@ module Faculties
       @raw_faculty = Array(raw_faculty)
       @faculty_cache = options[:faculty] || {}
       @existing_course_faculties = options[:existing_course_faculties]
-      super()
     end
 
     # Loads the instructors that the raw faculty lists name into cache, keyed by
@@ -88,8 +87,8 @@ module Faculties
       raw_faculty.filter_map { |member|
         next if member.blank?
 
-        email = fetch(member, "emailAddress", :emailAddress).to_s.strip.downcase
-        display_name = fetch(member, "displayName", :displayName).to_s.strip
+        email = member["emailAddress"].to_s.strip.downcase
+        display_name = member["displayName"].to_s.strip
         next if email.blank? || display_name.blank?
 
         first_name, last_name = parse_name(display_name)
@@ -99,9 +98,7 @@ module Faculties
           email: email,
           first_name: first_name,
           last_name: last_name,
-          primary: ActiveModel::Type::Boolean.new.cast(
-            fetch(member, "primaryIndicator", :primaryIndicator)
-          ) || false
+          primary: ActiveModel::Type::Boolean.new.cast(member["primaryIndicator"]) || false
         }
       }.uniq { |entry| entry[:email] }
     end
@@ -141,17 +138,12 @@ module Faculties
       end
     end
 
-    def fetch(member, string_key, symbol_key)
-      member[string_key] || member[symbol_key]
-    end
-
     def parse_name(display_name)
       if display_name.include?(",")
         last_name, rest = display_name.split(",", 2).map(&:strip)
         [ rest.to_s.split(/\s+/).first, last_name ]
       else
-        parts = display_name.split(/\s+/)
-        parts.length >= 2 ? [ parts.first, parts.last ] : [ display_name, display_name ]
+        DirectoryMerge.name_parts(display_name).values_at(:first_name, :last_name)
       end
     end
   end

@@ -6,7 +6,6 @@ module Catalog
 
     def initialize(catalog_courses)
       @catalog_courses = catalog_courses
-      super()
     end
 
     def call
@@ -118,11 +117,7 @@ module Catalog
         @changes[changed ? :updated : :unchanged] += 1
       end
 
-      orphan_exam = FinalExam.orphan.find_by(crn: course.crn, term: term)
-      if orphan_exam
-        orphan_exam.update!(course: course)
-        Rails.logger.info("Linked FinalExam for CRN #{course.crn} to course #{course.id}")
-      end
+      FinalExam.orphan.find_by(crn: course.crn, term: term)&.link_to!(course)
 
       if section.meeting_times.any?
         kept_ids = Catalog::MeetingTimesIngest.call(course: course, meetings: section.meeting_times, locations: @locations)
@@ -140,8 +135,6 @@ module Catalog
       else
         Rails.logger.warn("No faculty data found for course CRN #{crn}")
       end
-
-      course
     end
 
     # The dates of the first meeting, or the term's dates when there is no

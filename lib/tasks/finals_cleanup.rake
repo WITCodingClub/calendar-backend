@@ -25,7 +25,7 @@ namespace :finals do
 
     protected_terms.uniq!
     protected_terms.each do |term|
-      puts "  Keeping: #{term.season.to_s.capitalize} #{term.year} (id=#{term.id})"
+      puts "  Keeping: #{term.name} (id=#{term.id})"
     end
     puts
 
@@ -49,7 +49,7 @@ namespace :finals do
       total_exams     += exam_count
       total_schedules += schedule_count
 
-      label = "#{term.season.capitalize} #{term.year} (id=#{term.id})"
+      label = "#{term.name} (id=#{term.id})"
       puts "  #{label}: #{exam_count} exam(s), #{schedule_count} schedule upload(s)"
 
       unless dry_run

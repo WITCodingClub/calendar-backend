@@ -95,10 +95,6 @@ class User < ApplicationRecord
 
   set_public_id_prefix :usr
 
-  def to_param
-    hashid
-  end
-
   has_many :enrollments, dependent: :destroy
   has_many :courses, through: :enrollments
   has_many :term_processing_statuses, dependent: :delete_all
@@ -180,8 +176,7 @@ class User < ApplicationRecord
   def admin_access? = access_at_least?(:admin)
 
   # True once the extension has processed the user's courses for any term.
-  # POST /api/process_courses enrolls the user, and /api/user/processed_events/status
-  # checks the same enrollments for one term.
+  # POST /api/process_courses enrolls the user.
   def processed_courses?
     enrollments.exists?
   end
@@ -267,9 +262,5 @@ class User < ApplicationRecord
     rescue StandardError => e
       Rails.error.report(e, handled: true, context: { user_id: id, friend_meeting_id: meeting.id })
     end
-  end
-
-  def create_user_extension_config
-    UserExtensionConfig.create(user: self)
   end
 end

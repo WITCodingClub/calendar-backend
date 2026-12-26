@@ -1,25 +1,6 @@
 # frozen_string_literal: true
 
 namespace :faculty do
-  desc "List the faculty members who teach now or later and have no RMP ID"
-  task list_missing_rmp_ids: :environment do
-    missing = Faculty.missing_rmp_id.order(:last_name, :first_name)
-
-    if missing.empty?
-      puts "✓ All faculty members have RMP IDs assigned!"
-    else
-      puts "\nFaculty missing RMP IDs (#{missing.count} total):\n"
-      puts "-" * 80
-
-      missing.each do |faculty|
-        puts "ID: #{faculty.id.to_s.rjust(5)} | #{faculty.full_name.ljust(30)} | Email: #{faculty.email.ljust(30)} | Courses: #{faculty.courses.count}"
-      end
-
-      puts "-" * 80
-      puts "\nTotal: #{missing.count} faculty members without RMP IDs"
-    end
-  end
-
   desc "Search for a specific faculty member on Rate My Professor by name"
   task :search, [ :name ] => :environment do |_t, args|
     if args[:name].blank?
@@ -37,11 +18,7 @@ namespace :faculty do
 
       if teachers.empty?
         puts "No results found."
-        name_parts = args[:name].split
-        if name_parts.length >= 2
-          rmp_url = service.add_professor_url(first_name: name_parts[0], last_name: name_parts[-1])
-          puts "Manually add this professor:\n  #{rmp_url}"
-        end
+        puts "Manually add this professor:\n  #{service.add_professor_url}"
       else
         puts "Found #{teachers.count} result(s):\n\n"
         teachers.each_with_index do |edge, index|

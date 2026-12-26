@@ -39,7 +39,7 @@ module CourseCalendars
 
       exams = FinalExam.where(course_id: course_ids)
       exams = time_scope == :past ? exams.where(exam_date: ...Time.zone.today) : exams.where(exam_date: Time.zone.today..)
-      exams.includes(:term, course: [ :faculties, :term ]).find_each.filter_map { |final_exam| final_exam_event(final_exam) }
+      exams.includes(:term, course: [ :faculties, :term ]).find_each.map { |final_exam| final_exam_event(final_exam) }
     end
 
     # The holidays, then the other categories the person syncs
@@ -56,7 +56,7 @@ module CourseCalendars
       return events if others.empty?
 
       events + UniversityCalendarEvent.by_categories(others).merge(scope).find_each.map do |event|
-        university_event(event, summary: event.summary, all_day: event.all_day || false)
+        university_event(event, summary: event.summary, all_day: event.all_day)
       end
     end
 
@@ -66,7 +66,7 @@ module CourseCalendars
 
     def university_event_scope(time_scope)
       case time_scope
-      when :future then UniversityCalendarEvent.where("end_time IS NULL OR end_time >= ?", Time.current)
+      when :future then UniversityCalendarEvent.where(end_time: Time.current..)
       when :past   then UniversityCalendarEvent.where(end_time: ...Time.current)
       when Range   then UniversityCalendarEvent.in_date_range(time_scope.begin, time_scope.end)
       end
@@ -93,8 +93,6 @@ module CourseCalendars
     end
 
     def final_exam_event(final_exam)
-      return nil unless final_exam.start_datetime && final_exam.end_datetime
-
       build(final_exam,
             summary: "Final Exam: #{final_exam.course_title}",
             description: final_exam.course_code,

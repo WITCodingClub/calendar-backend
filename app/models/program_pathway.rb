@@ -39,7 +39,6 @@ class ProgramPathway < ApplicationRecord
 
   has_many :steps, -> { order(:position) }, class_name: "ProgramPathwayStep", dependent: :delete_all,
                                              inverse_of: :program_pathway
-  has_many :degree_programs, through: :steps
   # The planned programs a student added with this pathway (#868). The
   # database sets the link to null when the pathway is deleted.
   has_many :student_programs, dependent: nil

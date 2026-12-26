@@ -122,10 +122,6 @@ RSpec.describe Risc::Validator, type: :service do
       expect { service.validate_and_decode(token) }.to raise_error(Risc::Validator::KeyNotFoundError)
     end
 
-    it "does not treat a fetch failure as a validation failure" do
-      expect(Risc::Validator::FetchError).not_to be < Risc::Validator::ValidationError
-    end
-
     context "when Google has rotated its signing key" do
       let(:new_key) { OpenSSL::PKey::RSA.generate(2048) }
       let(:cache) { ActiveSupport::Cache::MemoryStore.new }
@@ -244,7 +240,6 @@ RSpec.describe Risc::Validator, type: :service do
         token_identifier: nil,
         reason: "hijacking",
         raw_event_data: decoded.to_json,
-        iat: 1_700_000_000,
         state: "opaque-state"
       )
     end

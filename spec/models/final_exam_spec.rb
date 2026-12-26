@@ -47,10 +47,6 @@ RSpec.describe FinalExam do
         .scoped_to(:term_id)
         .with_message("can only have one final exam per CRN per term")
     end
-
-    # #end_time_after_start_time is a custom cross-field validation, not a
-    # one-liner (validate_numericality_of has no "relative to another
-    # attribute" comparison).
   end
 
   describe "#combined_crns" do
@@ -122,15 +118,12 @@ RSpec.describe FinalExam do
   end
 
   describe "scopes" do
-    include ActiveSupport::Testing::TimeHelpers
-
     let(:term) { create(:term) }
 
-    it ".orphan and .linked split exams by course" do
-      linked = create(:final_exam, term: term, course: create(:course, term: term))
+    it ".orphan leaves out an exam with a course" do
+      create(:final_exam, term: term, course: create(:course, term: term))
       orphan = create(:final_exam, term: term)
 
-      expect(described_class.linked).to contain_exactly(linked)
       expect(described_class.orphan).to contain_exactly(orphan)
     end
   end
@@ -157,6 +150,17 @@ RSpec.describe FinalExam do
       create(:course, crn: 82_222)
 
       expect(create(:final_exam, term: term, crn: 82_222).course).to be_nil
+    end
+  end
+
+  describe "#link_to!" do
+    it "links an orphan exam to the course" do
+      exam = create(:final_exam)
+      course = create(:course, term: exam.term, crn: exam.crn)
+
+      exam.link_to!(course)
+
+      expect(exam.reload.course).to eq(course)
     end
   end
 

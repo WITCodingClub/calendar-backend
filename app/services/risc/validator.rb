@@ -71,7 +71,6 @@ module Risc
         token_identifier: token_identifier(subject),
         reason: event_details["reason"],
         raw_event_data: decoded_token.to_json,
-        iat: decoded_token["iat"],
         state: event_details["state"]
       }
     end
@@ -100,32 +99,31 @@ module Risc
     end
 
     def fetch_risc_configuration
-      Rails.cache.fetch("risc_configuration", expires_in: CACHE_DURATION) do
-        result = get_json(RISC_CONFIGURATION_URL, "RISC configuration")
-        Rails.cache.write("risc_configuration:stale", result, expires_in: STALE_BACKUP_DURATION)
-        result
+      with_stale_fallback("risc_configuration", "stale_risc_configuration") do
+        Rails.cache.fetch("risc_configuration", expires_in: CACHE_DURATION) do
+          result = get_json(RISC_CONFIGURATION_URL, "RISC configuration")
+          Rails.cache.write("risc_configuration:stale", result, expires_in: STALE_BACKUP_DURATION)
+          result
+        end
       end
-    rescue => e
-      stale = Rails.cache.read("risc_configuration:stale")
-      if stale.present?
-        Rails.error.report(e, handled: true, context: { fallback: "stale_risc_configuration" })
-        return stale
-      end
-      raise
     end
 
     def fetch_jwks
-      jwks_uri = @risc_config["jwks_uri"]
-      raise ValidationError, "JWKS URI not found in RISC configuration" if jwks_uri.blank?
+      with_stale_fallback("risc_jwks", "stale_jwks") do
+        raise ValidationError, "JWKS URI not found in RISC configuration" if @risc_config["jwks_uri"].blank?
 
-      Rails.cache.fetch("risc_jwks", expires_in: CACHE_DURATION) { download_jwks }
-    rescue => e
-      stale = Rails.cache.read("risc_jwks:stale")
-      if stale.present?
-        Rails.error.report(e, handled: true, context: { fallback: "stale_jwks" })
-        return stale
+        Rails.cache.fetch("risc_jwks", expires_in: CACHE_DURATION) { download_jwks }
       end
-      raise
+    end
+
+    def with_stale_fallback(cache_key, fallback)
+      yield
+    rescue => e
+      stale = Rails.cache.read("#{cache_key}:stale")
+      raise if stale.blank?
+
+      Rails.error.report(e, handled: true, context: { fallback: fallback })
+      stale
     end
 
     def download_jwks

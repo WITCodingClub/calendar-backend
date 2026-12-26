@@ -37,7 +37,7 @@ module UniversityCalendar
     # needs. A no-class category changes the class days of every user; any
     # other category reaches only the users who sync university events.
     def self.resync_users(changed_categories)
-      if Array(changed_categories).any? { |category| UniversityCalendarEvent.no_class_category?(category) }
+      if changed_categories.any? { |category| UniversityCalendarEvent.no_class_category?(category) }
         CourseCalendars::SyncJob.perform_bulk_in_batch(CourseCalendars::ResyncAudience.all, reason: "holidays", force: true)
       else
         CourseCalendars::SyncJob.perform_bulk_in_batch(CourseCalendars::ResyncAudience.with_university_events,

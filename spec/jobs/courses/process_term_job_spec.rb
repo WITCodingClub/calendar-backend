@@ -39,7 +39,7 @@ RSpec.describe Courses::ProcessTermJob do
   end
 
   it "marks the term as failed and discards the job when the term does not exist" do
-    stub_service { raise Courses::InvalidTermError.new(term.uid) }
+    stub_service { raise Courses::InvalidTermError }
 
     expect { described_class.perform_now(user, term, courses) }.not_to raise_error
     expect(status_row).to have_attributes(status: "failed", error_code: "term_not_found")

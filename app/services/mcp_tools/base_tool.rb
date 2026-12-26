@@ -196,8 +196,8 @@ module McpTools
         end
         return error_response(FLAG_OFF_MESSAGE) if required_flag && !Flipper.enabled?(required_flag, server_context[:user])
 
-        intent = arguments[:intent] || arguments["intent"]
-        arguments = arguments.except(:intent, "intent")
+        intent = arguments[:intent]
+        arguments = arguments.except(:intent)
         unknown = arguments.keys.map(&:to_s) - argument_names
         raise ToolError, unknown_arguments_message(unknown) if unknown.any?
 
@@ -341,10 +341,6 @@ module McpTools
       BusyBlocks::DateRange.parse(start_date, end_date)
     rescue BusyBlocks::DateRange::InvalidError => e
       raise ToolError, e.message
-    end
-
-    def limit_value(value, default:, max:)
-      (value || default).to_i.clamp(1, max)
     end
   end
 end

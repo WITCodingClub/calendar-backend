@@ -70,7 +70,6 @@ module Catalog
       @meetings = Array(meetings)
       @locations = options[:locations] || Locations.new
       @existing_meeting_times = options[:existing_meeting_times]
-      super()
     end
 
     # Upserts meeting times in place and returns the IDs of every row that was

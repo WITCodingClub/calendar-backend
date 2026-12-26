@@ -35,7 +35,6 @@ module AcademicProfiles
     def initialize(user, payload)
       @user = user
       @payload = payload.to_h.with_indifferent_access
-      super()
     end
 
     # Returns the user's AcademicProfile. Raises InvalidProfileError.
@@ -55,7 +54,7 @@ module AcademicProfiles
 
       AcademicProfile.transaction do
         profile.lock!
-        source == "leopardweb" ? apply_leopardweb(profile, profile_attributes, programs) : apply_student(profile, profile_attributes, programs)
+        source == "leopardweb" ? apply_leopardweb(profile, profile_attributes, programs) : profile.update!(profile_attributes)
       end
 
       profile
@@ -64,8 +63,8 @@ module AcademicProfiles
     private
 
     # The profile fields and the program list have separate digests, so a
-    # LeopardWeb change to the class standing does not undo the student's
-    # change to a program, and the reverse.
+    # LeopardWeb change to a program does not undo the student's change to a
+    # profile field.
     def apply_leopardweb(profile, profile_attributes, programs)
       profile_digest = digest(profile_attributes)
       programs_digest = digest(programs)
@@ -75,10 +74,6 @@ module AcademicProfiles
 
       profile.update!(leopardweb_profile_digest: profile_digest, leopardweb_programs_digest: programs_digest,
                       leopardweb_synced_at: Time.current)
-    end
-
-    def apply_student(profile, profile_attributes, _programs)
-      profile.update!(profile_attributes)
     end
 
     def digest(value) = Digest::SHA256.hexdigest(value.to_json)

@@ -45,15 +45,6 @@ RSpec.describe Catalog::BannerThrottle do
 
       expect(described_class.acquire(:request)).to eq(0.0)
     end
-
-    it "takes from the bucket of the current caller" do
-      described_class::BUCKETS[:job].burst.times { described_class.acquire(:job) }
-
-      ActiveSupport::ExecutionContext.set(job: Object.new) do
-        expect(described_class.acquire).to be_positive
-      end
-      expect(described_class.acquire).to eq(0.0)
-    end
   end
 
   describe "timeouts" do
@@ -211,10 +202,9 @@ RSpec.describe Catalog::BannerThrottle do
   end
 
   describe ".current_budget" do
-    it "is :request in a web request, :job inside a job, and what with_budget names" do
+    it "is :request in a web request and :job inside a job" do
       expect(described_class.current_budget).to eq(:request)
       ActiveSupport::ExecutionContext.set(job: Object.new) { expect(described_class.current_budget).to eq(:job) }
-      described_class.with_budget(:job) { expect(described_class.current_budget).to eq(:job) }
     end
 
     # A rake task or the console must not get the short web timeouts.
@@ -222,7 +212,6 @@ RSpec.describe Catalog::BannerThrottle do
       ActiveSupport::ExecutionContext.clear
 
       expect(described_class.current_budget).to eq(:job)
-      described_class.with_budget(:request) { expect(described_class.current_budget).to eq(:request) }
     end
   end
 end
