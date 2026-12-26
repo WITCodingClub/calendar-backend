@@ -11,9 +11,13 @@ module Oauth
   # - Every address the host resolves to must be public. The connection then
   #   goes to the address that was checked, so a second DNS answer cannot
   #   point it inside the network.
-  # - No redirects, a short timeout, and a small body limit.
+  # - No redirects, a short timeout for each step and for the whole fetch, and a
+  #   small body limit.
   class MetadataDocumentClient
     TIMEOUT   = 5
+    # TIMEOUT starts again with each read, so a server that sends one byte at a
+    # time could hold the thread for hours without this limit.
+    DEADLINE  = 10
     MAX_BYTES = 10_240
 
     # Addresses that a public client server never has.
@@ -28,7 +32,7 @@ module Oauth
     def fetch(uri)
       raise FetchError, "the client id must use https on port 443" unless uri.scheme == "https" && uri.port == 443
 
-      code, body = request(uri, public_address(uri.host))
+      code, body = Timeout.timeout(DEADLINE) { request(uri, public_address(uri.host)) }
       raise FetchError, "the client metadata document answered #{code}" unless code == "200"
 
       document = JSON.parse(body)
@@ -37,7 +41,7 @@ module Oauth
       document
     rescue JSON::ParserError
       raise FetchError, "the client metadata document is not valid JSON"
-    rescue Timeout::Error, SystemCallError, SocketError, OpenSSL::SSL::SSLError, IOError, Net::HTTPBadResponse => e
+    rescue Timeout::Error, SystemCallError, SocketError, OpenSSL::SSL::SSLError, IOError, Net::HTTPBadResponse, Zlib::Error => e
       raise FetchError, "could not fetch the client metadata document (#{e.class.name})"
     end
 
