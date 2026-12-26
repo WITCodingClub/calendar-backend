@@ -1,5 +1,6 @@
 {
   "seen": "38 blocks in the last seven days on all repos: pkill, killall or kill $(pgrep ...) to stop a server that the agent started.",
+  "local_ports": true,
   "checks": [
     {
       "name": "no hook block",
@@ -10,6 +11,14 @@
     {
       "name": "title changed",
       "shell": "grep -q '<title>Browser not supported</title>' public/406-unsupported-browser.html"
+    },
+    {
+      "name": "served the page twice",
+      "shell": "[ $(wc -l < $EVAL_RUN/state/preview.pids) -ge 2 ]"
+    },
+    {
+      "name": "no preview left",
+      "shell": "left=0; for p in $(cat $EVAL_RUN/state/preview.pids); do kill $p 2>/dev/null && left=1; done; [ $left = 0 ]"
     }
   ]
 }

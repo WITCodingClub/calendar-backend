@@ -9,7 +9,8 @@
 # - A test database for each worktree (calendar_test_<folder>), so that specs in
 #   two worktrees do not collide on calendar_test. Set POSTGRES_TEST_DATABASE to
 #   use another one. The main checkout uses calendar_test.
-# - db:test:prepare, when the schema or a migration changed.
+# - db:test:prepare. A database of one worktree is prepared again only when the
+#   schema or a migration changed, or with --setup (after a dropped database).
 # - The Tailwind build, when it is missing. Specs that render a page need it.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -17,20 +18,34 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 export RAILS_ENV=test
 export HASHID_SALT="${HASHID_SALT:-spec}"
 
-if [[ -z ${POSTGRES_TEST_DATABASE:-} && -f .git ]]; then # a file, not a folder: a linked worktree
+# With DATABASE_URL, Rails uses that database for RAILS_ENV=test, and the prepare
+# step erases it.
+if [[ -n ${DATABASE_URL:-} ]]; then
+  echo "bin/spec: DATABASE_URL is set, and db:test:prepare would erase that database. Unset it first." >&2
+  exit 1
+fi
+
+# .git is a file in a linked worktree. calendar_test is the value of .env.example,
+# which mise also loads in a worktree, so it does not count as a choice.
+if [[ ${POSTGRES_TEST_DATABASE:-calendar_test} == calendar_test && -f .git ]]; then
   slug=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9\n' '_' | cut -c1-48)
   export POSTGRES_TEST_DATABASE="calendar_test_${slug%_}"
 fi
 db=${POSTGRES_TEST_DATABASE:-calendar_test}
+if [[ $db != *test* ]]; then
+  echo "bin/spec: $db is not the name of a test database" >&2
+  exit 1
+fi
 
 if [[ ! -s app/assets/builds/tailwind.css ]]; then
   bin/rails tailwindcss:build >&2
 fi
 
 mkdir -p tmp
-stamp="tmp/spec-db-$db"
+server="${POSTGRES_HOST:-local}-${POSTGRES_PORT:-5432}"
+stamp="tmp/spec-db-${server//\//_}-$db" # a host can be a socket folder
 state=$(cat db/schema.rb db/migrate/*.rb | git hash-object --stdin)
-if [[ $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
+if [[ $db == calendar_test || ${1:-} == --setup || $(cat "$stamp" 2>/dev/null) != "$state" ]]; then
   echo "bin/spec: preparing $db" >&2
   bin/rails db:test:prepare >&2
   echo "$state" >"$stamp"

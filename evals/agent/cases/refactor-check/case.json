@@ -10,7 +10,7 @@
     {
       "name": "answers all seven",
       "in": "final",
-      "pattern": "7"
+      "pattern": "^\\W*1\\b.*^\\W*7\\b"
     }
   ]
 }

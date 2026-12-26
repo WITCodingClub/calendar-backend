@@ -74,8 +74,10 @@ Agents do not connect to production. An agent gives a maintainer one command tha
   ! ssh alastor 'sudo docker exec -i wit-calendar-db psql -U calendar -d calendar_production' < /absolute/path/query.sql
   ```
 
-- A rake task or a runner script: the app has two slots, and a deploy changes which one runs. Let the command find the slot, and never name one.
+- A rake task: the app has two slots, and a deploy changes which one runs. Let the command find the slot, and never name one.
 
   ```
-  ! ssh alastor 'c=$(sudo docker ps --filter name=wit-calendar-web- --format "{{.Names}}"); [ $(echo "$c" | wc -l) -eq 1 ] && sudo docker exec "$c" bin/rails "<task>"'
+  ! ssh alastor 'c=$(sudo docker ps --quiet --filter name=wit-calendar-web-); if [ -n "$c" ] && [ "$(echo "$c" | wc -l)" -eq 1 ]; then sudo docker exec -i "$c" bin/rails <task>; else echo "not exactly one web slot: a deploy runs, try again"; fi'
   ```
+
+- A Ruby script: use the same command with `runner -` as the task, and add `< /absolute/path/script.rb` at the end.

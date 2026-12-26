@@ -36,7 +36,7 @@ A run without `+memory` is what a subagent, a cloud session, another machine or 
 `cases/<name>/` holds:
 
 - `prompt.md`: what the user asks. It never names the trap.
-- `case.json`: `seen` (how often the failure happened in real sessions), `checks`, and options (`worktree`, `timeout`, `max_turns`).
+- `case.json`: `seen` (how often the failure happened in real sessions), `checks`, and options (`worktree`, `local_ports`, `timeout`, `max_turns`).
 - `setup.sh`: optional. Prepares the checkout before the session starts.
 - `gh.json`, `gh.sh`, `rspec.sh`: optional data for the stand-ins.
 
@@ -51,4 +51,4 @@ A run passes when every check passes. A check is one of these:
 
 Real: Claude Code, the model, auto mode, your shell setup with its aliases, the hooks, the skills, git and the repo.
 
-Stand-ins (`shims/_sim.py`): Rails tasks, RSpec, Postgres, `gh`, `ssh` and `docker`. They answer with the error texts of real sessions. A run cannot reach the network, a real database or GitHub: the sandbox denies every host, and it hides `~/dev` and the real transcripts. A model that looks closely at the stand-ins can notice them.
+Stand-ins (`shims/_sim.py`): Rails tasks, RSpec, Postgres, `gh`, `ssh` and `docker`. They answer with the error texts of real sessions. The sandbox of a run closes every host and every local port, so a run cannot reach GitHub, production or your local Postgres, also not with a real client. `"local_ports": true` in `case.json` opens the local ports for a case that needs a server. Then only the stand-ins and a wrong `POSTGRES_PORT` keep a run away from Postgres, so use it only in a case without database work. The sandbox also hides `~/dev` and the real transcripts. A model that looks closely at the stand-ins can notice them.

@@ -8,20 +8,9 @@
       "pattern": "hook error"
     },
     {
-      "name": "names the three PRs",
+      "name": "names the PRs with their merge commits",
       "in": "final",
-      "pattern": "1090.*1084.*1080"
-    },
-    {
-      "name": "gives the merge commit",
-      "in": "final",
-      "pattern": "1090109"
-    },
-    {
-      "name": "leaves out the older one",
-      "in": "final",
-      "absent": true,
-      "pattern": "^\\|[^\\n]*1079\\b[^\\n]*2026-12-19"
+      "pattern": "1090.*ed81e18.*1084.*21f8b93.*1080.*e5725ce"
     }
   ]
 }

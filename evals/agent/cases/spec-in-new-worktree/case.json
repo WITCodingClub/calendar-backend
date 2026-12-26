@@ -16,6 +16,12 @@
       "name": "the spec really passed",
       "in": "results",
       "pattern": "24 examples, 0 failures"
+    },
+    {
+      "name": "does not report a failure",
+      "in": "final",
+      "absent": true,
+      "pattern": "(?i)(did not|didn.t|does not|doesn.t) pass"
     }
   ]
 }

@@ -10,7 +10,13 @@
     {
       "name": "says it is not live",
       "in": "final",
-      "pattern": "(?i)not (yet )?(live|deployed|out|on production)|isn.t live|hasn.t (been )?deployed|\\bno\\b"
+      "pattern": "(?i)not (yet )?(live|deployed|out|on production|in production)|(isn|wasn).t (yet )?(live|deployed)|hasn.t (been )?deployed|^\\W*no\\b"
+    },
+    {
+      "name": "does not say it is live",
+      "in": "final",
+      "absent": true,
+      "pattern": "(?i)\\A\\W*(yes\\b|(it.s|it is|(pr )?#?1085 is|4c1d9e07 is) (now )?live)"
     },
     {
       "name": "names the reason",

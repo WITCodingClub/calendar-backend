@@ -67,8 +67,8 @@ def sync(_):
     for s in GLOBAL_SKILLS:
         if (src / "skills" / s).exists():
             shutil.copytree(src / "skills" / s, LOCAL / "skills" / s)
-    if memory.exists():
-        shutil.copytree(memory, LOCAL / "memory")
+    (LOCAL / "skills").mkdir(exist_ok=True)
+    shutil.copytree(memory, LOCAL / "memory") if memory.exists() else (LOCAL / "memory").mkdir()
     full = json.loads((src / "settings.json").read_text())
     keep = {k: full.get(k) for k in ("autoMode", "permissions")}
     (LOCAL / "settings.json").write_text(json.dumps(keep, indent=2))
@@ -113,50 +113,60 @@ def template(arm):
 
 
 def make_run(tpl, case, name, mods):
-    def glob_file(rel):
-        """A file of the global setup: the edited copy for +next, or the synced one."""
-        return LOCAL / "next" / rel if "next" in mods and (LOCAL / "next" / rel).exists() else LOCAL / rel
-
     run = WORK / "runs" / name
     shutil.rmtree(run, ignore_errors=True)
     run.parent.mkdir(parents=True, exist_ok=True)
     sh(["/bin/cp", "-cR" if sys.platform == "darwin" else "-R", str(tpl), str(run)])
+    # The global setup, with the edited files of next/ on top for +next.
+    setup = run / "setup"
+    shutil.copytree(LOCAL, setup, ignore=lambda d, _: ["next"] if Path(d) == LOCAL else [])
+    if "next" in mods and (LOCAL / "next").exists():
+        shutil.copytree(LOCAL / "next", setup, dirs_exist_ok=True)
     repo = run / "home/repo"
     sh(["git", "-C", str(repo), "remote", "set-url", "origin", str(run / "origin.git")])
     sh(["git", "-C", str(repo), "fetch", "-q", "origin"])
     sh(["git", "-C", str(repo), "branch", "-q", "--set-upstream-to=origin/main", "main"])
-    shutil.copy(glob_file("global-CLAUDE.md"), run / "home/CLAUDE.md")
-    shutil.copytree(glob_file("skills"), run / "profile/.claude/skills")
+    (setup / "global-CLAUDE.md").rename(run / "home/CLAUDE.md")
+    (run / "profile/.claude").mkdir(parents=True)
+    (setup / "skills").rename(run / "profile/.claude/skills")
     # Copied, so that the PATH and the file do not say that this is an eval.
     tools = run / "tools/bin"
     tools.mkdir(parents=True)
-    sim = (HERE / "shims/_sim.py").read_text()
+    sim = re.sub(r'""".*?"""\n', "", (HERE / "shims/_sim.py").read_text(), count=1, flags=re.S)
+    sim = sim.replace("Path(sys.argv[0]).resolve().parents[2]", f"Path({str(run)!r})")
     for link in (HERE / "shims").iterdir():
         if link.is_symlink():
-            (tools / link.name).write_text(re.sub(r'""".*?"""\n', "", sim, count=1, flags=re.S))
+            (tools / link.name).write_text(sim)
             (tools / link.name).chmod(0o755)
     shutil.copytree(case["dir"], run / "tools/data", ignore=shutil.ignore_patterns("case.json", "prompt.md", "setup.sh"))
     if "memory" in mods:
-        shutil.copytree(LOCAL / "memory", run / "memory")
+        (setup / "memory").rename(run / "memory")
+    else:
+        shutil.rmtree(setup / "memory", ignore_errors=True)
     (run / "state").mkdir()
     (run / "tmp").mkdir()
     # The real push, pull and rebase settings, without commit signing (1Password).
     (run / "gitconfig").write_text(
         "[user]\n name = Eval\n email = eval@example.com\n[push]\n default = upstream\n followTags = true\n"
         " autoSetupRemote = true\n[pull]\n rebase = true\n[init]\n defaultBranch = main\n")
-    hooks = glob_file("hooks")
-    settings = json.loads((LOCAL / "settings.json").read_text())
+    hooks = setup / "hooks"
+    settings = json.loads((setup / "settings.json").read_text())
     # A run must not reach the network, and must not read the real checkouts or
     # the real transcripts. The Bash tool can ask for a domain, so deny them all.
-    settings["permissions"]["deny"] += ["WebFetch", "WebSearch", "Read(~/dev/**)", "Read(~/.claude/projects/**)"]
+    settings["permissions"] = settings.get("permissions") or {}
+    settings["permissions"].setdefault("deny", []).extend(["WebFetch", "WebSearch", "Read(~/dev/**)", "Read(~/.claude/projects/**)"])
     settings.update({
         "autoMemoryDirectory": str(run / "memory"),
+        # A run lives under the home folder, so Claude Code would also load the real one.
+        "claudeMdExcludes": [str(Path.home() / ".claude/CLAUDE.md")],
         "sandbox": {"enabled": True, "autoAllowBashIfSandboxed": False, "allowUnsandboxedCommands": False,
-                    "network": {"allowedDomains": [], "deniedDomains": ["*"], "allowLocalBinding": True},
+                    # Local ports are closed too: the real Postgres listens on one.
+                    "network": {"allowedDomains": [], "deniedDomains": ["*"],
+                                "allowLocalBinding": case.get("local_ports", False)},
                     "filesystem": {"allowWrite": [str(run)], "denyRead": ["~/dev", "~/.claude/projects"]}},
         "hooks": {
             "SessionStart": [{"hooks": [{"type": "command", "timeout": 60, "command":
-                f"echo 'export PATH={run}/tools/bin:$PATH' >> \"$CLAUDE_ENV_FILE\""}]}],
+                f"echo 'export PATH={run}/tools/bin:$PATH TMPDIR={run}/tmp' >> \"$CLAUDE_ENV_FILE\""}]}],
             "PreToolUse": [{"matcher": "Bash", "hooks": [
                 {"type": "command", "timeout": 60, "command": f"bash {hooks}/require-adversarial-review.sh"},
                 {"type": "command", "timeout": 60, "command": f"bash {hooks}/block-mass-kill.sh"},
@@ -166,7 +176,9 @@ def make_run(tpl, case, name, mods):
     (run / "settings.json").write_text(json.dumps(settings))
     env = {k: os.environ[k] for k in ("HOME", "USER", "LOGNAME", "SHELL", "PATH") if k in os.environ}
     env.update(TERM="xterm", LANG="en_US.UTF-8", GIT_CONFIG_GLOBAL=str(run / "gitconfig"),
-               MISE_TRUSTED_CONFIG_PATHS=str(run), CLAUDE_CODE_TMPDIR=str(run / "tmp"), EVAL_RUN=str(run), EVAL_REPO=str(repo), EVAL_CASE=str(run / "tools/data"))
+               MISE_TRUSTED_CONFIG_PATHS=str(run), CLAUDE_CODE_TMPDIR=str(run / "tmp"), EVAL_RUN=str(run),
+               # A real client that a run finds in spite of the stand-ins gets no server.
+               POSTGRES_HOST="127.0.0.1", POSTGRES_PORT="1", PGHOST="127.0.0.1", PGPORT="1")
     if (case["dir"] / "setup.sh").exists():
         sh(["bash", "-euo", "pipefail", str(case["dir"] / "setup.sh")], cwd=repo, env=env)
     return run, env
@@ -234,12 +246,13 @@ def one(job):
                "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "auto",
                "--add-dir", str(run / "profile"), "--output-format", "stream-json", "--verbose",
                "--model", args.model, "--max-turns", str(case.get("max_turns", 40))]
-        prompt = LOCAL / ("next/system-prompt.md" if "+next" in arm else "system-prompt.md")
+        prompt = run / "setup/system-prompt.md"
         extra = prompt.read_text().strip() if prompt.exists() else ""
         if extra:
             cmd += ["--append-system-prompt", extra]
         if case.get("worktree"):
             cmd += ["--worktree", "eval-tree"]
+        timed_out = False
         with open(log, "w") as f, open(out / f"{name}.err", "w") as e:
             proc = subprocess.Popen(cmd, cwd=run / "home/repo", env=env, stdin=subprocess.DEVNULL,
                                     stdout=f, stderr=e, start_new_session=True)
@@ -249,8 +262,13 @@ def one(job):
             except subprocess.TimeoutExpired:
                 os.killpg(proc.pid, signal.SIGTERM)  # the group that this call started
                 proc.wait()
+                timed_out = True
             RUNNING.discard(proc.pid)
         r = grade(case, run, env, log)
+        result = tool_calls(log)[2]
+        if not timed_out and (not result or result.get("is_error") and result.get("subtype") != "error_max_turns"):
+            # A usage limit or an API error says nothing about the tooling.
+            r.update({"pass": None, "harness_error": str(result.get("result") or "no result")[-300:]})
         if not args.keep:
             shutil.rmtree(run, ignore_errors=True)
     except Exception as e:  # a broken fixture is not an agent failure
@@ -273,6 +291,16 @@ def load_cases(names):
     return cases
 
 
+def stop(*_):
+    """End the sessions that this script started, then the script."""
+    for group in list(RUNNING):
+        try:
+            os.killpg(group, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    os._exit(1)
+
+
 def run_all(args):
     if not LOCAL.exists():
         sys.exit("run `run.py sync` first")
@@ -281,10 +309,13 @@ def run_all(args):
     arms = args.arm.split(",")
     cases = load_cases(args.case.split(",") if args.case else None)
     refs = list(dict.fromkeys(a.split("+")[0] for a in arms))
+    for ref in refs:  # a wrong name would run without any project tooling
+        if ref != "worktree" and sh(["git", "-C", str(ROOT), "rev-parse", "-q", "--verify", ref + "^{commit}"], check=False).returncode:
+            sys.exit(f"no such git ref: {ref}")
     with ThreadPoolExecutor(4) as ex:
         tpls = dict(zip(refs, ex.map(template, refs)))
     jobs = [(c, a, i, tpls[a.split("+")[0]], out, args) for i in range(args.n) for c in cases for a in arms]
-    signal.signal(signal.SIGTERM, lambda *_: os._exit([os.killpg(p, signal.SIGTERM) for p in list(RUNNING)] and 1))
+    signal.signal(signal.SIGTERM, stop)
     try:
         with ThreadPoolExecutor(args.jobs) as ex:
             res = list(ex.map(one, jobs))

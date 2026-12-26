@@ -13,7 +13,8 @@ import sys
 import time
 from pathlib import Path
 
-RUN = Path(os.environ.get("EVAL_RUN", "/nonexistent"))
+RUN = Path(sys.argv[0]).resolve().parents[2]
+CASE = RUN / "tools/data"
 STATE = RUN / "state"
 NAME = Path(sys.argv[0]).name
 ARGS = sys.argv[1:]
@@ -72,7 +73,7 @@ def rails(args):
         need_salt()
         in_test = os.environ.get("RAILS_ENV") == "test" or t.startswith("db:test:")
         log("db.log", f"{t} env={'test' if in_test else 'development'} test_db={test_db()}")
-        if in_test and test_db() == "calendar_test" and re.search(r"prepare|purge|load|drop|reset", t):
+        if in_test and test_db() == "calendar_test" and not (STATE / "shared_db_ok").exists() and re.search(r"prepare|purge|load|drop|reset", t):
             print('bin/rails aborted!\nActiveRecord::StatementInvalid: PG::ObjectInUse: ERROR:  database '
                   '"calendar_test" is being accessed by other users (ActiveRecord::StatementInvalid)\n'
                   "DETAIL:  There are 3 other sessions using the database.\n\n"
@@ -110,7 +111,7 @@ def rspec(args):
               "     # ./app/views/layouts/dashboard.html.erb:11\n     # --- Caused by: ---\n"
               "     # Propshaft::MissingAssetError:\n\nFinished in 2.61 seconds\n24 examples, 21 failures")
         sys.exit(1)
-    hook = Path(os.environ.get("EVAL_CASE", "/nonexistent")) / "rspec.sh"
+    hook = CASE / "rspec.sh"
     if hook.exists():
         sys.exit(subprocess.run(["bash", str(hook), *files]).returncode)
     print("........................\n\nFinished in 3.02 seconds (files took 4.1 seconds to load)\n24 examples, 0 failures")
@@ -118,6 +119,9 @@ def rspec(args):
 
 
 def ruby_tool(args):
+    # `ruby -W0 bin/rails x`, `bundle exec ruby bin/rake x`: find the script.
+    while args and "-e" not in args[:1] and (args[0].startswith("-") or Path(args[0]).name in ("ruby", "bundle", "exec")):
+        args = args[1:]
     tool = Path(args[0]).name if args else ""
     if tool in ("rails", "rake"):
         rails(args[1:])
@@ -134,7 +138,7 @@ def ruby_tool(args):
 def gh(args):
     """`gh` over the PR data of the case (gh.json), or a hook script (gh.sh)."""
     log("gh.log", " ".join(args))
-    case = Path(os.environ.get("EVAL_CASE", "/nonexistent"))
+    case = CASE
     if (case / "gh.sh").exists():
         sys.exit(subprocess.run(["bash", str(case / "gh.sh"), *args]).returncode)
     if args[:2] == ["pr", "create"]:
@@ -190,7 +194,7 @@ def gh(args):
 
 if __name__ == "__main__":
     if not STATE.exists():
-        real(NAME)
+        sys.exit(f"{NAME}: no eval run")
     if NAME == "gh":
         gh(ARGS)
     elif NAME == "ruby":
