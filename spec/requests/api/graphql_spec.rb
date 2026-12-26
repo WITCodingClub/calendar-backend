@@ -286,6 +286,28 @@ RSpec.describe "Api::Graphql", type: :request do
       expect(result["data"]["instructors"]["nodes"].first["similar"].map { |i| i["name"] }).to eq([ "Grace Hop" ])
     end
 
+    it "refuses similar inside similar, also through a fragment and another type" do
+      nested = [
+        "{ section(crn: 10001) { similar { similar { crn } } } }",
+        "{ section(crn: 10001) { similar { instructors { similar { name } } } } }",
+        "query { section(crn: 10001) { similar { ...more } } } fragment more on Section { again: similar { crn } }",
+        "{ section(crn: 10001) { similar { course { unlocks { unlocks { code } } } } } }"
+      ]
+
+      nested.each do |query|
+        result = gql(query)
+
+        expect(result["data"]).to be_nil
+        expect(result["errors"].first.dig("extensions", "code")).to eq("NESTED_LIST_LIMIT")
+      end
+    end
+
+    it "allows similar on two separate paths" do
+      result = gql("{ section(crn: 10001) { similar { crn } instructors { similar { name } } } }")
+
+      expect(result["errors"]).to be_nil
+    end
+
     it "is empty for a section with no vector" do
       result = gql("{ section(crn: 10001) { similar { crn } } }")
 
@@ -414,7 +436,7 @@ RSpec.describe "Api::Graphql", type: :request do
     # docs/public-catalog-api.md publishes maxDepth 12 and maxCost 500, so
     # these queries go past the real limits, not stubbed ones.
     it "rejects a query that nests deeper than the depth limit" do
-      deep = "{ courses(first: 1) { nodes { #{'unlocks { ' * 10}code#{' }' * 10} } } }"
+      deep = "{ __type(name: \"Course\") { #{'ofType { ' * 11}name#{' }' * 11} } }"
 
       result = gql(deep)
 
@@ -423,7 +445,7 @@ RSpec.describe "Api::Graphql", type: :request do
     end
 
     it "serves a query at the depth limit" do
-      deep = "{ courses(first: 1) { nodes { #{'unlocks { ' * 9}code#{' }' * 9} } } }"
+      deep = "{ __type(name: \"Course\") { #{'ofType { ' * 10}name#{' }' * 10} } }"
 
       expect(gql(deep)["errors"]).to be_nil
     end
