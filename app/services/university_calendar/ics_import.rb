@@ -216,14 +216,9 @@ module UniversityCalendar
     end
 
     def save_event(attrs, stats)
+      event, duplicates = stored_event_for(attrs)
+      attrs   = keep_past_start(event, attrs)
       ics_uid = attrs[:ics_uid]
-      event   = @existing_events_by_uid[ics_uid] || UniversityCalendarEvent.new(ics_uid: ics_uid)
-
-      root_uid = MergedUid.root(ics_uid)
-      if event.new_record? && root_uid && (existing_single = @existing_events_by_uid[root_uid])
-        event = existing_single
-        cleanup_merged_single_day_events(attrs, root_uid)
-      end
 
       if event.new_record?
         duplicate = find_duplicate_by_content(attrs)
@@ -265,11 +260,15 @@ module UniversityCalendar
 
       content_changed = event.changed? && (event.changed - [ "last_fetched_at" ]).any?
 
-      if was_new || content_changed
+      if was_new || content_changed || duplicates.any?
         # A row that leaves a no-class category changes the class days of
         # every user, so the old category counts as changed too.
         previous_category = event.category_in_database
-        event.save!
+        # The kept row can take the uid of a duplicate, so the duplicates go first.
+        UniversityCalendarEvent.transaction do
+          duplicates.each { |duplicate| remove_duplicate(duplicate, kept: event) }
+          event.save!
+        end
         stats[:changed_categories] << event.category if event.category.present?
         stats[:changed_categories] << previous_category if previous_category.present?
         was_new ? stats[:created] += 1 : stats[:updated] += 1
@@ -278,6 +277,58 @@ module UniversityCalendar
         event.update_column(:last_fetched_at, Time.current) # rubocop:disable Rails/SkipsModelValidations
         stats[:unchanged] += 1
       end
+    end
+
+    # The stored row for a feed event, and the other stored rows that repeat it.
+    # The feed drops each day of a break when it is past, so the uid of a run
+    # (its first day) changes while the break is on. The dates find it then.
+    def stored_event_for(attrs)
+      uid    = attrs[:ics_uid]
+      by_uid = @existing_events_by_uid[uid] || @existing_events_by_uid[MergedUid.root(uid)]
+      runs   = stored_runs_of(attrs)
+      return [ by_uid || UniversityCalendarEvent.new(ics_uid: uid), [] ] if runs.empty? || (by_uid && runs.exclude?(by_uid))
+
+      kept = runs.min_by { |event| [ event.start_time, event.id ] }
+      [ kept, runs - [ kept ] ]
+    end
+
+    # The stored all-day rows with the same title, category and term that
+    # overlap the feed event or are next to it, the rule that
+    # merge_consecutive_events uses. A row added by hand can have no term.
+    def stored_runs_of(attrs)
+      return [] unless attrs[:all_day]
+
+      title = normalize_title(attrs[:summary])
+      days  = (attrs[:start_time].to_date - 1)..(attrs[:end_time].to_date + 1)
+
+      @existing_events_by_uid.values.uniq.select do |event|
+        event.all_day && event.category == attrs[:category] &&
+          (event.academic_term.blank? || event.academic_term == attrs[:academic_term]) &&
+          event.start_time.to_date <= days.end && event.end_time.to_date >= days.begin &&
+          normalize_title(event.summary) == title
+      end
+    end
+
+    def normalize_title(title) = title.to_s.squish.downcase
+
+    # A run that lost its past days keeps the stored start, and the stored uid,
+    # so the next import finds the same row. When the first day has the same
+    # uid, the feed still lists it, and the start in the feed is right.
+    def keep_past_start(event, attrs)
+      return attrs if event.new_record? || !attrs[:all_day]
+      return attrs if first_uid(event.ics_uid) == first_uid(attrs[:ics_uid])
+      return attrs unless event.start_time < attrs[:start_time] && event.start_time.to_date.before?(Time.zone.today)
+
+      attrs.merge(ics_uid: event.ics_uid, start_time: event.start_time, description: event.description)
+    end
+
+    def first_uid(uid) = MergedUid.root(uid) || uid
+
+    def remove_duplicate(duplicate, kept:)
+      Rails.logger.info("Removing event #{duplicate.ics_uid}: it repeats #{kept.ics_uid}")
+      duplicate.destroy!
+      @existing_events_by_uid.delete_if { |_uid, event| event == duplicate }
+      @existing_events_by_content.each_value { |events| events.delete(duplicate) }
     end
 
     # The import loads every stored event first (preload_existing_events), so
@@ -317,20 +368,6 @@ module UniversityCalendar
       end
 
       candidates.select { |event| DuplicateMatcher.similar?(attrs[:summary], event.summary) }
-    end
-
-    def cleanup_merged_single_day_events(merged_attrs, excluded_uid)
-      start_date = merged_attrs[:start_time].to_date
-      end_date   = merged_attrs[:end_time].to_date
-
-      UniversityCalendarEvent.where(summary: merged_attrs[:summary])
-                             .where.not(ics_uid: excluded_uid)
-                             .where(start_time: start_date.beginning_of_day..end_date.end_of_day)
-                             .where(category: merged_attrs[:category])
-                             .find_each do |old_event|
-                               Rails.logger.info("Removing single-day event merged into multi-day: #{old_event.ics_uid}")
-                               old_event.destroy
-                             end
     end
 
     def extract_custom_fields(ics_event)
