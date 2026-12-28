@@ -367,7 +367,7 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
     end
 
     context "when stored events are close to other all-day events" do
-      around { |example| travel_to(at(2026, 12, 1)) { example.run } }
+      before { travel_to(at(2026, 12, 1)) }
 
       # days: [uid, first day, last day, title, term]
       def feed_of(*days, url: feed_url)
@@ -448,6 +448,51 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
         described_class.call(ics_url: url)
 
         expect(stored_days).to eq([ [ "merged:a+4", 9, 12 ] ])
+      end
+
+      [ [ 10, 17 ], [ 17, 10 ], [ 10, 11 ] ].each do |from, to|
+        it "moves an event from Dec #{from} to Dec #{to} in a backfill and does not stretch it" do
+          stored("a", dec(from), dec(from))
+          url = described_class.backfill_url(dec(1), dec(31))
+          feed_of([ "a", dec(to), dec(to) ], url: url)
+
+          described_class.call(ics_url: url)
+
+          expect(stored_days).to eq([ [ "a", to, to ] ])
+        end
+      end
+
+      it "keeps the days of a duplicate that are outside the range of a backfill" do
+        stored("merged:a+3", dec(9), dec(11))
+        stored("merged:b+3", dec(10), dec(12))
+        url = described_class.backfill_url(dec(9), dec(10))
+        feed_of([ "a", dec(9), dec(9) ], [ "c", dec(10), dec(10) ], url: url)
+
+        described_class.call(ics_url: url)
+
+        expect(UniversityCalendarEvent.sole.start_time.day).to eq(9)
+        expect(UniversityCalendarEvent.sole.end_time.day).to eq(12)
+      end
+
+      it "removes the row of a day that joined the run when its term changed" do
+        stored("a", dec(10), dec(10))
+        stored("b", dec(11), dec(11), academic_term: nil)
+        feed_of([ "a", dec(10), dec(10) ], [ "b", dec(11), dec(11) ])
+
+        described_class.call
+
+        expect(stored_days).to eq([ [ "merged:a+2", 10, 11 ] ])
+      end
+
+      it "keeps the past days of a feed event that repeats an event added by hand" do
+        stored("manual:study", dec(10), dec(11), academic_term: nil)
+        stored("merged:a+5", dec(8), dec(12))
+        feed_of([ "d", dec(11), dec(11) ], [ "e", dec(12), dec(12) ])
+
+        travel_to(at(2026, 12, 11))
+        described_class.call
+
+        expect(stored_days).to eq([ [ "manual:study", 8, 12 ] ])
       end
     end
 

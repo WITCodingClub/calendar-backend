@@ -219,7 +219,7 @@ module UniversityCalendar
 
     def save_event(attrs, stats)
       event, duplicates = stored_event_for(attrs)
-      attrs   = keep_stored_days(event, attrs) if event.persisted?
+      attrs   = keep_stored_days(event, duplicates, attrs) if event.persisted?
       ics_uid = attrs[:ics_uid]
 
       if event.new_record?
@@ -301,22 +301,31 @@ module UniversityCalendar
 
     # The stored all-day rows with the same title, category and term that
     # overlap the feed event or are next to it, the rule that
-    # merge_consecutive_events uses. A row of another event in this feed is
-    # not one of them. A row added by hand can have any term.
+    # merge_consecutive_events uses. A row of a day in this run always counts,
+    # and a row of another event in this feed never does. A row added by hand
+    # can have any term.
     def stored_runs_of(attrs)
       return [] unless attrs[:all_day]
 
-      title      = normalize_title(attrs[:summary])
-      days       = (attrs[:start_time].to_date - 1)..(attrs[:end_time].to_date + 1)
-      other_uids = @feed_uids - (attrs[:merged_uids] || [ attrs[:ics_uid] ])
+      own_uids = attrs[:merged_uids] || [ attrs[:ics_uid] ]
 
       @existing_events_by_uid.values.select do |event|
-        event.all_day && event.category == attrs[:category] &&
-          (manual?(event) || event.academic_term == attrs[:academic_term]) &&
-          event.start_time.to_date <= days.end && event.end_time.to_date >= days.begin &&
-          normalize_title(event.summary) == title &&
-          @saved_events.exclude?(event) && other_uids.exclude?(first_uid(event.ics_uid))
+        next false unless event.all_day && touches?(event, attrs) && @saved_events.exclude?(event)
+
+        uid = first_uid(event.ics_uid)
+        own_uids.include?(uid) || (@feed_uids.exclude?(uid) && same_run?(event, attrs))
       end
+    end
+
+    # True when the days overlap or are next to each other.
+    def touches?(event, attrs)
+      event.start_time.to_date <= attrs[:end_time].to_date + 1 && event.end_time.to_date >= attrs[:start_time].to_date - 1
+    end
+
+    def same_run?(event, attrs)
+      event.category == attrs[:category] &&
+        (manual?(event) || event.academic_term == attrs[:academic_term]) &&
+        normalize_title(event.summary) == normalize_title(attrs[:summary])
     end
 
     def normalize_title(title) = title.to_s.squish.downcase
@@ -325,30 +334,43 @@ module UniversityCalendar
 
     def manual?(event) = event.ics_uid.start_with?(Recategorize::MANUAL_UID_PREFIX)
 
-    # The feed attributes, with the stored days that the feed cannot list:
-    # - The weekly feed drops past days. When the first day has the same uid,
-    #   the feed still lists it, and the start in the feed is right.
-    # - A backfill lists only the days in its date range, so it never removes days.
-    # - A row added by hand keeps its own text and days. The feed can only add days.
-    # A row that keeps its start keeps its uid too, so the next import finds it.
-    def keep_stored_days(event, attrs)
-      return attrs unless attrs[:all_day] && event.all_day
+    # The feed attributes, with the stored days that the feed cannot list: the
+    # days outside listed_days, of the kept row and its duplicates. A row added
+    # by hand also keeps its own text and days, so the feed can only add days
+    # to it. A row that keeps its start keeps its uid too, so the next import
+    # finds it. A stored row on other days has moved, and takes the feed days.
+    def keep_stored_days(event, duplicates, attrs)
+      return attrs unless attrs[:all_day] && event.all_day && touches?(event, attrs)
+
+      rows   = [ event, *duplicates ]
+      starts = rows.select { |row| manual?(row) || lost_first_days?(row, attrs) }.map(&:start_time)
+      ends   = rows.select { |row| manual?(row) || (listed_days.end && row.end_time.to_date > listed_days.end) }.map(&:end_time)
+      start  = [ attrs[:start_time], *starts ].min
+      kept   = { start_time: start, end_time: [ attrs[:end_time], *ends ].max }
 
       if manual?(event)
-        attrs = attrs.merge(event.attributes.symbolize_keys.slice(:summary, :description, :location, :organization, :academic_term,
-                                                                  :event_type_raw, :recurrence))
+        kept.merge!(event.attributes.symbolize_keys.slice(:ics_uid, :summary, :description, :location, :organization,
+                                                          :academic_term, :event_type_raw, :recurrence))
+      elsif start < attrs[:start_time]
+        kept.merge!(ics_uid: event.ics_uid, description: event.description.presence || attrs[:description])
       end
-
-      widen = manual?(event) || ics_url != ICS_FEED_URL
-      attrs = attrs.merge(end_time: [ event.end_time, attrs[:end_time] ].max) if widen
-      attrs = attrs.merge(ics_uid: event.ics_uid) if manual?(event)
-      return attrs unless event.start_time < attrs[:start_time] && (widen || lost_past_days?(event, attrs))
-
-      attrs.merge(ics_uid: event.ics_uid, start_time: event.start_time, description: event.description.presence || attrs[:description])
+      attrs.merge(kept)
     end
 
-    def lost_past_days?(event, attrs)
-      event.start_time.to_date.before?(Time.zone.today) && first_uid(event.ics_uid) != first_uid(attrs[:ics_uid])
+    # When the first day has the same uid, the feed still lists it, and the
+    # start in the feed is right.
+    def lost_first_days?(row, attrs)
+      row.start_time.to_date < listed_days.begin && first_uid(row.ics_uid) != first_uid(attrs[:ics_uid])
+    end
+
+    # The days that this feed can list: it drops past days, and a backfill
+    # (backfill_url) has only the days in its range.
+    def listed_days
+      @listed_days ||= begin
+        range = URI.decode_www_form(URI(ics_url).query.to_s).to_h
+        first = [ Time.zone.today, range["startdt"]&.to_date ].compact.max
+        first..range["enddt"]&.to_date
+      end
     end
 
     def remove_duplicate(duplicate, kept:)
