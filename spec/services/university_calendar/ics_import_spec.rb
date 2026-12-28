@@ -366,6 +366,91 @@ RSpec.describe UniversityCalendar::IcsImport, type: :service do
       end
     end
 
+    context "when stored events are close to other all-day events" do
+      around { |example| travel_to(at(2026, 12, 1)) { example.run } }
+
+      # days: [uid, first day, last day, title, term]
+      def feed_of(*days, url: feed_url)
+        entries = days.map do |uid, first, last, title = "Study Day", term = "Fall"|
+          <<~ICS
+            BEGIN:VEVENT
+            UID:#{uid}
+            SUMMARY:#{title}
+            DTSTART;VALUE=DATE:#{first.strftime('%Y%m%d')}
+            DTEND;VALUE=DATE:#{(last + 1).strftime('%Y%m%d')}
+            #{"X-TRUMBA-CUSTOMFIELD;NAME=\"Academic Term\";ID=1;TYPE=SingleLine:#{term}\n" if term}END:VEVENT
+          ICS
+        end
+        stub_request(:get, url).to_return(body: "BEGIN:VCALENDAR\nVERSION:2.0\n#{entries.join}END:VCALENDAR\n")
+      end
+
+      def dec(day) = Date.new(2026, 12, day)
+
+      def stored(uid, first, last, **attributes)
+        create(:university_calendar_event, ics_uid: uid, summary: "Study Day", category: "study_day", all_day: true,
+                                           academic_term: "Fall", start_time: first.beginning_of_day, end_time: last.end_of_day, **attributes)
+      end
+
+      def stored_days = UniversityCalendarEvent.order(:start_time).map { |event| [ event.ics_uid, event.start_time.day, event.end_time.day ] }
+
+      it "keeps two runs of one feed apart when only one names a term" do
+        feed_of([ "a", dec(10), dec(10), "Study Day", nil ], [ "b", dec(11), dec(11) ])
+
+        2.times { described_class.call }
+
+        expect(stored_days).to eq([ [ "a", 10, 10 ], [ "b", 11, 11 ] ])
+        expect(described_class.call).to include(created: 0, updated: 0)
+      end
+
+      it "joins days whose titles differ only in spaces" do
+        feed_of([ "a", dec(10), dec(10), "Holiday Offices Closed" ], [ "b", dec(11), dec(11), "Holiday  Offices Closed" ])
+
+        described_class.call
+
+        expect(stored_days).to eq([ [ "merged:a+2", 10, 11 ] ])
+      end
+
+      it "does not take the row of an event that moved in the same feed" do
+        stored("a", dec(10), dec(10))
+        feed_of([ "a", dec(17), dec(17) ], [ "b", dec(11), dec(11) ])
+
+        described_class.call
+
+        expect(stored_days).to eq([ [ "b", 11, 11 ], [ "a", 17, 17 ] ])
+      end
+
+      it "finds a run by its first day when the title and the day count change" do
+        stored("merged:a+2", dec(10), dec(11))
+        feed_of([ "a", dec(10), dec(10), "Study Days" ], [ "b", dec(11), dec(11), "Study Days" ], [ "c", dec(12), dec(12), "Study Days" ])
+
+        described_class.call
+
+        expect(stored_days).to eq([ [ "merged:a+3", 10, 12 ] ])
+      end
+
+      it "keeps the text and the days of an event that was added by hand" do
+        manual = stored("manual:study", dec(9), dec(12), academic_term: nil, description: "Added by hand")
+        stored("a", dec(10), dec(10))
+        feed_of([ "a", dec(10), dec(10) ])
+
+        described_class.call
+
+        expect(stored_days).to eq([ [ "manual:study", 9, 12 ] ])
+        expect(manual.reload).to have_attributes(description: "Added by hand", academic_term: nil)
+        expect(described_class.call).to include(created: 0, updated: 0)
+      end
+
+      it "does not remove the days that are outside the range of a backfill" do
+        stored("merged:a+4", dec(9), dec(12))
+        url = described_class.backfill_url(dec(10), dec(11))
+        feed_of([ "b", dec(10), dec(10) ], [ "c", dec(11), dec(11) ], url: url)
+
+        described_class.call(ics_url: url)
+
+        expect(stored_days).to eq([ [ "merged:a+4", 9, 12 ] ])
+      end
+    end
+
     context "when the feed cancels events" do
       it "removes the stored event, the merged event it started, and ignores unknown UIDs" do
         create(:university_calendar_event, ics_uid: "robotics-showcase@example.test", category: "exhibit")
